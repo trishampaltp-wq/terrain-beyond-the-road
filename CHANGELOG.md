@@ -16,3 +16,5 @@
 
 - Preserved the design brief and initialized the project layout, ignore rules and Git LFS.
 - Added validation, automatic commits, private GitHub checks and atomic milestone pushes.
+## Unreleased
+- Added progressive keyboard steering and rapid countersteer.

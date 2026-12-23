@@ -120,3 +120,15 @@ test("a small rock compresses only the tyre directly over it", () => {
   const [l, r] = d.car.wheelInfos;
   assert(r.suspensionLength - l.suspensionLength > 0.1);
 });
+test("short steering taps are gentle and countersteering crosses centre quickly", () => {
+  const d = rig();
+  advance(d, 12, 0, 1, true);
+  assert(d.steer > 0.05 && d.steer < 0.16);
+  assert.equal(d.wheelAngle, d.steer * 15);
+  advance(d, 90, 0, 1, true);
+  assert(d.steer > 0.53);
+  advance(d, 35, 0, -1, true);
+  assert(d.steer < 0);
+  advance(d, 100, 0, 0, true);
+  assert(Math.abs(d.wheelAngle) < 0.01);
+});

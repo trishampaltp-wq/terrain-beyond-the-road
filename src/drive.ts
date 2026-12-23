@@ -41,6 +41,14 @@ export class Drive {
   });
   speed = 0;
   steer = 0;
+  sensitivity = 1;
+  held = 0;
+  lastTurn = 0;
+  fuel = 0.86;
+  throttle = 0;
+  get wheelAngle() {
+    return this.steer * 15;
+  }
   four = true;
   low = false;
   gear = 1;
@@ -90,6 +98,7 @@ export class Drive {
     b.angularVelocity.setZero();
     b.aabbNeedsUpdate = true;
     this.steer = this.speed = 0;
+    this.held = this.lastTurn = this.throttle = 0;
     this.gear = 1;
     this.car.resetSpin();
     for (const w of this.car.wheelInfos) {
@@ -109,11 +118,28 @@ export class Drive {
       this.reset(0);
     const v = (this.speed = b.vectorToLocalFrame(b.velocity).z * -1);
     const s = Math.abs(v);
-    const target = (turn * 0.56) / (1 + 0.012 * s * s);
-    const rate = turn === 0 ? 5 + Math.min(6, s * 0.42) : 6.5;
+    // Ease digital taps into the rack. Reverse steering immediately when countersteering.
+    this.held = turn * this.lastTurn > 0 ? this.held + dt : 0;
+    this.lastTurn = turn;
+    const digital = Math.abs(turn) === 1;
+    const response = digital
+      ? Math.min(1, 0.18 + this.held * 3.2 * this.sensitivity)
+      : 1;
+    const target = (turn * response * 0.56) / (1 + 0.0105 * s * s);
+    const rate =
+      turn === 0
+        ? 8 + Math.min(6, s * 0.42)
+        : target * this.steer < 0
+          ? 16
+          : 9 * this.sensitivity;
     this.steer +=
       Math.max(-2.1, Math.min(2.1, (target - this.steer) * rate)) * dt;
     const braking = (this.braking = park || gas * v < -0.45);
+    this.throttle = braking ? 0 : Math.abs(gas);
+    this.fuel = Math.max(
+      0,
+      this.fuel - (dt * (0.9 + this.throttle * this.rpm * 0.005)) / (65 * 3600),
+    );
     const ratio = this.low ? 2.3 : 1;
     const k = s * ratio;
     this.gear =
