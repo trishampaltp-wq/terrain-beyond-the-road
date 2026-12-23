@@ -12,3 +12,4 @@ Current version v0.0.1 (repository setup).
 Resume by reviewing git status, git log -5, AGENTS.md and docs/DESIGN.md. Preserve existing changes.
 - The release workflow is now installed. The setup milestone points to v0.0.1.
 Feature branch physics validated. Rendering pending.
+The full route passes simulation after padding the collision field.

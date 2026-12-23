@@ -25,3 +25,21 @@ test("Ackermann, centering and recovery", () => {
   d.reset(0);
   assert.equal(d.body.position.x, 0);
 });
+import { road } from "../src/drive.ts";
+test("complete the 680 m route with a lookahead driver", () => {
+  const d = new Drive();
+  run(d, 180, 0, 0, true);
+  let deviation = 0;
+  for (let n = 0; n < 18000 && d.body.position.z > -680; n++) {
+    const p = d.body.position;
+    const aim = p.clone();
+    aim.set(road(p.z - 6), p.y, p.z - 6);
+    const local = d.body.pointToLocalFrame(aim);
+    d.step(d.speed < 7 ? 1 : 0, Math.max(-1, Math.min(1, -local.x * 0.36)));
+    deviation = Math.max(deviation, Math.abs(p.x - road(p.z)));
+  }
+  assert(
+    d.body.position.z <= -680 && deviation < 3.5,
+    "end z " + d.body.position.z + " deviation " + deviation,
+  );
+});

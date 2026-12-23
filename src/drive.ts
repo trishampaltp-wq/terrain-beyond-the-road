@@ -46,7 +46,11 @@ export class Drive {
   constructor() {
     const ground = new Body({
       mass: 0,
-      shape: new Heightfield(data, { elementSize: 1 }),
+      // Cannon ray bounds use the first dimension on both axes. Pad outside the playable area.
+      shape: new Heightfield(
+        [...data, ...Array(data[0].length - data.length).fill(data.at(-1))],
+        { elementSize: 1 },
+      ),
       position: new Vec3(-size, 0, start),
     });
     ground.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
