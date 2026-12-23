@@ -1,16 +1,17 @@
 # Progress
 
-Current version v0.0.1 (repository setup).
+Current version v0.1.0. The latest tested gameplay commit is 1f95ee7. Resolve the release commit with git rev-list -1 v0.1.0 and verify against origin/main.
 
-- Completed work includes the project brief, source layout and Git LFS configuration.
-- No gameplay feature is currently under development.
-- Known issues include the absence of a runnable game. No game tests exist yet.
-- Pending improvements include a reproducible build and physics tests.
-- Latest successful commit is resolved with `git log -1 --format="%H %s" main`. Compare with `git ls-remote origin refs/heads/main` for backup status.
-- Next task is to check for existing code elsewhere before starting the vehicle and driving prototype.
+## Completed
 
-Resume by reviewing git status, git log -5, AGENTS.md and docs/DESIGN.md. Preserve existing changes.
-- The release workflow is now installed. The setup milestone points to v0.0.1.
-Feature branch physics validated. Rendering pending.
-The full route passes simulation after padding the collision field.
-Chrome smoke test passed on the standalone build. Ready for release.
+- Fixed 120 Hz rigid chassis, four independent suspension rays, Ackermann steering, automatic gears, reverse, transfer case and recovery.
+- Procedural Karu Pass, 680 m goal, four cameras, orbit, instruments and two detail levels.
+- TypeScript and standalone production build passed. Three physics tests include full-route driving. Headless Chrome verified acceleration, camera, drivetrain, pause and restart.
+
+## Under development and known issues
+
+Next work is suspension tuning and steering validation. Tyres and drivetrain use simplified forces. Scenery props have no colliders. The terrain is bounded, and crossing its outer limit returns the vehicle to spawn. No cockpit, sound or streaming yet. Hardware FPS remains unmeasured.
+
+## Resume
+
+Inspect git status, git log -5 and AGENTS.md. Read docs/DESIGN.md and README.md. Run npm ci, npm test and npm run dev with Node 24. Preserve the full-route test. Checkpoint before changing physics and work on a feature branch. Add a split-height wheel test and measure damping over bumps before expanding the world.

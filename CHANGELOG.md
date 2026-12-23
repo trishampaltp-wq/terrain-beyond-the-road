@@ -1,10 +1,11 @@
 # Changelog
 
+## v0.1.0
+- Added rigid-body driving, steering and suspension tests.
+- Fixed wheel contact beyond 260 m with a full-route regression test.
+- Built Karu Pass, original SUV, four cameras, telemetry and pause menu.
+
 ## v0.0.1
 
 - Preserved the design brief and initialized the project layout, ignore rules and Git LFS.
 - Added validation, automatic commits, private GitHub checks and atomic milestone pushes.
-## Unreleased
-- Added rigid-body driving, steering and suspension tests.
-- Fixed wheel contact beyond 260 m with a full-route regression test.
-- Built Karu Pass, original SUV, four cameras, telemetry and pause menu.
