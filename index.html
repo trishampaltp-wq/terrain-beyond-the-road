@@ -142,6 +142,46 @@
           letter-spacing: 1px;
         }
       }
+      #telemetry {
+        position: absolute;
+        top: max(100px, 17vh);
+        left: 3vw;
+        background: #101c24e6;
+        padding: 16px 18px;
+        border-radius: 10px;
+        width: 268px;
+        border: 1px solid #ffffff30;
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+      #telemetry small {
+        color: #ffa25c;
+        margin: 0 0 14px;
+      }
+      #telemetry div {
+        display: grid;
+        grid-template-columns: 22px 1fr 52px 48px;
+        align-items: center;
+        text-align: right;
+        gap: 6px;
+        margin: 10px 0;
+      }
+      #telemetry i {
+        height: 6px;
+        background: linear-gradient(90deg, #ffa25c var(--travel), #ffffff26 0);
+      }
+      #telemetry p {
+        margin: 14px 0 0;
+        border-top: 1px solid #ffffff33;
+        padding-top: 12px;
+      }
+      @media (max-height: 480px) {
+        #telemetry {
+          top: 65px;
+          transform: scale(0.75);
+          transform-origin: top left;
+        }
+      }
     </style>
   </head>
   <body>
@@ -161,6 +201,15 @@
           <button id="pause" aria-label="Pause and controls">Ⅱ</button>
         </section>
       </header>
+      <article id="telemetry" hidden>
+        <small>WHEEL TELEMETRY</small>
+        <div><span></span>Compression<span>Load</span><span>Slip</span></div>
+        <div>FL<i></i><span></span><span></span></div>
+        <div>FR<i></i><span></span><span></span></div>
+        <div>RL<i></i><span></span><span></span></div>
+        <div>RR<i></i><span></span><span></span></div>
+        <p id="steering"></p>
+      </article>
       <footer>
         <div>
           <section>
@@ -172,7 +221,7 @@
         </div>
         <div id="help">
           <kbd>W A S D</kbd> Drive <kbd>Space</kbd> Handbrake
-          <kbd>C</kbd> Camera <kbd>R</kbd> Recover
+          <kbd>C</kbd> Camera <kbd>R</kbd> Recover <kbd>I</kbd> Telemetry
         </div>
         <aside>
           <em id="distance">0 m</em><small>OF 680 M</small>
@@ -181,7 +230,7 @@
       </footer>
     </main>
     <dialog>
-      <small>PROJECT TERRAIN &nbsp; / &nbsp; 0.1.0</small>
+      <small>PROJECT TERRAIN &nbsp; / &nbsp; 0.2.0</small>
       <h1>Drive paused</h1>
       Follow the gravel road to the pass.
       <p>
@@ -189,7 +238,7 @@
         &nbsp; · &nbsp; Space &nbsp; Handbrake<br />T &nbsp; 4WD / 2WD &nbsp; ·
         &nbsp; G &nbsp; High / low range<br />C &nbsp; Change camera &nbsp; ·
         &nbsp; Drag to orbit<br />R &nbsp; Recover &nbsp; · &nbsp; Esc &nbsp;
-        Pause / resume
+        Pause / resume<br />I &nbsp; Wheel telemetry
       </p>
       <button id="resume">Resume</button><button id="restart">Restart</button
       ><button id="quality">Detail: High</button>

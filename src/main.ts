@@ -78,6 +78,9 @@ window.onkeydown = (e) => {
   if (e.code === "Space") e.preventDefault();
   keys.add(e.code);
   switch (e.code) {
+    case "KeyI":
+      $("telemetry").hidden = !$("telemetry").hidden;
+      break;
     case "KeyR":
       d.reset(finished ? 0 : undefined);
       finished = false;
@@ -173,6 +176,27 @@ function frame(now: number) {
       ? "R"
       : "D" + d.gear;
   $("bar").style.setProperty("--rpm", d.rpm / 45 + "%");
+  if (!$("telemetry").hidden) {
+    d.car.tyres.forEach((t, i) => {
+      const w = d.car.wheelInfos[i];
+      const row = $("telemetry").children[2 + i] as HTMLElement;
+      row.style.setProperty(
+        "--travel",
+        (100 * (w.suspensionRestLength - w.suspensionLength)) /
+          w.maxSuspensionTravel +
+          "%",
+      );
+      row.children[1].textContent = (t.load / 1000).toFixed(1) + " kN";
+      row.children[2].textContent = t.load
+        ? Math.round(100 * t.slip) + "%"
+        : "Air";
+    });
+    const angles = d.car.wheelInfos
+      .slice(0, 2)
+      .map((w) => ((w.steering * 180) / Math.PI).toFixed(1) + "°");
+    $("steering").textContent =
+      "Steering   ·   L " + angles[0] + "   /   R " + angles[1];
+  }
   renderer.render(scene, cam);
 }
 requestAnimationFrame(frame);

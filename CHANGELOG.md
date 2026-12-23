@@ -12,3 +12,4 @@
 ## Unreleased
 - Added damped springs, bump stops, axle coupling and load-sensitive combined tyre forces.
 - Stream nearby tree and boulder colliders from the rendered scenery.
+- Added switchable live wheel telemetry and steering angles.
