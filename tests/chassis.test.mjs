@@ -89,3 +89,34 @@ test("high speed limits steering and release recentres", () => {
   advance(d, 80, 1, 0);
   assert(Math.abs(d.steer) < 0.002);
 });
+for (const kind of ["rock", "tree"])
+  test(kind + " stops a direct impact and streams out after recovery", () => {
+    const d = rig();
+    d.obstacles.add(
+      kind,
+      0,
+      kind === "tree" ? 2 : 0,
+      -12,
+      kind === "tree" ? 0.17 : 1.2,
+      kind === "tree" ? 5 : 1.4,
+    );
+    let impact = false;
+    d.body.addEventListener("collide", (e) => {
+      if (e.body === Array.from(d.obstacles.active.values())[0]) impact = true;
+    });
+    advance(d, 290, 1, 0);
+    assert(impact && d.body.position.z > -12 && Math.abs(d.speed) < 1);
+    d.reset(-70);
+    d.step(0, 0);
+    assert.equal(d.obstacles.active.size, 0);
+    d.reset(0);
+    d.step(0, 0);
+    assert.equal(d.obstacles.active.size, 1);
+  });
+test("a small rock compresses only the tyre directly over it", () => {
+  const d = rig();
+  d.obstacles.add("rock", -0.84, -0.08, -1.18, 0.38, 0.22);
+  advance(d, 1, 0, 0, true);
+  const [l, r] = d.car.wheelInfos;
+  assert(r.suspensionLength - l.suspensionLength > 0.1);
+});

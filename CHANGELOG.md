@@ -11,3 +11,4 @@
 - Added validation, automatic commits, private GitHub checks and atomic milestone pushes.
 ## Unreleased
 - Added damped springs, bump stops, axle coupling and load-sensitive combined tyre forces.
+- Stream nearby tree and boulder colliders from the rendered scenery.

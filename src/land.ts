@@ -5,7 +5,11 @@ function rand() {
   seed = (seed * 16807) % 2147483647;
   return seed / 2147483647;
 }
-export function land(scene: T.Scene) {
+export function land(
+  scene: T.Scene,
+  obstacles: import("./obstacles.ts").Obstacles,
+) {
+  seed = 875;
   const sky = new T.Mesh(
     new T.SphereGeometry(1200, 48, 32),
     new T.ShaderMaterial({
@@ -240,23 +244,18 @@ export function land(scene: T.Scene) {
       x = road(z) + (rand() > 0.5 ? 1 : -1) * (4.4 + rand() ** 2 * 93);
     const y = surface(x, z),
       r = 0.11 + rand() ** 4 * Math.min(4, (Math.abs(x - road(z)) - 3) * 0.3);
-    rock(
-      x,
-      y - 0.08,
-      z,
-      r,
-      r * (0.4 + rand()),
-      r * 0.85,
-      0x857970,
-      0.55 + rand() * 0.64,
-      rand() * 6,
-    );
+    const stoneHeight = r * (0.4 + rand()),
+      shade = 0.55 + rand() * 0.64,
+      yaw = rand() * 6;
+    obstacles.add("rock", x, y - 0.08, z, r, stoneHeight, yaw);
+    rock(x, y - 0.08, z, r, stoneHeight, r * 0.85, 0x857970, shade, yaw);
     if (
       j < 1800 &&
       Math.abs(x - road(z)) > 7 &&
       Math.sin(x * 0.15 + z * 0.062) + rand() > 0.26
     ) {
       const h = 3 + rand() * 10;
+      obstacles.add("tree", x, y + h * 0.4 - 0.35, z, h * 0.022, h * 0.84);
       trunk(x, y + h * 0.4 - 0.35, z, h * 0.022, h * 0.84, h * 0.022, 0x473425);
       for (let k = 0; k < 3; k++) {
         foliage(

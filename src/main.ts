@@ -23,8 +23,8 @@ Object.assign(sun.shadow.camera, {
 sun.shadow.normalBias = 0.025;
 sun.shadow.bias = -0.0002;
 scene.add(sun, sun.target, new T.HemisphereLight(0xe4f1ff, 0xb5a38e, 1.88));
-const sky = land(scene),
-  d = new Drive(),
+const d = new Drive(),
+  sky = land(scene, d.obstacles),
   { g, wheels, red } = vehicle();
 scene.add(g, ...wheels);
 let low = false;

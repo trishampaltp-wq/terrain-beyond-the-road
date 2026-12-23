@@ -1,4 +1,5 @@
 import { Chassis } from "./chassis.ts";
+import { Obstacles } from "./obstacles.ts";
 import { World, Body, Box, Vec3, Heightfield } from "cannon-es";
 export const dt = 1 / 120,
   size = 180,
@@ -29,6 +30,7 @@ export const data = Array.from({ length: 2 * size + 1 }, (_, i) =>
   ),
 );
 export class Drive {
+  obstacles = new Obstacles();
   world = new World({ gravity: new Vec3(0, -9.81, 0) });
   body = new Body({ mass: 1950, linearDamping: 0.028, angularDamping: 0.35 });
   car = new Chassis({
@@ -177,6 +179,7 @@ export class Drive {
         i,
       );
     });
+    this.obstacles.sync(this.world, p);
     this.world.step(dt);
   }
 }

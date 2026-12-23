@@ -26,8 +26,27 @@ test("Ackermann, centering and recovery", () => {
   assert.equal(d.body.position.x, 0);
 });
 import { road } from "../src/drive.ts";
+import { Scene } from "three";
+import { land } from "../src/land.ts";
 test("complete the 680 m route with a lookahead driver", () => {
   const d = new Drive();
+  // Only skip painting textures. Generate the same seeded prop positions as the browser.
+  const ctx = {
+    fillRect() {},
+    beginPath() {},
+    moveTo() {},
+    lineTo() {},
+    stroke() {},
+  };
+  globalThis.document = { createElement: () => ({ getContext: () => ctx }) };
+  try {
+    land(new Scene(), d.obstacles);
+  } finally {
+    delete globalThis.document;
+  }
+  assert(d.obstacles.cells.size > 100);
+  let contacts = 0;
+  d.body.addEventListener("collide", () => contacts++);
   run(d, 180, 0, 0, true);
   let deviation = 0;
   for (let n = 0; n < 18000 && d.body.position.z > -680; n++) {
@@ -38,6 +57,7 @@ test("complete the 680 m route with a lookahead driver", () => {
     d.step(d.speed < 7 ? 1 : 0, Math.max(-1, Math.min(1, -local.x * 0.36)));
     deviation = Math.max(deviation, Math.abs(p.x - road(p.z)));
   }
+  assert.equal(contacts, 0);
   assert(
     d.body.position.z <= -680 && deviation < 3.5,
     "end z " + d.body.position.z + " deviation " + deviation,
