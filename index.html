@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Terrain — Beyond the Road</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #162632;
+        color: white;
+        font: bold 13px Arial;
+        overflow: hidden;
+        user-select: none;
+      }
+      canvas {
+        display: block;
+      }
+      main {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background: linear-gradient(
+          #0b1b3055,
+          transparent 20%,
+          transparent 67%,
+          #091119bc
+        );
+        padding: 3vw;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      header,
+      footer,
+      section {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+      header,
+      footer {
+        justify-content: space-between;
+      }
+      b {
+        font-size: 25px;
+        letter-spacing: 5px;
+        font-style: italic;
+      }
+      small {
+        display: block;
+        font-size: 10px;
+        letter-spacing: 2.5px;
+        margin-top: 4px;
+      }
+      svg {
+        width: 58px;
+      }
+      button,
+      kbd {
+        font: inherit;
+        border: 1px solid #ffffff66;
+        background: #13212b55;
+        color: white;
+        border-radius: 6px;
+        padding: 6px 9px;
+      }
+      button {
+        pointer-events: auto;
+        cursor: pointer;
+        padding: 11px 16px;
+      }
+      button:hover {
+        background: #e76223;
+      }
+      footer {
+        align-items: end;
+      }
+      strong {
+        font: italic 900 76px/0.95 Arial;
+        letter-spacing: -4px;
+        font-variant-numeric: tabular-nums;
+      }
+      em {
+        color: #ff9746;
+        font-size: 24px;
+      }
+      #bar {
+        height: 7px;
+        width: 216px;
+        background:
+          repeating-linear-gradient(
+            105deg,
+            transparent 0 7px,
+            #202527 7px 10px
+          ),
+          linear-gradient(90deg, #ff873f var(--rpm), #ffffff40 0);
+        margin: 11px 0;
+      }
+      #help {
+        font: 14px Arial;
+        line-height: 37px;
+      }
+      kbd {
+        margin: 0 5px 0 16px;
+        font: bold 12px Arial;
+      }
+      aside {
+        text-align: right;
+      }
+      dialog {
+        color: white;
+        background: #111c23ed;
+        padding: 36px;
+        border: 1px solid #ffffff40;
+        border-radius: 16px;
+        line-height: 1.7;
+        width: min(410px, 92vw);
+      }
+      dialog::backdrop {
+        background: #11223155;
+      }
+      dialog button {
+        margin: 8px 8px 0 0;
+      }
+      @media (max-width: 960px) {
+        #help {
+          display: none;
+        }
+      }
+      @media (max-width: 620px) {
+        #place {
+          display: none;
+        }
+        b {
+          font-size: 18px;
+        }
+        small {
+          letter-spacing: 1px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <section>
+          <svg viewBox="0 0 66 44">
+            <path
+              fill="#ff843c"
+              d="M0 42 25 2l9 15-6 10-3-6-13 21zm20 0L43 5l23 37H52l-9-16-10 16z"
+            />
+          </svg>
+          <div><b>TERRAIN</b><small>BEYOND THE ROAD</small></div>
+        </section>
+        <section>
+          <aside id="place">KARU PASS<small>ALPINE TEST ROUTE</small></aside>
+          <button id="pause" aria-label="Pause and controls">Ⅱ</button>
+        </section>
+      </header>
+      <footer>
+        <div>
+          <section>
+            <strong id="speed">000</strong>
+            <div><em id="gear">D1</em><small>KM/H</small></div>
+          </section>
+          <div id="bar"></div>
+          <small id="mode"></small>
+        </div>
+        <div id="help">
+          <kbd>W A S D</kbd> Drive <kbd>Space</kbd> Handbrake
+          <kbd>C</kbd> Camera <kbd>R</kbd> Recover
+        </div>
+        <aside>
+          <em id="distance">0 m</em><small>OF 680 M</small>
+          <p id="camera"></p>
+        </aside>
+      </footer>
+    </main>
+    <dialog>
+      <small>PROJECT TERRAIN &nbsp; / &nbsp; 0.1.0</small>
+      <h1>Drive paused</h1>
+      Follow the gravel road to the pass.
+      <p>
+        W / S &nbsp; Accelerate / brake, then reverse<br />A / D &nbsp; Steer
+        &nbsp; · &nbsp; Space &nbsp; Handbrake<br />T &nbsp; 4WD / 2WD &nbsp; ·
+        &nbsp; G &nbsp; High / low range<br />C &nbsp; Change camera &nbsp; ·
+        &nbsp; Drag to orbit<br />R &nbsp; Recover &nbsp; · &nbsp; Esc &nbsp;
+        Pause / resume
+      </p>
+      <button id="resume">Resume</button><button id="restart">Restart</button
+      ><button id="quality">Detail: High</button>
+    </dialog>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

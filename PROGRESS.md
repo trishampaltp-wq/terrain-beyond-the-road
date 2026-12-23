@@ -13,3 +13,4 @@ Resume by reviewing git status, git log -5, AGENTS.md and docs/DESIGN.md. Preser
 - The release workflow is now installed. The setup milestone points to v0.0.1.
 Feature branch physics validated. Rendering pending.
 The full route passes simulation after padding the collision field.
+Chrome smoke test passed on the standalone build. Ready for release.
