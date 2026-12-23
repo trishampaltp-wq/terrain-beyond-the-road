@@ -15,3 +15,4 @@ Next work is suspension tuning and steering validation. Tyres and drivetrain use
 ## Resume
 
 Inspect git status, git log -5 and AGENTS.md. Read docs/DESIGN.md and README.md. Run npm ci, npm test and npm run dev with Node 24. Preserve the full-route test. Checkpoint before changing physics and work on a feature branch. Add a split-height wheel test and measure damping over bumps before expanding the world.
+Suspension branch passes eight tests including the full route. Obstacle work is next.

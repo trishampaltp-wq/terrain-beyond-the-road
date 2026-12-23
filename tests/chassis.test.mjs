@@ -1,0 +1,91 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { Body, Box, Vec3 } from "cannon-es";
+import { Drive } from "../src/drive.ts";
+function advance(d, n, ...input) {
+  while (n--) d.step(...input);
+}
+function rig() {
+  const d = new Drive();
+  d.world.removeBody(d.world.bodies.find((b) => b.mass === 0));
+  const floor = new Body({
+    shape: new Box(new Vec3(100, 1, 100)),
+    position: new Vec3(0, -1, 0),
+  });
+  d.world.addBody(floor);
+  d.car.onLooseGround = () => false;
+  advance(d, 300, 0, 0, true);
+  return d;
+}
+const loads = (d) => d.car.tyres.map((t) => Math.round(t.load));
+test("static corner loads, acceleration squat and brake dive", () => {
+  const d = rig();
+  assert(Math.abs(loads(d).reduce((a, b) => a + b) - 1950 * 9.81) < 100);
+  advance(d, 140, 1, 0);
+  const [front, , rear] = loads(d);
+  assert(rear > front + 1000);
+  advance(d, 42, -1, 0);
+  const [f, , r] = loads(d);
+  assert(f > r + 1000);
+  console.log(
+    "front/rear N per wheel under power",
+    front,
+    rear,
+    "braking",
+    f,
+    r,
+  );
+});
+test("one wheel on a 14 cm step articulates and settles", () => {
+  const d = rig();
+  const pad = new Body({
+    shape: new Box(new Vec3(0.35, 0.07, 0.4)),
+    position: new Vec3(-0.84, 0.07, -1.18),
+  });
+  d.world.addBody(pad);
+  advance(d, 1, 0, 0, true);
+  const [l, r] = d.car.wheelInfos;
+  assert(r.suspensionLength - l.suspensionLength > 0.12);
+  advance(d, 240, 0, 0, true);
+  assert(r.suspensionLength - l.suspensionLength > 0.02);
+  assert(
+    Math.abs(d.body.velocity.y) < 0.015 &&
+      Math.abs(d.body.angularVelocity.z) < 0.015,
+  );
+  d.world.removeBody(pad);
+  advance(d, 240, 0, 0, true);
+  assert(Math.abs(l.suspensionLength - r.suspensionLength) < 0.004);
+});
+test("turning left loads outside tyres without exceeding friction circle", () => {
+  const d = rig();
+  advance(d, 186, 1, 0);
+  advance(d, 86, 0.4, 0.68);
+  const [l, r, lr, rr] = loads(d);
+  assert(r + rr > l + lr + 1000);
+  for (const t of d.car.tyres) assert(Math.hypot(t.fx, t.fy) <= t.grip + 0.001);
+});
+test("loose surface increases wheelspin and reduces acceleration", () => {
+  const drive = (loose) => {
+    const d = rig();
+    d.low = true;
+    d.four = false;
+    d.car.onLooseGround = () => loose;
+    advance(d, 100, 1, 0);
+    return [d.speed, d.car.tyres[2].slip];
+  };
+  const [a, b] = drive(false),
+    [c, e] = drive(true);
+  console.log("firm/loose m/s", a, c, "slip", b, e);
+  assert(a > c && e > b);
+});
+test("high speed limits steering and release recentres", () => {
+  const d = rig();
+  advance(d, 90, 0, 1, true);
+  const lock = d.steer;
+  d.reset(0);
+  d.body.velocity.z = -22;
+  advance(d, 60, 1, 1);
+  assert(d.steer < lock * 0.35);
+  advance(d, 80, 1, 0);
+  assert(Math.abs(d.steer) < 0.002);
+});

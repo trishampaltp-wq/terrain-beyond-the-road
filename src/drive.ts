@@ -1,4 +1,5 @@
-import { World, Body, Box, Vec3, Heightfield, RaycastVehicle } from "cannon-es";
+import { Chassis } from "./chassis.ts";
+import { World, Body, Box, Vec3, Heightfield } from "cannon-es";
 export const dt = 1 / 120,
   size = 180,
   start = 100,
@@ -30,7 +31,7 @@ export const data = Array.from({ length: 2 * size + 1 }, (_, i) =>
 export class Drive {
   world = new World({ gravity: new Vec3(0, -9.81, 0) });
   body = new Body({ mass: 1950, linearDamping: 0.028, angularDamping: 0.35 });
-  car = new RaycastVehicle({
+  car = new Chassis({
     chassisBody: this.body,
     indexRightAxis: 0,
     indexUpAxis: 1,
@@ -66,15 +67,15 @@ export class Drive {
           directionLocal: new Vec3(0, -1, 0),
           axleLocal: new Vec3(1, 0, 0),
           radius: 0.405,
-          suspensionRestLength: 0.43,
-          maxSuspensionTravel: 0.23,
-          suspensionStiffness: 24,
-          dampingCompression: 3.4,
-          dampingRelaxation: 4.5,
-          frictionSlip: 1.35,
-          rollInfluence: 0.42,
+          suspensionRestLength: 0.46,
+          maxSuspensionTravel: 0.29,
+          suspensionStiffness: z < 0 ? 38000 : 35500,
+          dampingCompression: 3250,
+          dampingRelaxation: 4750,
+
           maxSuspensionForce: 32000,
         });
+    this.car.onLooseGround = (x, z) => Math.abs(x - road(z)) > 3.7;
     this.car.addToWorld(this.world);
     this.reset(0);
   }
@@ -88,6 +89,7 @@ export class Drive {
     b.aabbNeedsUpdate = true;
     this.steer = this.speed = 0;
     this.gear = 1;
+    this.car.resetSpin();
     for (const w of this.car.wheelInfos) {
       w.suspensionLength = 0.43;
       w.rotation = w.deltaRotation = 0;
@@ -105,7 +107,10 @@ export class Drive {
       this.reset(0);
     const v = (this.speed = b.vectorToLocalFrame(b.velocity).z * -1);
     const s = Math.abs(v);
-    this.steer += ((turn * 0.56) / (1 + 0.009 * s * s) - this.steer) * dt * 6;
+    const target = (turn * 0.56) / (1 + 0.012 * s * s);
+    const rate = turn === 0 ? 5 + Math.min(6, s * 0.42) : 6.5;
+    this.steer +=
+      Math.max(-2.1, Math.min(2.1, (target - this.steer) * rate)) * dt;
     const braking = (this.braking = park || gas * v < -0.45);
     const ratio = this.low ? 2.3 : 1;
     const k = s * ratio;
@@ -120,9 +125,12 @@ export class Drive {
               ? 3
               : 4;
     const reduction = [0, 15, 8, 5.3, 3.9][Math.abs(this.gear)] * ratio;
+    const driven = this.car.tyres.slice(this.four ? 0 : 2);
+    const shaft =
+      driven.reduce((sum, t) => sum + Math.abs(t.omega), 0) / driven.length;
     this.rpm = Math.min(
       4500,
-      Math.max(850 + Math.abs(gas) * 400, s * reduction * 23.58),
+      Math.max(850 + Math.abs(gas) * 400, (shaft * reduction * 30) / Math.PI),
     );
     const torque = 350 - Math.abs(this.rpm - 2200) * 0.055;
     const force =
@@ -141,11 +149,31 @@ export class Drive {
         i,
       );
       this.car.applyEngineForce(
-        this.four ? force / 4 : i >= 2 ? force / 2 : 0,
+        (this.four ? force / 4 : i >= 2 ? force / 2 : 0) *
+          Math.max(
+            0,
+            Math.min(
+              1,
+              (4500 -
+                (Math.abs(this.car.tyres[i].omega) * reduction * 30) /
+                  Math.PI) /
+                650,
+            ),
+          ),
         i,
       );
       this.car.setBrake(
-        park && i >= 2 ? 130 : braking && !park ? 37 : !gas || !force ? 2.4 : 0,
+        park && i >= 2
+          ? 3600
+          : braking && !park
+            ? i < 2
+              ? 2350
+              : 1350
+            : !gas || !force
+              ? this.four || i >= 2
+                ? 75 * ratio
+                : 0
+              : 0,
         i,
       );
     });

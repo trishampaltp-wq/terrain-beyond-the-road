@@ -1,0 +1,115 @@
+import { RaycastVehicle, Vec3 } from "cannon-es";
+const clamp = (x: number, max: number) => Math.min(max, Math.max(-max, x));
+const tyre = () => ({
+  omega: 0,
+  angle: 0,
+  slip: 0,
+  alpha: 0,
+  load: 0,
+  grip: 0,
+  fx: 0,
+  fy: 0,
+  loose: false,
+});
+
+export class Chassis extends RaycastVehicle {
+  tyres = Array.from({ length: 4 }, tyre);
+  onLooseGround = (x: number, z: number) => false;
+  resetSpin() {
+    this.tyres = Array.from({ length: 4 }, tyre);
+  }
+  override updateSuspension() {
+    const wheels = this.wheelInfos;
+    for (const w of wheels) {
+      w.suspensionForce = 0;
+      if (!w.isInContact) continue;
+      const travel = w.suspensionRestLength - w.suspensionLength;
+      // Rising-rate elastomer end stop; digressive dampers bleed off sharp impacts.
+      const bump = Math.max(0, travel - 0.195);
+      const rate = w.suspensionRelativeVelocity;
+      const damping = rate < 0 ? w.dampingCompression : w.dampingRelaxation;
+      const normal = Math.min(1.6, w.clippedInvContactDotSuspension);
+      const force =
+        (travel * w.suspensionStiffness + bump * bump * 1800000) * normal -
+        (damping * rate) / (1 + 0.22 * Math.abs(rate));
+      w.suspensionForce = Math.max(0, Math.min(w.maxSuspensionForce, force));
+    }
+    for (const i of [0, 2]) {
+      const a = wheels[i],
+        b = wheels[i + 1];
+      if (!a.isInContact || !b.isInContact) continue;
+      // Couple the two sides without creating net vertical force or pulling on the ground.
+      const diff =
+        (b.suspensionLength - a.suspensionLength) * (i === 0 ? 8500 : 5200);
+      const transfer = Math.max(
+        -a.suspensionForce,
+        Math.min(b.suspensionForce, diff),
+      );
+      a.suspensionForce += transfer;
+      b.suspensionForce -= transfer;
+    }
+  }
+  override updateFriction(dt: number) {
+    const body = this.chassisBody;
+    const impulses: { force: Vec3; arm: Vec3 }[] = [];
+    this.wheelInfos.forEach((w, i) => {
+      const t = this.tyres[i];
+      const { hitPointWorld: p, hitNormalWorld: n } = w.raycastResult;
+      t.load = Math.min(w.maxSuspensionForce, w.suspensionForce);
+      t.fx = t.fy = t.slip = t.alpha = t.grip = 0;
+      t.loose = false;
+      let v = 0,
+        side = 0;
+      const right = w.worldTransform.quaternion.vmult(new Vec3(1, 0, 0));
+      const forward = n.cross(right);
+      if (t.load > 0) {
+        forward.normalize();
+        forward.cross(n, right);
+        const velocity = new Vec3();
+        body.getVelocityAtWorldPoint(p, velocity);
+        v = velocity.dot(forward);
+        side = velocity.dot(right);
+        t.loose = this.onLooseGround(p.x, p.z);
+        const mu = t.loose ? 0.54 : 0.88;
+        t.grip = mu * t.load * Math.min(1.1, (4800 / t.load) ** 0.09);
+        t.alpha = Math.atan2(side, Math.max(2.2, Math.abs(v)));
+      }
+      const lateral = -Math.min(48000, 9 * t.load) * t.alpha;
+      const substeps = 12,
+        h = dt / substeps,
+        r = w.radius;
+      // Integrate wheel inertia separately. Both force components share one grip budget.
+      for (let k = 0; k < substeps; k++) {
+        const slip = (t.omega * r - v) / Math.max(2, Math.abs(v));
+        const drive = Math.min(50000, 11 * t.load) * slip;
+        const scale = Math.min(
+          1,
+          t.grip / Math.max(0.001, Math.hypot(drive, lateral)),
+        );
+        const fx = drive * scale;
+        t.slip += slip / substeps;
+        t.fx += fx / substeps;
+        t.fy += (lateral * scale) / substeps;
+        const inertia = 3.1;
+        const free = t.omega + ((w.engineForce - fx) * r * h) / inertia;
+        const resistance =
+          ((w.brake + t.load * r * (t.loose ? 0.042 : 0.016)) * h) / inertia;
+        t.omega = clamp(free - clamp(free, resistance), 125);
+        t.angle -= t.omega * h;
+      }
+      if (t.load > 0) {
+        const force = forward.scale(t.fx).vadd(right.scale(t.fy));
+        impulses.push({ force, arm: p.vsub(body.position) });
+      }
+    });
+    for (const { force, arm } of impulses)
+      body.applyImpulse(force.scale(dt), arm);
+  }
+  override updateVehicle(dt: number) {
+    super.updateVehicle(dt);
+    // Replace Cannon's no-slip visual estimate with integrated wheel rotation.
+    this.wheelInfos.forEach((w, i) => {
+      w.rotation = this.tyres[i].angle;
+    });
+  }
+}
