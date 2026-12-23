@@ -1,0 +1,747 @@
+Act as an autonomous senior game developer, vehicle physics engineer, 3D environment artist, technical artist, and performance optimization engineer.
+
+Build a complete, playable, high-quality, browser-based open-world off-road driving simulator from scratch.
+
+Do not merely provide instructions, a development plan, pseudocode, or a mockup. Create the actual project files, install dependencies, implement the systems, run the application, test it, identify problems and iteratively fix them.
+
+## 1. Core vision
+
+Combine the best aspects of:
+
+- https://bruno-simon.com/ — browser-based 3D interaction and polish.
+
+- https://slowroads.io/ — seamless procedural world generation.
+
+- SnowRunner — beautiful environments and technical off-roading.
+
+- BeamNG.drive — realistic vehicle behaviour.
+
+- Expeditions: A MudRunner Game — wilderness exploration.
+
+- Pure Rock Crawling — suspension articulation and rock crawling.
+
+- GTA V — camera freedom and immersive driving.
+
+The result must feel like a proper 3D PC game running inside a browser, not a conventional website with a small driving minigame.
+
+The primary gameplay loop is unrestricted wilderness exploration, hill climbing, rock crawling, and enjoying realistic vehicle mechanics.
+
+## 2. Hardware and development environment
+
+My computer specifications:
+
+- AMD Ryzen 7 9700X
+
+- NVIDIA RTX 5060 Ti 8 GB
+
+- 16 GB DDR5 RAM
+
+- Windows 11
+
+- Approximately 500 GB of available SSD storage
+
+- Blender available
+
+- 1080p high-refresh-rate monitor
+
+Use the available local development tools and Blender where appropriate.
+
+Target 60 FPS at 1080p on this hardware. Implement adjustable graphics settings for weaker computers.
+
+Do not assume performance targets are achieved until benchmarked.
+
+## 3. Technology
+
+Use an appropriate modern stack, preferably:
+
+- Three.js
+
+- WebGPU where stable and supported, with WebGL2 fallback
+
+- Rapier physics or another suitable physics engine
+
+- TypeScript
+
+- Vite
+
+- GLSL or TSL shaders
+
+- Web Workers
+
+- Web Audio API
+
+- GLTF/GLB models
+
+- Compressed textures and meshes
+
+- Blender for asset creation and modification
+
+You may change the stack if there is a technically superior solution, but document your reasoning.
+
+The final game must run natively in a modern browser without requiring Unreal Engine, Unity, cloud streaming, or additional software on the player's computer.
+
+## 4. Mandatory graphical quality
+
+The graphics must be semi-photorealistic and cinematic.
+
+Do NOT use:
+
+- Low-poly cartoon terrain.
+
+- A vehicle constructed from visible primitive boxes.
+
+- Flat monochromatic terrain.
+
+- Repeated obvious texture tiles.
+
+- Floating vegetation.
+
+- Artificial-looking randomly distributed hills.
+
+- Empty environments.
+
+- Excessive bloom or fog to conceal poor graphics.
+
+- Placeholder models in the final build.
+
+Use the attached reference images as visual targets.
+
+Implement:
+
+- High-quality PBR materials.
+
+- Detailed terrain textures.
+
+- Normal, roughness and ambient occlusion maps.
+
+- Realistic sunlight and atmospheric scattering.
+
+- HDR environment lighting.
+
+- Dynamic soft shadows.
+
+- Contact shadows.
+
+- Distance fog.
+
+- Detailed rocks, trees, shrubs and grass.
+
+- Triplanar terrain texture blending.
+
+- Natural terrain erosion patterns.
+
+- Snow accumulation effects.
+
+- Water reflections.
+
+- Dust and snow particles.
+
+- Tyre tracks.
+
+- Cinematic day/night transitions.
+
+- Tone mapping and color grading.
+
+- Functional headlights that illuminate the environment.
+
+Obtain legally usable high-quality assets from sources such as Poly Haven, ambientCG and other appropriately licensed repositories. Record all asset licenses.
+
+Use Blender to create, modify, optimize and export models whenever necessary.
+
+## 5. Main vehicle
+
+Create one extremely detailed classic Land Rover Defender 90-inspired off-road SUV.
+
+Use an original unbranded design if a suitable licensed model is unavailable.
+
+Vehicle specifications should approximately resemble a real short-wheelbase 4×4:
+
+- Mass: 1,850–2,100 kg.
+
+- Wheelbase: approximately 2.36 m.
+
+- Turbocharged diesel engine.
+
+- Approximately 120–150 horsepower.
+
+- Approximately 300–400 Nm peak torque.
+
+- Five-speed manual transmission.
+
+- Optional automatic transmission mode.
+
+- Selectable four-wheel drive.
+
+- High and low range transfer case.
+
+- Lockable differentials.
+
+- Long-travel suspension.
+
+- Large off-road tyres.
+
+- Realistic center of gravity.
+
+Model the following components separately:
+
+- Chassis.
+
+- Vehicle body.
+
+- Four wheels.
+
+- Tyres.
+
+- Steering wheel.
+
+- Front and rear axles.
+
+- Suspension springs and dampers.
+
+- Steering linkages.
+
+- Driveshafts.
+
+- Differential housings.
+
+- Interior.
+
+- Gear lever.
+
+- Dashboard instruments.
+
+- Headlights.
+
+- Brake lights.
+
+- Reverse lights.
+
+- Mirrors.
+
+The vehicle must look detailed from every camera angle, including underneath.
+
+## 6. Realistic vehicle physics — highest priority
+
+Do not implement arcade-style movement by directly translating or rotating the vehicle mesh.
+
+Implement a physically simulated rigid-body chassis with forces applied through wheel-ground interactions.
+
+Include:
+
+- Individual wheel contact detection.
+
+- Suspension compression and rebound.
+
+- Spring stiffness.
+
+- Damping.
+
+- Bump stops.
+
+- Appropriate unsprung mass approximations.
+
+- Suspension travel limits.
+
+- Solid axle articulation or an accurate approximation.
+
+- Anti-roll behaviour.
+
+- Weight transfer.
+
+- Body pitch and roll.
+
+- Realistic steering geometry.
+
+- Ackermann steering.
+
+- Steering self-centering.
+
+- Speed-sensitive steering.
+
+- Tyre slip ratio.
+
+- Lateral slip angle.
+
+- Combined longitudinal and lateral tyre forces.
+
+- Surface-dependent friction.
+
+- Rolling resistance.
+
+- Wheelspin.
+
+- Wheel lockup.
+
+- Engine braking.
+
+- Clutch behaviour.
+
+- Engine stalling.
+
+- Gear ratios.
+
+- Final drive ratio.
+
+- Engine torque curve.
+
+- Engine inertia.
+
+- Differential torque distribution.
+
+- Low-range gearing.
+
+- Hill climbing.
+
+- Gravity-induced rollback.
+
+- Vehicle rollover.
+
+- Chassis-ground collision.
+
+- Ground clearance limitations.
+
+Use a fixed physics timestep with substepping as needed.
+
+The suspension must respond naturally to individual obstacles. When one wheel climbs a rock, the chassis and other wheels must react physically.
+
+Wheel meshes must follow actual simulated suspension positions.
+
+The steering wheel must visibly rotate in synchronization with steering input and front-wheel steering angles.
+
+Do not fake suspension using arbitrary animation.
+
+## 7. Camera system
+
+Implement all of the following camera modes:
+
+1. Third-person chase camera.
+
+2. First-person driver cockpit camera.
+
+3. Passenger-seat camera.
+
+4. Bonnet camera.
+
+5. Front bumper camera.
+
+6. Rear bumper camera.
+
+7. Front wheel camera.
+
+8. Rear wheel camera.
+
+9. Front-facing camera looking back at the vehicle.
+
+10. Freely rotating orbit camera.
+
+11. Drone camera.
+
+12. Top-down camera.
+
+13. Cinematic tracking camera.
+
+14. Fixed roadside camera.
+
+15. Free-fly camera.
+
+Camera requirements:
+
+- Smooth transitions.
+
+- Adjustable field of view.
+
+- Mouse-controlled look.
+
+- Camera collision avoidance.
+
+- Adjustable chase distance.
+
+- Optional realistic camera shake.
+
+- Cockpit head movement.
+
+- Ability to inspect suspension articulation while driving.
+
+- Camera position must remain stable at low speeds.
+
+## 8. Open-world terrain
+
+Build a seamless, explorable, procedurally generated open world.
+
+Use deterministic seeded terrain generation, chunk streaming, multiple levels of detail and efficient background generation.
+
+The world should initially contain a large Himalayan-inspired region with:
+
+- Green foothills.
+
+- Pine forests.
+
+- Mountain valleys.
+
+- Rocky slopes.
+
+- Narrow mountain roads.
+
+- Water crossings.
+
+- High-altitude snow.
+
+- Snow-covered mountain peaks.
+
+- Steep technical hill climbs.
+
+- Dangerous cliffside trails.
+
+- Large open areas for unrestricted driving.
+
+Also implement a desert region with:
+
+- Sand dunes.
+
+- Rocky canyons.
+
+- Dry riverbeds.
+
+- Desert plateaus.
+
+- Steep sandy inclines.
+
+- Scattered desert vegetation.
+
+Biomes should transition naturally rather than through abrupt visual boundaries.
+
+Generate terrain using coherent noise, domain warping, erosion approximations and deliberately designed landscape features.
+
+Do not generate a landscape consisting only of random smooth hills.
+
+Physics terrain and visible terrain must remain synchronized.
+
+Terrain chunks must load and unload without visible gaps, major stutters or vehicle collisions with unloaded terrain.
+
+Use floating-origin techniques if necessary.
+
+## 9. Terrain interaction
+
+Different surfaces must produce genuinely different driving behaviour:
+
+- Asphalt: high grip and low rolling resistance.
+
+- Gravel: reduced grip and loose-surface behaviour.
+
+- Grass: moderate grip.
+
+- Mud: increased resistance and reduced traction.
+
+- Snow: increased resistance and reduced traction.
+
+- Ice: extremely low grip.
+
+- Sand: increased rolling resistance and wheelspin.
+
+- Rock: strong traction where contact is maintained.
+
+Implement visible tyre tracks and approximate surface deformation where practical.
+
+Do not claim true deformable terrain unless the physical collision surface actually changes.
+
+## 10. Cockpit
+
+The cockpit must be fully modelled and functional.
+
+Implement:
+
+- Rotating steering wheel.
+
+- Working speedometer.
+
+- Working tachometer.
+
+- Fuel gauge.
+
+- Gear indicator.
+
+- 4WD indicator.
+
+- Differential lock indicator.
+
+- High/low range indicator.
+
+- Dashboard illumination.
+
+- Animated gear lever.
+
+- Functional mirrors if performance permits.
+
+- Interior camera head movement.
+
+- Windshield rain and snow effects if practical.
+
+The first-person experience should be immersive enough to drive without the external HUD.
+
+## 11. Audio
+
+Implement dynamic vehicle audio driven by actual simulation data.
+
+Include:
+
+- Diesel engine idle.
+
+- RPM-dependent engine sounds.
+
+- Engine load-dependent audio.
+
+- Turbo sound.
+
+- Gear shifts.
+
+- Tyre sounds for different surfaces.
+
+- Suspension impact sounds.
+
+- Gravel sounds.
+
+- Water splashes.
+
+- Wind.
+
+- Rain.
+
+- Environmental ambience.
+
+Use properly licensed audio assets or original synthesized audio.
+
+Avoid a single engine sound loop that only changes pitch without responding to load.
+
+## 12. Controls
+
+Keyboard:
+
+- W: accelerator.
+
+- S: brake/reverse.
+
+- A/D: steering.
+
+- Space: handbrake.
+
+- Left Shift: clutch.
+
+- Q/E: shift down/up.
+
+- C: cycle camera.
+
+- V: free camera.
+
+- T: switch drivetrain mode.
+
+- G: switch high/low range.
+
+- F: differential lock.
+
+- L: headlights.
+
+- H: horn.
+
+- R: recover vehicle.
+
+- M: map.
+
+- Escape: pause/settings.
+
+Also support:
+
+- Mouse camera controls.
+
+- Gamepad input.
+
+- Analog accelerator and brake.
+
+- Configurable steering sensitivity.
+
+- Configurable key bindings.
+
+- Steering wheel controller support where browser APIs permit.
+
+## 13. Interface
+
+Create a premium, minimal, cinematic interface.
+
+The game should occupy the entire browser viewport.
+
+Include:
+
+- Speedometer.
+
+- Tachometer.
+
+- Current gear.
+
+- Drivetrain status.
+
+- Differential status.
+
+- Altitude.
+
+- Compass.
+
+- Minimap.
+
+- Inclination and roll indicators.
+
+- Optional suspension telemetry.
+
+- Graphics settings.
+
+- Camera settings.
+
+- Controls settings.
+
+- Fullscreen mode.
+
+- Hide-HUD mode.
+
+- Photo mode.
+
+Avoid intrusive menus, excessive text, dashboard-style cards and unnecessary website elements.
+
+## 14. Performance
+
+Implement:
+
+- Frustum culling.
+
+- Instanced vegetation.
+
+- Terrain LOD.
+
+- Mesh LOD.
+
+- Texture compression.
+
+- Efficient shadow rendering.
+
+- Chunk pooling.
+
+- Background terrain generation.
+
+- Limited physics simulation radius.
+
+- Adjustable render distance.
+
+- Adjustable shadow resolution.
+
+- Adjustable vegetation density.
+
+- Dynamic resolution scaling where appropriate.
+
+- Memory management.
+
+- Performance monitoring.
+
+Provide Low, Medium, High and Ultra graphics presets.
+
+Benchmark actual FPS, frame times, memory consumption and terrain streaming performance.
+
+## 15. Development process
+
+Work autonomously in phases.
+
+Phase 1: Build and validate the vehicle physics test environment.
+
+Phase 2: Implement the detailed vehicle model, suspension animation and cockpit.
+
+Phase 3: Implement all camera perspectives.
+
+Phase 4: Build the Himalayan open world.
+
+Phase 5: Implement snow, desert and surface-specific physics.
+
+Phase 6: Improve lighting, materials, vegetation and graphical quality.
+
+Phase 7: Implement audio, interface and controls.
+
+Phase 8: Optimize and perform extensive testing.
+
+Phase 9: Polish and deploy a production-ready browser build.
+
+Do not stop after the first playable prototype.
+
+Maintain a development progress file containing completed features, outstanding work, known bugs and next steps.
+
+Save progress regularly using Git.
+
+## 16. Mandatory testing
+
+Test the following scenarios:
+
+- Flat-ground acceleration and braking.
+
+- Maximum steering lock.
+
+- Driving over individual rocks.
+
+- Cross-axle articulation.
+
+- Steep uphill starts.
+
+- Downhill engine braking.
+
+- Low-range rock crawling.
+
+- Driving on ice.
+
+- Driving through snow.
+
+- Differential lock engagement.
+
+- Wheelspin on loose terrain.
+
+- Vehicle rollover.
+
+- Vehicle recovery.
+
+- Camera switching while moving.
+
+- Cockpit steering synchronization.
+
+- Long-distance terrain streaming.
+
+- Performance after extended gameplay.
+
+Capture actual in-game screenshots at different stages.
+
+Compare the screenshots against the supplied graphical references and improve the environment, vehicle, lighting and materials wherever they fall short.
+
+Do not report untested features as completed.
+
+## 17. Final deliverables
+
+Provide:
+
+- Complete working source code.
+
+- All required legally usable assets.
+
+- A functioning local development server.
+
+- A production build.
+
+- Setup and launch instructions.
+
+- Physics configuration documentation.
+
+- Asset license documentation.
+
+- Performance benchmark results.
+
+- Actual gameplay screenshots.
+
+- A deployment-ready configuration.
+
+Deploy to Vercel when authorized.
+
+Do not purchase assets, expose secrets, publish private repositories, or perform paid actions without my approval.
+
+Make reasonable technical and artistic decisions independently. Ask me only when a decision is genuinely blocking progress.
+
+Start implementing the game immediately. Prioritize physically convincing vehicle behaviour and high-quality visuals equally. Continue iterating until the result resembles a polished off-road driving simulator rather than a basic browser tech demo.
