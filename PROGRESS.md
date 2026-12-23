@@ -1,20 +1,19 @@
 # Progress
 
-Current version v0.1.0. The latest tested gameplay commit is 1f95ee7. Resolve the release commit with git rev-list -1 v0.1.0 and verify against origin/main.
+Current version v0.2.0. Latest tested gameplay commit e1b6621. Resolve the milestone with git rev-list -1 v0.2.0 and compare with git ls-remote origin refs/heads/main.
 
 ## Completed
 
-- Fixed 120 Hz rigid chassis, four independent suspension rays, Ackermann steering, automatic gears, reverse, transfer case and recovery.
-- Procedural Karu Pass, 680 m goal, four cameras, orbit, instruments and two detail levels.
-- TypeScript and standalone production build passed. Three physics tests include full-route driving. Headless Chrome verified acceleration, camera, drivetrain, pause and restart.
+The original Karu Pass course, SUV, cameras and controls now use progressive bump stops, asymmetric damping, coupled suspension, speed-sensitive steering, wheel inertia, combined grip and terrain-dependent rolling resistance. Nearby trees and boulders collide. Press I for wheel telemetry.
 
-## Under development and known issues
+All 11 Node tests passed, including the populated 680 m route, single-wheel step, weight transfer, collisions and grip. TypeScript, production bundling and headless Chrome controls passed.
 
-Next work is suspension tuning and steering validation. Tyres and drivetrain use simplified forces. Scenery props have no colliders. The terrain is bounded, and crossing its outer limit returns the vehicle to spawn. No cockpit, sound or streaming yet. Hardware FPS remains unmeasured.
+## Under development and known limitations
+
+No open implementation work on main. The next objective is v0.3.0 cockpit and camera work. Add a driver eye point and steering wheel driven by the current steering state, then check camera clearance near colliders.
+
+Wheel contacts are rays, axle coupling is approximate and obstacle shapes are simplified. Small pebbles and guide posts remain decorative. The tyre model has no deformable carcass or soil. Hardware FPS and correspondence to a real vehicle remain unverified. Audio and world streaming are pending.
 
 ## Resume
 
-Inspect git status, git log -5 and AGENTS.md. Read docs/DESIGN.md and README.md. Run npm ci, npm test and npm run dev with Node 24. Preserve the full-route test. Checkpoint before changing physics and work on a feature branch. Add a split-height wheel test and measure damping over bumps before expanding the world.
-Suspension branch passes eight tests including the full route. Obstacle work is next.
-Eleven tests pass, including populated route and obstacle impacts.
-Headless Chrome verified the production telemetry panel and controls.
+Read AGENTS.md, README.md and docs/DESIGN.md. Inspect git status and git log -5. Use Node 24 with npm ci, npm test, npm run build and npm run dev. Preserve the checkpoint and regression tests. Start major changes on a feature branch after a checkpoint.

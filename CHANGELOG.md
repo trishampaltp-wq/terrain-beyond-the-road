@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.2.0
+- Added damped springs, bump stops, axle coupling and load-sensitive combined tyre forces.
+- Stream nearby tree and boulder colliders from the rendered scenery.
+- Added switchable live wheel telemetry and steering angles.
+- Refined steering rate and self-centering, front brake bias, rolling resistance and low-range wheelspin control.
+- Verified single-wheel articulation, weight transfer, obstacle impacts and the full populated route.
+
 ## v0.1.0
 - Added rigid-body driving, steering and suspension tests.
 - Fixed wheel contact beyond 260 m with a full-route regression test.
@@ -9,7 +16,3 @@
 
 - Preserved the design brief and initialized the project layout, ignore rules and Git LFS.
 - Added validation, automatic commits, private GitHub checks and atomic milestone pushes.
-## Unreleased
-- Added damped springs, bump stops, axle coupling and load-sensitive combined tyre forces.
-- Stream nearby tree and boulder colliders from the rendered scenery.
-- Added switchable live wheel telemetry and steering angles.

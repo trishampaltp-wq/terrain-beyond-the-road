@@ -1,6 +1,6 @@
 # PROJECT TERRAIN — Beyond the Road
 
-Private browser-based off-road driving simulator. The [design brief](docs/DESIGN.md) describes the intended game. See [progress](PROGRESS.md) for implemented features. v0.1.0 includes a playable mountain route.
+Private browser-based off-road driving simulator. The [design brief](docs/DESIGN.md) describes the intended game. See [progress](PROGRESS.md) for implemented features. v0.2.0 includes a playable mountain route.
 
 Use Git, Git LFS and Node 24. Run `git lfs install --local` after cloning. Keep simulation and rendering in src, tests in tests and asset provenance in [assets](assets/README.md).
 
@@ -16,8 +16,12 @@ Run npm ci and npm run dev, then open the local URL. For offline play run npm ru
 
 Use W to accelerate, S to brake then reverse, A/D to steer and Space for the rear handbrake. T switches 4WD and rear drive. G selects low or high range. C cycles views. Drag to orbit. R recovers on the road. Escape opens controls, detail level and restart. Follow the markers to the 680 m goal.
 
-## Physics baseline
+Press I to toggle live telemetry. Bars show compression over 290 mm. Loads are in kN. Signed longitudinal slip uses a 2 m/s denominator floor at low speed. Positive steering angles turn left.
 
-src/drive.ts uses Cannon ES for its built-in raycast vehicle and deterministic Node tests without a separate WebAssembly loader. SI units, 120 Hz, 1,950 kg, 2.36 m wheelbase, 1.68 m track, 405 mm wheel radius. Suspension rest length is 430 mm with 230 mm travel limit. Cannon stiffness is 24 with compression and rebound damping of 3.4 and 4.5. Peak torque is 350 Nm at 2,200 rpm. Low range multiplies reduction by 2.3. The four forward ratios include final drive. These are prototype tuning values. RPM, grip and gear selection are approximations.
+## Physics configuration
 
-All scenery and meshes are generated locally. Three.js renders the same metre grid used for wheel contacts. The distant peaks and roadside objects are visual only.
+Cannon ES resolves rigid contacts at 120 Hz. src/chassis.ts replaces the default spring and friction calculations. src/drive.ts configures the 1,950 kg chassis, 2.36 m wheelbase, 1.68 m track and 405 mm tyre radius. Springs have 460 mm free length and 38/35.5 kN/m front/rear stiffness. Progressive stops engage after 195 mm. Compression and rebound start at 3,250 and 4,750 N s/m. Anti-roll coupling is 8.5/5.2 kN/m front/rear.
+
+Wheel inertia is 3.1 kg m² with 12 substeps per tick. Longitudinal slip and lateral slip angle compete for a load-dependent friction budget. Nominal grip is 0.88 on gravel and 0.54 beyond 3.7 m from the centreline. The engine peaks at 350 Nm. Low range multiplies gearing by 2.3. These parameters are prototype estimates.
+
+Generated trees and rocks share placement with src/obstacles.ts. A moving 3 by 3 neighbourhood of 12 m cells activates tapered trunks and convex rock proxies. Rocks with vertical radius under 18 cm and guide posts are decorative. No asset downloads are required.
