@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.9.0
+
+- Recompute rut geometry, lighting normals and upload ranges only where soil changed. Simplify distant rocks and small fasteners, reuse stationary shadows and limit secondary camera passes.
+- Add an FPS counter and optional automatic resolution control. Reset timing on resume.
+- Add independent surface deposits for both vehicle finishes, projector lamps, mud flaps, vents, camera housing and tail-lamp details.
+- Break up repeating dune patterns with seamless noise and add layered exposed rock and damp ford shading.
+
 ## v0.8.1
 
 - Add the original Summit V body with sculpted panels, glazed roof and wheel recesses. Keep Trail Classic selectable. Add articulated axle and differential visuals.
@@ -60,5 +67,3 @@
 
 - Preserved the design brief and initialized the project layout, ignore rules and Git LFS.
 - Added validation, automatic commits, private GitHub checks and atomic milestone pushes.
-## Unreleased
-- Update only disturbed terrain, reuse stationary shadows, simplify distant rocks and reduce secondary camera work.

@@ -1,3 +1,4 @@
+import { finishPaint } from "./finish.ts";
 import { reflections } from "./lighting.ts";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
@@ -14,7 +15,7 @@ const paint = new T.MeshPhysicalMaterial({
   trim = metal(0x24292c),
   rubber = metal(0x141619, 0, 0.89),
   silver = metal(0xa9aca5, 0.62),
-  glass = metal(0x40556a, 0.64, 0.115),
+  glass = metal(0x283e51, 0.59, 0.14),
   ivory = metal(0xe9e1cc),
   red = metal(0xd71608),
   amber = metal(0xff9304);
@@ -259,6 +260,10 @@ function summit(
       0.004,
       0,
     );
+  for (const x of [-0.65, 0.65])
+    box(g, trim, x, 0.315, 2.014, 0.011, 0.332, 0.017, 0);
+  box(g, trim, 0, 0.585, 2.018, 0.186, 0.049, 0.042);
+  disc(g, glass, 0, 0.585, 2.045, 0.017, 0.023);
   box(g, trim, 0, 1.369, 0.59, 1.09, 0.021, 1.23, 0.01);
   box(g, glass, 0, 1.378, 0.59, 1.055, 0.013, 1.198);
   box(g, trim, 0, 0.402, -2.009, 1.18, 0.386, 0.082, 0.06);
@@ -387,6 +392,17 @@ function summit(
       0.028,
       0.027,
     );
+    for (const offset of [0.636, 0.752]) {
+      disc(g, silver, s * offset, 0.442, -2.028, 0.054, 0.018);
+      disc(g, glass, s * offset, 0.442, -2.043, 0.042, 0.022);
+      disc(g, lens, s * offset, 0.442, -2.056, 0.027, 0.009);
+    }
+    for (let i = 0; i < 4; i++) {
+      box(g, red, s * 0.769, 0.425 + i * 0.024, 2.052, 0.076, 0.011, 0.016, 0);
+      box(g, trim, s * 0.975, 0.34 + i * 0.037, -0.756, 0.035, 0.017, 0.165, 0);
+    }
+    box(g, trim, s * 0.783, 0.046, 1.666, 0.32, 0.059, 0.05);
+    box(g, rubber, s * 0.827, -0.154, 1.682, 0.29, 0.39, 0.033, 0.014);
     box(g, trim, s * 0.72, 0.478, -1.968, 0.382, 0.175, 0.125, 0.042);
     box(g, lens, s * 0.713, 0.513, -2.034, 0.336, 0.047, 0.025);
     box(g, lens, s * 0.855, 0.435, -2.027, 0.044, 0.153, 0.029);
@@ -526,6 +542,10 @@ export function vehicle() {
   classic.add(...g.children.slice());
   const pearl = paint.clone();
   pearl.color.setHex(0x9d1426);
+  const rubyCoat = finishPaint([pearl]),
+    classicCoat = finishPaint([paint]);
+  const coat: typeof rubyCoat = (d, dt) =>
+    (classic.visible ? classicCoat : rubyCoat)(d, dt);
   const sport = summit(
     pearl,
     lens,
@@ -543,7 +563,7 @@ export function vehicle() {
     new T.MeshBasicMaterial({
       map: target.texture,
       transparent: true,
-      opacity: 0.4,
+      opacity: 0.34,
       depthWrite: false,
       color: 0xabc4dc,
     }),
@@ -632,6 +652,6 @@ export function vehicle() {
   function alignAxles() {
     for (const update of runningGear) update();
   }
-  return { g, wheels, red, reflect, lights, selectBody, alignAxles };
+  return { g, wheels, red, reflect, lights, selectBody, alignAxles, coat };
 }
 export { box, part, disc, bake, metal };

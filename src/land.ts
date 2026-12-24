@@ -9,6 +9,7 @@ import {
 import { detail } from "./detail.ts";
 import * as T from "three";
 import {
+  hash,
   start,
   end,
   road,
@@ -77,6 +78,35 @@ export function land(
   map.wrapS = map.wrapT = T.RepeatWrapping;
   map.repeat.set(10, 10);
   map.anisotropy = 8;
+  // Seamless fractal grain, generated once. Random stream is independent of obstacle placement.
+  const side = 256,
+    field = new Uint8Array(side * side);
+  for (let j = 0; j < side; j++)
+    for (let i = 0; i < side; i++) {
+      let sum = 0;
+      for (let f = 4, amp = 0.51; f <= 128; f *= 2, amp *= 0.62) {
+        const u = (i * f) / side,
+          v = (j * f) / side,
+          x = Math.floor(u),
+          y = Math.floor(v);
+        const a = T.MathUtils.smoothstep(u - x, 0, 1),
+          b = T.MathUtils.smoothstep(v - y, 0, 1);
+        const at = (dx: number, dy: number) =>
+          hash(((x + dx) % f) + f, (y + dy) % f);
+        sum +=
+          amp *
+          ((1 - b) * ((1 - a) * at(0, 0) + a * at(1, 0)) +
+            b * ((1 - a) * at(0, 1) + a * at(1, 1)) -
+            0.5);
+      }
+      field[j * side + i] = Math.min(255, Math.max(0, 128 + sum * 330));
+    }
+  const strataMap = new T.DataTexture(field, side, side, T.RedFormat);
+  strataMap.wrapS = strataMap.wrapT = T.RepeatWrapping;
+  strataMap.magFilter = T.LinearFilter;
+  strataMap.minFilter = T.LinearMipmapLinearFilter;
+  strataMap.generateMipmaps = true;
+  strataMap.needsUpdate = true;
   const ground = new T.MeshStandardMaterial({
     vertexColors: true,
     map,
@@ -87,6 +117,7 @@ export function land(
   const bounds = new T.Vector2();
   const refine = detail(scene, ground, soil, bounds);
   ground.onBeforeCompile = (shader) => {
+    shader.uniforms.geology = { value: strataMap };
     shader.uniforms.carPose = { value: chassisPose };
     shader.uniforms.wheels = { value: tyrePositions };
     shader.uniforms.wind = clock;
@@ -99,7 +130,7 @@ export function land(
         "#include <begin_vertex>\nrefined=step(1.5,climate.x);biome=climate;biome.x-=2.*refined;terrainPoint=position;",
       );
     shader.fragmentShader =
-      "uniform vec4 carPose;uniform vec3 wheels[4];uniform float wind,night; uniform vec2 patchCenter;varying float refined;varying vec3 biome;varying vec3 terrainPoint;\n" +
+      "uniform sampler2D geology;uniform vec4 carPose;uniform vec3 wheels[4];uniform float wind,night; uniform vec2 patchCenter;varying float refined;varying vec3 biome;varying vec3 terrainPoint;\n" +
       shader.fragmentShader
         .replace(
           "#include <color_fragment>",
@@ -122,12 +153,19 @@ export function land(
  // Small mineral flecks, stratified exposed faces and wind-scoured sand.
  vec2 groundUV=terrainPoint.xz+terrainPoint.y*vec2(.35,.18);
  float stoneGrain=texture2D(map,groundUV*.165).r;
- float mottling=texture2D(map,groundUV*.018).r;
+ float breakup=texture2D(geology,groundUV*.033).r;
+ float channel=texture2D(geology,groundUV*.19+breakup*.095).r;
+ float mottling=.89+.52*(breakup-.5)+.28*(channel-.5);
  float incline=1.-abs(normalize(cross(dFdx(terrainPoint),dFdy(terrainPoint))).y);
- float strata=sin(terrainPoint.y*5.6+sin(terrainPoint.x*.34)+mottling*2.);
+ float strata=sin(terrainPoint.y*4.7+sin(terrainPoint.x*.34)+breakup*8.+channel*3.);
  float exposed=smoothstep(.09,.34,incline)*(1.-biome.y);
  diffuseColor.rgb*=1.+(stoneGrain-.88)*.69*closeUp+(mottling-.91)*.43+exposed*(.13*strata-.12);
- float ripple=sin(terrainPoint.x*19.+terrainPoint.z*6.+sin(terrainPoint.z*1.5)*1.8+sin(terrainPoint.x*.8)*2.);
+ float patina=smoothstep(.28,.69,breakup*.64+channel*.36);
+ diffuseColor.rgb*=mix(vec3(.94,.88,.81),vec3(1.05,1.045,1.04),patina);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.24,.18,.135)*(.58+.8*channel+.22*strata),exposed*.62);
+ float wet=(1.-smoothstep(4.,15.,abs(terrainPoint.z+1130.+sin(terrainPoint.x*.048)*3.)))*(1.-biome.y);
+ diffuseColor.rgb*=1.-.32*wet;
+ float ripple=sin(terrainPoint.x*19.+terrainPoint.z*6.+sin(terrainPoint.z*1.5)*1.8+sin(terrainPoint.x*.8)*2.+channel*5.+breakup*18.);
  diffuseColor.rgb*=1.+biome.x*closeUp*(ripple*.063-.032);
  float glazing=smoothstep(.12,.88,biome.z);
  float fissure=abs(sin(terrainPoint.x*1.8+terrainPoint.z*.53+sin(terrainPoint.z*2.1)*.47+sin(terrainPoint.x*9.)*.043));
@@ -145,7 +183,7 @@ export function land(
         )
         .replace(
           "#include <roughnessmap_fragment>",
-          "#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.12,glazing);",
+          "#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.26,wet);roughnessFactor=mix(roughnessFactor,.12,glazing);",
         );
   };
   const update = landscape(scene, ground, worker);

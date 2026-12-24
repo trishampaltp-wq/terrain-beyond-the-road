@@ -41,7 +41,7 @@ $("beam").onclick = () => {
 };
 const d = new Drive(),
   { sky, update } = land(scene, d.obstacles, d.car.soil, new WorkerTerrain()),
-  { g, wheels, red, reflect, lights, selectBody, alignAxles } = vehicle();
+  { g, wheels, red, reflect, lights, selectBody, alignAxles, coat } = vehicle();
 const soil = d.car.soil,
   storageKey = "terrain.ruts.v1";
 let saved = 0;
@@ -124,11 +124,17 @@ $("sound").onclick = () => {
   $("sound").textContent = engine.muted ? "Sound off" : "Sound on";
 };
 
-let low = false;
+const levels = ["High", "Auto", "Low"];
+let quality = 0,
+  low = false,
+  scale = 1,
+  stableSeconds = 0;
 function resize() {
   cam.aspect = innerWidth / innerHeight;
   cam.updateProjectionMatrix();
-  renderer.setPixelRatio(low ? 0.7 : Math.min(devicePixelRatio, 1.5));
+  renderer.setPixelRatio(
+    low ? 0.7 : quality === 1 ? scale : Math.min(devicePixelRatio, 1.5),
+  );
   renderer.setSize(innerWidth, innerHeight);
 }
 window.onresize = resize;
@@ -171,10 +177,13 @@ $("restart").onclick = () => {
   pause();
 };
 $("quality").onclick = () => {
-  low = !low;
+  quality = (quality + 1) % levels.length;
+  low = quality === 2;
+  scale = Math.min(devicePixelRatio, 1.25);
+  stableSeconds = 0;
   renderer.shadowMap.enabled = !low;
   resize();
-  $("quality").textContent = "Detail: " + (low ? "Low" : "High");
+  $("quality").textContent = "Detail: " + levels[quality];
 };
 window.onblur = () => {
   keys.clear();
@@ -339,6 +348,7 @@ function frame(now: number) {
   effects(cam, now * 0.001, elapsed);
   cycle.advance(elapsed);
   illuminate(now * 0.001, cycle, g);
+  coat(d, elapsed);
   lights(cycle.beam, cycle.darkness);
   if (!d.braking && cycle.beam) red.emissive.setHex(0x690500);
   $("beam").textContent = cycle.label;
@@ -418,13 +428,28 @@ function frame(now: number) {
     shadowTime = cycle.hour;
   }
   renderer.render(scene, cam);
+  if (!views.inside) reflect(renderer, scene, cam, now, !low);
   samples++;
   if (now - windowStart >= 1000) {
     fps = Math.round((samples * 1000) / (now - windowStart));
     samples = 0;
     windowStart = now;
     $("fps").textContent = fps + " FPS";
+    // Wait for sustained headroom before restoring pixels after a slow patch.
+    if (quality === 1) {
+      stableSeconds = fps >= 55 ? stableSeconds + 1 : 0;
+      const next =
+        fps < 36
+          ? Math.max(0.7, scale - 0.1)
+          : stableSeconds >= 3
+            ? Math.min(devicePixelRatio, 1.25, scale + 0.05)
+            : scale;
+      if (next !== scale) {
+        scale = next;
+        stableSeconds = 0;
+        resize();
+      }
+    }
   }
-  if (!views.inside) reflect(renderer, scene, cam, now, !low);
 }
 requestAnimationFrame(frame);

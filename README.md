@@ -1,6 +1,6 @@
 # PROJECT TERRAIN — Beyond the Road
 
-Private browser-based off-road driving simulator. The [design brief](docs/DESIGN.md) describes the intended game. See [progress](PROGRESS.md) for implemented features. v0.8.1 connects desert dunes, mountain trails and a snowy summit.
+Private browser-based off-road driving simulator. The [design brief](docs/DESIGN.md) describes the intended game. See [progress](PROGRESS.md) for implemented features. v0.9.0 connects desert dunes, mountain trails and a snowy summit.
 
 Use Git, Git LFS and Node 24. Run `git lfs install --local` after cloning. Keep simulation and rendering in src, tests in tests and asset provenance in [assets](assets/README.md).
 
@@ -19,6 +19,8 @@ Click the driving area once to lock the mouse. Move it to orbit, or look around 
 One full day takes 24 minutes of running simulation. Press L to skip to dusk, night, dawn or noon. H or the clock button cycles Auto, Low, High and Off. Auto selects low beams at twilight. High beams are narrower with greater reach. The game starts at 16:00 in Auto.
 
 Lift off W while moving in gear to feel engine braking. The HUD indicates substantial overrun torque. The automatic clutch releases near idle. Use G at low speed for stronger downhill control. S applies the service brakes and then selects reverse near standstill. Space applies the rear parking brake. The simulated diesel has a torque curve, flywheel inertia, idle governor, delayed boost, a rev limiter, four forward ratios and reverse. Parameters are estimates. The fuel gauge tracks simulated combustion. Reload to start a fresh tank. Press 2 for the right-hand driving position. For loose gravel, select Karu Pass in the Escape menu. Watch from Rear wheel or Top-down as you accelerate. Snow and sand throw lighter particles while gravel bounces. Press I to watch the suspension travel. Free extension uses a 54 kg equivalent unsprung mass per wheel.
+
+The lower-right counter shows rendered frames per second. In Escape, click Detail to cycle High, Auto and Low. Auto adjusts pixel ratio in response to sustained frame rate. Low uses a fixed 0.7 pixel ratio. Simulated tyre contacts, lighting controls and route physics stay active. Lower panels pick up dust or snow per vehicle during the session. Driving through the ford washes the paint.
 
 High detail uses shadow maps and a tinted rear-window camera refreshed at up to 10 Hz. A generated mountain panorama provides paint and glass highlights. Low detail disables the live rear-window camera and directional shadow maps.
 

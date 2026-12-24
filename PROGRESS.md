@@ -1,8 +1,10 @@
 # Progress
 
-Current version v0.8.1. Latest SUV and terrain commit 6c88167. Resolve the latest stable commit via git rev-list -1 v0.8.1 and compare with git ls-remote origin refs/heads/main.
+Current version v0.9.0. Latest optimization commit 0d8f1d9. Resolve the latest stable commit via git rev-list -1 v0.9.0 and compare with git ls-remote origin refs/heads/main.
 
 ## Completed
+
+v0.9.0 adds partial rut updates, simpler distant rocks, reduced reflection work, an FPS counter and optional automatic resolution control. Both vehicles accumulate surface deposits. Chrome verified mouse lock, driving, both vehicles, night cockpit and all three quality levels. In a short 14-frame 1120 × 630 High-detail Amber Dunes acceleration test after 9 warm-up frames, Chrome SwiftShader increased from 2.02 to 2.41 FPS and submitted about 587k triangles per frame versus 839k previously. This is software rendering and the test is too short to establish GPU performance.
 
 v0.8.1 adds the Summit V exterior, the vehicle selector, moving axle visuals, road relief and five tyre contact samples. Chrome verified both bodies, driving, driver view, mouse lock and release, and low orbit. Camera tests cover a full low sweep at four starts.
 
@@ -18,9 +20,8 @@ Wheel loads and slip now change soft ground. Tracks affect suspension, grip and 
 
 No unfinished code on main. Both bodies share vehicle physics and cockpit geometry. Mouse lock availability depends on browser permissions. Engine and clutch parameters are estimates. Headlights use spotlights without separate beam shadow maps. Reflections use a static panorama plus a reduced-rate tailgate camera. Shock response is an approximation without measured vehicle data. Wheel contact deforms locally while the rigid body floor stays fixed. Tracks render near the camera and browser storage limits apply. Snow and sand resistance, drivetrain constraints and diesel sounds are approximations. Off-route cliffs can be impassable. Real vehicle calibration and hardware FPS are unverified.
 
-Next objective for v0.9.0 is performance tuning and vehicle calibration. Profile terrain and night driving and tune shift points against player feedback.
+Next objective is hardware testing before v1.0.0. Measure frame pacing in forest, snow and night scenes and tune the adaptive resolution thresholds.
 
 ## Resume
 
 Inspect git status and git log -5, read AGENTS.md, README.md and docs/DESIGN.md, then use Node 24 with npm ci, npm test, npm run build and npm run dev. Checkpoint before major changes. Use feature branches and preserve the offline build.
-Rendering optimizations and frame counter on feature/performance. Visual refinements pending.
