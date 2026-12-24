@@ -1,0 +1,86 @@
+import type { Surface } from "./surfaces.ts";
+export const density = 6;
+const limit: Partial<Record<Surface, number>> = {
+  Sand: 0.08,
+  Dune: 0.17,
+  Snow: 0.065,
+  Powder: 0.19,
+  Grass: 0.025,
+  Ford: 0.055,
+};
+const key = (i: number, j: number) => i * 131072 + j;
+export class Soil {
+  cells = new Map<number, number>();
+  revision = 0;
+  node(i: number, j: number) {
+    return this.cells.get(key(i, j)) ?? 0;
+  }
+  depth(x: number, z: number) {
+    const i = Math.floor(x * density),
+      j = Math.ceil(z * density),
+      u = x * density - i,
+      v = j - z * density;
+    return u + v <= 1
+      ? this.node(i, j) * (1 - u - v) +
+          this.node(i + 1, j) * u +
+          this.node(i, j - 1) * v
+      : this.node(i + 1, j - 1) * (u + v - 1) +
+          this.node(i, j - 1) * (1 - u) +
+          this.node(i + 1, j) * (1 - v);
+  }
+  press(
+    x: number,
+    z: number,
+    s: Surface,
+    load: number,
+    speed: number,
+    scrub: number,
+    dt: number,
+  ) {
+    const max = limit[s];
+    if (!max || load <= 0) return 0;
+    // A loaded footprint settles toward bearing equilibrium. Shear excavates deeper soil.
+    const force = Math.min(1.45, Math.sqrt(load / 4800)),
+      spin = Math.min(1, scrub / 5);
+    const target = max * Math.min(1, 0.57 * force + 0.48 * spin);
+    const rate = 1 - Math.exp(-dt * (5 + Math.abs(speed) * 2 + spin * 10));
+    const a = Math.round(x * density),
+      b = Math.round(z * density);
+    for (let i = a - 2; i <= a + 2; i++)
+      for (let j = b - 2; j <= b + 2; j++) {
+        const weight =
+          1 - ((x - i / density) ** 2 + (z - j / density) ** 2) / 0.09;
+        if (weight <= 0) continue;
+        const old = this.node(i, j),
+          delta = (target * weight - old) * rate;
+        if (delta > 0.000003) {
+          this.cells.set(key(i, j), old + delta);
+          this.revision++;
+        }
+      }
+    return this.depth(x, z) / max;
+  }
+  encode() {
+    const values: number[] = [];
+    for (const [k, d] of this.cells)
+      if (d >= 0.0005) values.push(k, Math.round(d * 1000));
+    return JSON.stringify(values);
+  }
+  restore(raw: string) {
+    const values = JSON.parse(raw);
+    if (!Array.isArray(values) || values.length % 2) return;
+    this.cells.clear();
+    for (let i = 0; i < values.length; i += 2) {
+      const k = values[i],
+        mm = values[i + 1];
+      if (
+        Number.isSafeInteger(k) &&
+        Number.isInteger(mm) &&
+        mm > 0 &&
+        mm <= 190
+      )
+        this.cells.set(k, mm / 1000);
+    }
+    this.revision++;
+  }
+}

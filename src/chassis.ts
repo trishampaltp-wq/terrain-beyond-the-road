@@ -1,7 +1,16 @@
-import { RaycastVehicle, Vec3, ConvexPolyhedron } from "cannon-es";
+import { Soil } from "./soil.ts";
+import {
+  RaycastVehicle,
+  Vec3,
+  ConvexPolyhedron,
+  Heightfield,
+  type WheelInfo,
+} from "cannon-es";
 import { compounds, type Surface } from "./surfaces.ts";
 const clamp = (x: number, max: number) => Math.min(max, Math.max(-max, x));
 const tyre = () => ({
+  sink: 0,
+  rolling: 1,
   omega: 0,
   angle: 0,
   slip: 0,
@@ -16,6 +25,42 @@ const tyre = () => ({
 export class Chassis extends RaycastVehicle {
   tyres = Array.from({ length: 4 }, tyre);
   sampleSurface: (x: number, z: number, y: number) => Surface = () => "Gravel";
+  soil = new Soil();
+  override castRay(w: WheelInfo) {
+    const distance = super.castRay(w);
+    if (!w.isInContact || !(w.raycastResult.shape instanceof Heightfield))
+      return distance;
+    const result = w.raycastResult,
+      p = result.hitPointWorld,
+      n = result.hitNormalWorld;
+    const depth = this.soil.depth(p.x, p.z);
+    if (!depth) return distance;
+    const extra = depth * w.clippedInvContactDotSuspension * n.y;
+    w.suspensionLength += extra;
+    if (w.suspensionLength > w.suspensionRestLength + w.maxSuspensionTravel) {
+      w.isInContact = false;
+      result.reset();
+      w.suspensionLength = w.suspensionRestLength;
+      return -1;
+    }
+    result.distance += extra;
+    p.addScaledVector(extra, w.directionWorld, p);
+    // Average the wall gradient over the tyre width to avoid point-contact chatter.
+    const h = 0.2;
+    n.x +=
+      ((this.soil.depth(p.x + h, p.z) - this.soil.depth(p.x - h, p.z)) * n.y) /
+      (2 * h);
+    n.z +=
+      ((this.soil.depth(p.x, p.z + h) - this.soil.depth(p.x, p.z - h)) * n.y) /
+      (2 * h);
+    n.normalize();
+    w.clippedInvContactDotSuspension =
+      1 / Math.max(0.25, -n.dot(w.directionWorld));
+    w.suspensionRelativeVelocity =
+      n.dot(this.chassisBody.getVelocityAtWorldPoint(p, new Vec3())) *
+      w.clippedInvContactDotSuspension;
+    return result.distance;
+  }
   rearLocked = false;
   frontLocked = false;
   centerLocked = false;
@@ -74,6 +119,8 @@ export class Chassis extends RaycastVehicle {
       const { hitPointWorld: p, hitNormalWorld: n } = w.raycastResult;
       t.load = Math.min(w.maxSuspensionForce, w.suspensionForce);
       t.fx = t.fy = t.slip = t.alpha = t.grip = 0;
+      t.sink = 0;
+      t.rolling = 1;
       t.surface = "Gravel";
       let v = 0,
         side = 0;
@@ -92,6 +139,22 @@ export class Chassis extends RaycastVehicle {
             : this.sampleSurface(p.x, p.z, p.y);
         const mu = compounds[t.surface].mu;
         t.grip = mu * t.load * Math.min(1.1, (4800 / t.load) ** 0.09);
+        if (w.raycastResult.shape instanceof Heightfield) {
+          const scrub = Math.hypot(t.omega * w.radius - v, side);
+          const pack = this.soil.press(
+            p.x,
+            p.z,
+            t.surface,
+            t.load,
+            v,
+            scrub,
+            dt,
+          );
+          t.sink = this.soil.depth(p.x, p.z);
+          const digging = Math.min(1, scrub / 4);
+          t.grip *= 1 + pack * (0.14 - 0.31 * digging);
+          t.rolling += pack * (0.65 * digging - 0.23);
+        }
         t.alpha = Math.atan2(side, Math.max(2.2, Math.abs(v)));
       }
       const compound = compounds[t.surface];
@@ -126,6 +189,7 @@ export class Chassis extends RaycastVehicle {
             t.load *
               r *
               (compound.roll *
+                t.rolling *
                 (1 +
                   (t.surface === "Dune" || t.surface === "Powder"
                     ? Math.min(0.38, Math.abs(slip) * 0.45)

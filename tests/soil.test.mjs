@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { Soil } from "../src/soil.ts";
+import { Drive } from "../src/drive.ts";
+function pass(s, load = 4800, spin = 0) {
+  const soil = new Soil();
+  for (let i = 0; i < 30; i++) soil.press(-3, 2020, s, load, 0, spin, 1 / 120);
+  return soil.depth(-3, 2020);
+}
+test("bearing strength, load and excavation", () => {
+  for (const s of ["Ice", "Rock", "Gravel"]) assert.equal(pass(s), 0);
+  assert.ok(pass("Powder") > pass("Snow"));
+  assert.ok(pass("Dune") > pass("Sand"));
+  assert.ok(pass("Sand", 6500) > pass("Sand", 2500));
+  assert.ok(pass("Dune", 4800, 6) > pass("Dune"));
+  assert.equal(pass("Sand", 0), 0);
+});
+test("revisiting a rut compresses it further and restores to millimetre precision", () => {
+  const soil = new Soil();
+  const mark = () => soil.press(-0.07, -22.05, "Powder", 5000, 6, 1, 1 / 120);
+  const first = mark();
+  assert.ok(mark() > first);
+  for (let i = 0; i < 600; i++) mark();
+  const copy = new Soil();
+  copy.restore(soil.encode());
+  assert.ok(
+    Math.abs(copy.depth(-0.07, -22.05) - soil.depth(-0.07, -22.05)) < 0.001,
+  );
+  assert.equal(copy.depth(0.6, -22.05), 0);
+  assert.ok(copy.depth(-0.07, -22.05) < 0.19);
+});
+test("wheel contact settles into sand and survives travel", () => {
+  const d = new Drive();
+  d.reset(2100, 0);
+  for (let i = 0; i < 300; i++) d.step(0, 0, true);
+  assert.ok(d.car.tyres.every((t) => t.sink > 0.012));
+  const p = d.car.wheelInfos[0].raycastResult.hitPointWorld.clone();
+  const depth = d.car.soil.depth(p.x, p.z);
+  d.reset(0, 0);
+  d.reset(2100, 0);
+  assert.equal(d.car.soil.depth(p.x, p.z), depth);
+});
