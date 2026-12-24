@@ -164,3 +164,38 @@ test("split traction allows different forces on each side of the axle", () => {
   assert.equal(a.surface, "Ice");
   assert(a.grip < b.grip * 0.35 && a.slip > b.slip);
 });
+test("AWD shifts torque away from a slipping rear axle", () => {
+  const d = rig();
+  d.setDrive("AWD");
+  d.car.sampleSurface = (x, z) => (z > 0 ? "Ice" : "Gravel");
+  advance(d, 45, 1, 0);
+  assert(d.frontShare > 0.6);
+  assert(d.car.wheelInfos[0].engineForce > d.car.wheelInfos[2].engineForce);
+  d.setDrive("RWD");
+  d.step(1, 0);
+  assert.equal(d.car.wheelInfos[0].engineForce, 0);
+});
+test("rear lock couples just the rear axle; both locks couple both axles", () => {
+  const d = rig();
+  d.car.sampleSurface = (x) => (x < 0 ? "Ice" : "Gravel");
+  d.locks = 1;
+  advance(d, 40, 1, 0);
+  const [fl, fr, rl, rr] = d.car.tyres;
+  assert(Math.abs(fl.omega - fr.omega) > 0.1);
+  assert.equal(rl.omega, rr.omega);
+  d.locks = 2;
+  advance(d, 20, 1, 0);
+  assert.equal(fl.omega, fr.omega);
+  assert.equal(rl.omega, rr.omega);
+  assert(Math.abs(fl.omega - rl.omega) < 1e-7);
+  d.setDrive("RWD");
+  assert.equal(d.locks, 1);
+});
+test("low range multiplies first gear tractive effort by 2.3", () => {
+  const d = rig();
+  d.step(1, 0);
+  const high = d.car.wheelInfos[0].engineForce;
+  d.low = true;
+  d.step(1, 0);
+  assert(Math.abs(d.car.wheelInfos[0].engineForce / high - 2.3) < 0.01);
+});

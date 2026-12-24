@@ -25,7 +25,23 @@ export class Drive {
   get wheelAngle() {
     return this.steer * 15;
   }
-  four = true;
+  driveMode = "4WD";
+  get four() {
+    return this.driveMode !== "RWD";
+  }
+  set four(value: boolean) {
+    this.driveMode = value ? "4WD" : "RWD";
+  }
+  locks = 0;
+  frontShare = 0.5;
+  grade = 0;
+  get lockLabel() {
+    return ["Open", "Rear", "Both"][this.locks];
+  }
+  setDrive(mode: string) {
+    this.driveMode = mode;
+    if (!this.four) this.locks = Math.min(this.locks, 1);
+  }
   low = false;
   gear = 1;
   rpm = 850;
@@ -134,6 +150,20 @@ export class Drive {
       0,
       this.fuel - (dt * (0.9 + this.throttle * this.rpm * 0.005)) / (65 * 3600),
     );
+    const tyres = this.car.tyres;
+    this.grade = b.vectorToWorldFrame(new Vec3(0, 0, -1)).y;
+    this.car.frontLocked = this.four && this.locks === 2;
+    this.car.rearLocked = this.locks > 0;
+    this.car.centerLocked = this.driveMode === "4WD";
+    const capacity = tyres.map((t) => t.grip / (1 + Math.abs(t.slip) * 1.8));
+    const front = capacity[0] + capacity[1],
+      rear = capacity[2] + capacity[3];
+    this.frontShare =
+      this.driveMode === "AWD"
+        ? Math.max(0.16, Math.min(0.84, (front + 300) / (front + rear + 600)))
+        : this.four
+          ? 0.5
+          : 0;
     const ratio = this.low ? 2.3 : 1;
     const k = s * ratio;
     this.gear =
@@ -171,7 +201,7 @@ export class Drive {
         i,
       );
       this.car.applyEngineForce(
-        (this.four ? force / 4 : i >= 2 ? force / 2 : 0) *
+        ((force * (i < 2 ? this.frontShare : 1 - this.frontShare)) / 2) *
           Math.max(
             0,
             Math.min(

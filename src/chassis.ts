@@ -16,6 +16,22 @@ const tyre = () => ({
 export class Chassis extends RaycastVehicle {
   tyres = Array.from({ length: 4 }, tyre);
   sampleSurface: (x: number, z: number, y: number) => Surface = () => "Gravel";
+  rearLocked = false;
+  frontLocked = false;
+  centerLocked = false;
+  couple() {
+    const [fl, fr, rl, rr] = this.tyres;
+    // Equal wheel inertia: constrain speed without adding angular momentum.
+    if (this.frontLocked) fl.omega = fr.omega = (fl.omega + fr.omega) * 0.5;
+    if (this.rearLocked) rl.omega = rr.omega = (rl.omega + rr.omega) * 0.5;
+    if (this.centerLocked) {
+      const delta = (fl.omega + fr.omega - rl.omega - rr.omega) / 4;
+      fl.omega -= delta;
+      fr.omega -= delta;
+      rl.omega += delta;
+      rr.omega += delta;
+    }
+  }
   resetSpin() {
     this.tyres = Array.from({ length: 4 }, tyre);
   }
@@ -53,7 +69,7 @@ export class Chassis extends RaycastVehicle {
   override updateFriction(dt: number) {
     const body = this.chassisBody;
     const impulses: { force: Vec3; arm: Vec3 }[] = [];
-    this.wheelInfos.forEach((w, i) => {
+    const contacts = this.wheelInfos.map((w, i) => {
       const t = this.tyres[i];
       const { hitPointWorld: p, hitNormalWorld: n } = w.raycastResult;
       t.load = Math.min(w.maxSuspensionForce, w.suspensionForce);
@@ -80,11 +96,12 @@ export class Chassis extends RaycastVehicle {
       }
       const compound = compounds[t.surface];
       const lateral = -Math.min(48000, 9 * t.load) * t.alpha * compound.stiff;
-      const substeps = 12,
-        h = dt / substeps,
-        r = w.radius;
-      // Integrate wheel inertia separately. Both force components share one grip budget.
-      for (let k = 0; k < substeps; k++) {
+      return { t, w, v, compound, lateral, p, forward, right, r: w.radius };
+    });
+    const substeps = 12,
+      h = dt / substeps;
+    for (let k = 0; k < substeps; k++) {
+      for (const { t, w, v, compound, lateral, r } of contacts) {
         const slip = (t.omega * r - v) / Math.max(2, Math.abs(v));
         const drive = Math.min(50000, 11 * t.load) * slip * compound.stiff;
         const scale = Math.min(
@@ -116,13 +133,16 @@ export class Chassis extends RaycastVehicle {
             h) /
           inertia;
         t.omega = clamp(free - clamp(free, resistance), 125);
-        t.angle -= t.omega * h;
       }
+      this.couple();
+      for (const t of this.tyres) t.angle -= t.omega * h;
+    }
+    for (const { t, forward, right, p } of contacts) {
       if (t.load > 0) {
         const force = forward.scale(t.fx).vadd(right.scale(t.fy));
         impulses.push({ force, arm: p.vsub(body.position) });
       }
-    });
+    }
     for (const { force, arm } of impulses)
       body.applyImpulse(force.scale(dt), arm);
   }

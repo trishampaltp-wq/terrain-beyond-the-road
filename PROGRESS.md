@@ -17,3 +17,4 @@ No unfinished changes on main. Snow is visual. The ford uses reduced grip with n
 Inspect git status and git log -5, then read AGENTS.md, docs/DESIGN.md and README.md. Use Node 24, npm ci, npm test, npm run build and npm run dev. Checkpoint major changes, work on a feature branch, and keep route tests and the standalone file working.
 Biome physics and route checks pass. Visual integration in progress.
 Biome checkpoint validated with 23 tests. Summit climb and drivetrain options next.
+Drivetrain tests passed. Chrome confirmed three audio sources and switching between drive modes.

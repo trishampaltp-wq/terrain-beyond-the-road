@@ -31,3 +31,4 @@
 ## Unreleased
 - Extended the terrain south with dunes, a canyon and a dry channel. Added per-wheel grip, post-peak sliding and rolling resistance.
 - Added the desert and snow starts, ice warnings, snowfall, wind ripples, surface spray and visual tyre marks.
+- Added variable torque AWD, centre-coupled 4WD, front and rear axle locks and a third diesel loop for uphill load.

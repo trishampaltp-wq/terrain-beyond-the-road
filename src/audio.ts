@@ -1,3 +1,4 @@
+import climb from "../assets/climb.mp3?inline";
 import type { Drive } from "./drive.ts";
 import idle from "../assets/idle.mp3?inline";
 import load from "../assets/load.mp3?inline";
@@ -23,7 +24,7 @@ export class Engine {
     this.filter.connect(this.master).connect(limiter).connect(ctx.destination);
     await ctx.resume();
     const buffers = await Promise.all(
-      [idle, load].map(async (url) =>
+      [idle, load, climb].map(async (url) =>
         ctx.decodeAudioData(await (await fetch(url)).arrayBuffer()),
       ),
     );
@@ -43,14 +44,36 @@ export class Engine {
       this.master.gain.setTargetAtTime(0, this.ctx.currentTime, 0.025);
   }
   update(d: Drive, inside: boolean) {
-    if (!this.ctx || this.layers.length !== 2) return;
+    if (!this.ctx || this.layers.length !== 3) return;
     const now = this.ctx.currentTime;
     const rpm = d.rpm,
       load = d.throttle,
       blend = Math.min(1, Math.max(0, (rpm - 900) / 1250));
     const shift = this.gear !== d.gear;
     this.gear = d.gear;
-    const [base, power] = this.layers;
+    const [base, power, exhaust] = this.layers;
+    const effort =
+      load *
+      Math.min(
+        1,
+        0.28 +
+          Math.max(0, d.grade) * 1.6 +
+          (d.low ? 0.13 : 0) +
+          Math.min(
+            0.24,
+            d.car.tyres.reduce((a, t) => a + Math.abs(t.slip), 0) * 0.16,
+          ),
+      );
+    exhaust.source.playbackRate.setTargetAtTime(
+      Math.min(1.75, Math.max(0.7, rpm / 1750)),
+      now,
+      0.12,
+    );
+    exhaust.gain.gain.setTargetAtTime(
+      effort * (1.08 - 0.3 * blend),
+      now,
+      0.085,
+    );
     base.source.playbackRate.setTargetAtTime(
       Math.min(1.94, rpm / 850),
       now,
@@ -63,7 +86,7 @@ export class Engine {
     );
     base.gain.gain.setTargetAtTime(0.95 - 0.79 * blend, now, 0.08);
     power.gain.gain.setTargetAtTime(
-      0.045 + blend * 0.45 + load * 0.61,
+      0.045 + blend * 0.45 + load * 0.52 - effort * 0.21,
       now,
       0.062,
     );

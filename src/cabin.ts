@@ -216,9 +216,10 @@ export function cabin() {
     ctx.fillText(d.gear < 0 ? "R" : "D" + d.gear, 512, 198);
     ctx.fillStyle = "#aceab8";
     ctx.font = "bold 37px Arial";
-    ctx.fillText((d.four ? "4WD" : "2WD") + (d.low ? " L" : " H"), 512, 256);
+    ctx.fillText(d.driveMode + (d.low ? " L" : " H"), 512, 256);
     ctx.fillStyle = "#dadaca";
     ctx.font = "bold 26px Arial";
+    if (d.locks) ctx.fillText(d.locks === 1 ? "R LOCK" : "F+R LOCK", 512, 291);
     ctx.fillText("E    FUEL    F", 512, 325);
     ctx.fillStyle = "#434748";
     ctx.fillRect(425, 340, 174, 14);
