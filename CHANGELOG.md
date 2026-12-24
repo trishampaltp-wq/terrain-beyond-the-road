@@ -19,3 +19,4 @@
 ## Unreleased
 - Added progressive keyboard steering and rapid countersteer.
 - Added original idle and loaded diesel loops with RPM and throttle mixing.
+- Added driver and passenger interiors, synchronized steering wheel, illuminated gauges, side mirrors, gear lever and 15 selectable camera modes.

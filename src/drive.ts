@@ -66,6 +66,7 @@ export class Drive {
     });
     ground.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
     this.world.addBody(ground);
+    this.body.collisionFilterGroup = 2;
     this.body.addShape(
       new Box(new Vec3(0.88, 0.62, 1.93)),
       new Vec3(0, 0.36, 0),

@@ -182,6 +182,33 @@
           transform-origin: top left;
         }
       }
+
+      .inside footer > div {
+        display: none;
+      }
+      .inside footer {
+        justify-content: flex-end;
+      }
+      .inside main {
+        background: linear-gradient(#08101d55, transparent 18%);
+      }
+      label {
+        display: flex;
+        justify-content: space-between;
+        margin: 10px 0;
+      }
+      select {
+        background: #243442;
+        color: white;
+        padding: 5px;
+      }
+      input {
+        accent-color: #ff8844;
+      }
+      dialog {
+        max-height: 94vh;
+        overflow: auto;
+      }
     </style>
   </head>
   <body>
@@ -198,7 +225,8 @@
         </section>
         <section>
           <aside id="place">KARU PASS<small>ALPINE TEST ROUTE</small></aside>
-          <button id="pause" aria-label="Pause and controls">Ⅱ</button>
+          <button id="sound">Sound on</button
+          ><button id="pause" aria-label="Pause and controls">Ⅱ</button>
         </section>
       </header>
       <article id="telemetry" hidden>
@@ -221,7 +249,8 @@
         </div>
         <div id="help">
           <kbd>W A S D</kbd> Drive <kbd>Space</kbd> Handbrake
-          <kbd>C</kbd> Camera <kbd>R</kbd> Recover <kbd>I</kbd> Telemetry
+          <kbd>C</kbd> Camera <kbd>2</kbd> Driver <kbd>R</kbd> Recover
+          <kbd>I</kbd> Telemetry
         </div>
         <aside>
           <em id="distance">0 m</em><small>OF 680 M</small>
@@ -230,15 +259,34 @@
       </footer>
     </main>
     <dialog>
-      <small>PROJECT TERRAIN &nbsp; / &nbsp; 0.2.0</small>
+      <small>PROJECT TERRAIN &nbsp; / &nbsp; 0.3.0</small>
       <h1>Drive paused</h1>
-      Follow the gravel road to the pass.
+      <label>Camera<select id="views"></select></label>
+      <label
+        >Steering response<input
+          id="sensitivity"
+          type="range"
+          min=".55"
+          max="1.6"
+          step=".05"
+          value="1"
+      /></label>
+      <label
+        >Engine volume<input
+          id="volume"
+          type="range"
+          min="0"
+          max="1"
+          step=".05"
+          value=".65"
+      /></label>
       <p>
         W / S &nbsp; Accelerate / brake, then reverse<br />A / D &nbsp; Steer
         &nbsp; · &nbsp; Space &nbsp; Handbrake<br />T &nbsp; 4WD / 2WD &nbsp; ·
         &nbsp; G &nbsp; High / low range<br />C &nbsp; Change camera &nbsp; ·
-        &nbsp; Drag to orbit<br />R &nbsp; Recover &nbsp; · &nbsp; Esc &nbsp;
-        Pause / resume<br />I &nbsp; Wheel telemetry
+        &nbsp; Drag to look<br />R &nbsp; Recover &nbsp; · &nbsp; Esc &nbsp;
+        Pause / resume<br />I &nbsp; Wheel telemetry<br />1 / 2 &nbsp; Chase /
+        Driver · M &nbsp; Sound<br />V &nbsp; Free flight · WASD + Q/E to move
       </p>
       <button id="resume">Resume</button><button id="restart">Restart</button
       ><button id="quality">Detail: High</button>

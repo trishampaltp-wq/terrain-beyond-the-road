@@ -19,3 +19,4 @@ Wheel contacts are rays, axle coupling is approximate and obstacle shapes are si
 Read AGENTS.md, README.md and docs/DESIGN.md. Inspect git status and git log -5. Use Node 24 with npm ci, npm test, npm run build and npm run dev. Preserve the checkpoint and regression tests. Start major changes on a feature branch after a checkpoint.
 Steering and full route validated. Cockpit and sound in progress.
 Prepared engine audio and cabin filtering. Camera tests pass.
+All 15 automated tests and Chrome cockpit and audio smoke tests passed.

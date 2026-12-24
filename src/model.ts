@@ -207,3 +207,4 @@ export function vehicle() {
   });
   return { g, wheels, red };
 }
+export { box, part, disc, bake, metal };
