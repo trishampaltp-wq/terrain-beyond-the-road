@@ -21,28 +21,32 @@ export function navigation(d: Drive, jump: (s: number, id: number) => void) {
       s = -z;
     const { dist, id } = nearest(x, z);
     const name =
-      z > 1200
-        ? "Amber Dunes"
-        : z > 595
-          ? "Red Canyon"
-          : z > 245
-            ? "Dry Wash"
-            : dist > 14
-              ? "Backcountry"
-              : id
-                ? forks[id - 1].name
-                : s < 680
-                  ? "Karu Pass"
-                  : s < 1000
-                    ? "Pine Basin"
-                    : s < 1210
-                      ? "Glacial Ford"
-                      : s < 2550
-                        ? "Eagle Valley"
-                        : s < 3240
-                          ? "Snowline"
-                          : "Summit Road";
-    const next = forks.find((f) => s > f.from - 90 && s < f.from + 12);
+      id === 3 && s > 1740 && s < 1840
+        ? "Falcon Summit"
+        : z > 1200
+          ? "Amber Dunes"
+          : z > 595
+            ? "Red Canyon"
+            : z > 245
+              ? "Dry Wash"
+              : dist > 14
+                ? "Backcountry"
+                : id
+                  ? forks[id - 1].name
+                  : s < 680
+                    ? "Karu Pass"
+                    : s < 1000
+                      ? "Pine Basin"
+                      : s < 1210
+                        ? "Glacial Ford"
+                        : s < 2550
+                          ? "Eagle Valley"
+                          : s < 3240
+                            ? "Snowline"
+                            : "Summit Road";
+    const next = id
+      ? undefined
+      : forks.find((f) => s > f.from - 90 && s < f.from + 12);
     const path = materialAt(x, z);
     const warning = iceBands.some(([a, b]) => s > a - 55 && s <= a);
     const line =
@@ -83,7 +87,7 @@ export function navigation(d: Drive, jump: (s: number, id: number) => void) {
         }
       }
     ctx.lineCap = "round";
-    for (const route of [0, 1, 2]) {
+    for (const route of [0, 1, 2, 3]) {
       ctx.beginPath();
       for (let j = 0; j <= 400; j += 2) {
         const b = z + (j - 242) / 1.15;

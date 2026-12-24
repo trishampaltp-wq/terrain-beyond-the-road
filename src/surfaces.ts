@@ -26,7 +26,8 @@ export function icy(x: number, z: number) {
   );
 }
 export function materialAt(x: number, z: number, y = height(x, z)): Surface {
-  const { dist } = nearest(x, z);
+  const { dist, id } = nearest(x, z);
+  if (id === 3 && dist < 3.75 && y < 244) return "Rock";
   if (z > 245 + Math.sin(x * 0.12) * 18) return dist > 3.5 ? "Dune" : "Sand";
   if (Math.abs(z + 1130) < 10 && y < waterY) return "Ford";
   if (icy(x, z)) return "Ice";

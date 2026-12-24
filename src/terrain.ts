@@ -5,6 +5,7 @@ export const start = 2200,
 export const forks = [
   { name: "Ibex Ridge", from: 110, to: 970, side: -1, rise: 64 },
   { name: "Eagle Traverse", from: 1280, to: 2460, side: 1, rise: 103 },
+  { name: "Falcon Peak", from: 1190, to: 2390, side: -1, rise: 170 },
 ];
 export const stops = [
   { name: "Amber Dunes", s: -2100, id: 0 },
@@ -16,6 +17,7 @@ export const stops = [
   { name: "Eagle Traverse", s: 1450, id: 2 },
   { name: "Snowline", s: 2725, id: 0 },
   { name: "Ice Shelf", s: 2753, id: 0 },
+  { name: "Falcon Peak", s: 1320, id: 3 },
 ];
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const smooth = (v: number) => {
@@ -55,6 +57,13 @@ export function branch(z: number, id: number) {
   if (!id) return road(z);
   const f = forks[id - 1],
     u = clamp((-z - f.from) / (f.to - f.from));
+  if (id === 3)
+    return (
+      road(z) -
+      290 * Math.sin(Math.PI * u) +
+      Math.sin(Math.PI * u) ** 2 *
+        (23 * Math.sin(z * 0.036) + 6 * Math.sin(z * 0.056))
+    );
   return (
     road(z) +
     f.side * Math.sin(Math.PI * u) * (id === 1 ? 155 : 205) +
@@ -117,7 +126,7 @@ export function height(x: number, z: number) {
     if (d > 126 && a > Math.abs(branch(z, i + 1) - road(z))) continue;
     const u = (s - f.from) / (f.to - f.from);
     const climb = Math.sin(Math.PI * u) ** 2;
-    const bed =
+    let bed =
       valley +
       climb * (f.rise + 5 * Math.sin(s * 0.024) + 1.6 * Math.sin(s * 0.057)) +
       rough * 1.5 +
@@ -126,7 +135,17 @@ export function height(x: number, z: number) {
     const outer = (x - branch(z, i + 1)) * f.side > 0;
     // Measure usable width perpendicular to the centreline on diagonal traverses.
     const tangent = (branch(z + 1, i + 1) - branch(z - 1, i + 1)) * 0.5;
-    const width = 2.65 * Math.hypot(1, tangent);
+    if (i === 2) {
+      // Grade the summit shelf along its tangent to avoid unintended crossfall.
+      const slope =
+        0.044 +
+        0.078 * smooth((s - 1520) / 30) +
+        (f.rise * Math.PI * Math.sin(2 * Math.PI * u)) / (f.to - f.from);
+      const shift =
+        ((x - branch(z, i + 1)) * tangent) / (1 + tangent * tangent);
+      bed -= slope * shift * (1 - smooth((d - 7) / 22));
+    }
+    const width = (i === 2 ? 3.45 : 2.65) * Math.hypot(1, tangent);
     const cut = Math.max(0, d - width);
     const roughness =
       (noise(x, z, 13) - 0.5) * 4 + (noise(x, z, 4) - 0.5) * 0.86;

@@ -84,7 +84,7 @@ export function land(
  float vein=(1.-smoothstep(.0,.046,fissure))*closeUp;
  diffuseColor.rgb*=1.-.4*glazing;
  diffuseColor.rgb+=vec3(.15,.22,.28)*vein*glazing;
- 
+
  float shine=pow(1.-abs(eye.y),3.);
  diffuseColor.rgb+=vec3(.11,.21,.28)*shine*glazing;
  `,
@@ -126,7 +126,7 @@ export function land(
   stream.geometry.computeVertexNormals();
   stream.position.set(road(-1130), waterY, -1130);
   scene.add(stream);
-  for (const id of [0, 1, 2])
+  for (const id of [0, 1, 2, 3])
     for (const side of [-1, 1]) {
       const points = [],
         idx = [];
@@ -349,7 +349,7 @@ export function land(
         );
       }
   }
-  for (const id of [0, 1, 2])
+  for (const id of [0, 1, 2, 3])
     for (
       let z = id ? -forks[id - 1].from - 12 : 90;
       z > (id ? -forks[id - 1].to : end + 5);

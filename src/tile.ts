@@ -75,7 +75,12 @@ export function sampleTile(tx: number, tz: number, step: number) {
             canyon * 0.095 * Math.sin(y * 5.1)) *
           (1 - road * 0.23) *
           (1 - wash * 0.26);
-        colors[k + c] = ice ? icyColor : alpine * (1 - sand) + sand * dune;
+        colors[k + c] =
+          id === 3 && dist < 3.75 && y < 244
+            ? [0.29, 0.245, 0.19][c] * mottling
+            : ice
+              ? icyColor
+              : alpine * (1 - sand) + sand * dune;
       }
     }
   return { pos, colors, climate };

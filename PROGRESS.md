@@ -18,3 +18,4 @@ Inspect git status and git log -5, then read AGENTS.md, docs/DESIGN.md and READM
 Biome physics and route checks pass. Visual integration in progress.
 Biome checkpoint validated with 23 tests. Summit climb and drivetrain options next.
 Drivetrain tests passed. Chrome confirmed three audio sources and switching between drive modes.
+Falcon Peak traversed in low range with rear lock. All 28 automated tests passed.

@@ -122,7 +122,11 @@ export class Views {
             ? Math.PI / 2 - 0.001
             : mode === 12
               ? 0.21
-              : T.MathUtils.clamp(0.31 + this.pitch, 0.06, 1.47);
+              : T.MathUtils.clamp(
+                  0.31 + this.pitch - (mode === 0 ? d.grade * 0.67 : 0),
+                  -0.16,
+                  1.47,
+                );
       const distance =
         mode === 10 ? 21 : mode === 11 ? 27 : mode === 12 ? 10 : 7.05;
       dir.applyAxisAngle(cam.up, angle);

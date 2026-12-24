@@ -40,6 +40,25 @@ scene.add(g, ...wheels, cockpit.root);
 const effects = weather(scene, sun, d);
 d.reset(2100, 0);
 
+const drive = $("drive") as HTMLSelectElement,
+  range = $("range") as HTMLSelectElement,
+  locks = $("locks") as HTMLSelectElement;
+function syncControls() {
+  drive.value = d.driveMode;
+  range.selectedIndex = Number(d.low);
+  locks.selectedIndex = d.locks;
+  locks.options[2].disabled = !d.four;
+}
+drive.onchange = () => {
+  d.setDrive(drive.value);
+  syncControls();
+};
+range.onchange = () => {
+  d.low = range.selectedIndex === 1;
+};
+locks.onchange = () => {
+  d.locks = locks.selectedIndex;
+};
 const select = $("views") as HTMLSelectElement;
 names.forEach((name, i) => select.add(new Option(name, String(i))));
 select.onchange = () => views.set(Number(select.value));
@@ -80,6 +99,7 @@ function pause() {
   else {
     engine.quiet();
     select.value = String(views.mode);
+    syncControls();
     dialog.showModal();
   }
   last = performance.now();
@@ -126,9 +146,15 @@ window.onkeydown = (e) => {
     case "KeyI":
       $("telemetry").hidden = !$("telemetry").hidden;
       break;
+    case "Digit5":
     case "Digit3":
     case "Digit4":
-      d.reset(e.code === "Digit3" ? 2100 : -2725, 0);
+      if (e.code === "Digit5") {
+        d.setDrive("4WD");
+        d.low = true;
+        d.locks = 1;
+        d.reset(-1320, 3);
+      } else d.reset(e.code === "Digit3" ? 2100 : -2725, 0);
       hold = true;
       views.set(0);
       finished = false;
@@ -139,7 +165,12 @@ window.onkeydown = (e) => {
       finished = false;
       break;
     case "KeyT":
-      d.four = !d.four;
+      d.setDrive(
+        d.driveMode === "4WD" ? "AWD" : d.driveMode === "AWD" ? "RWD" : "4WD",
+      );
+      break;
+    case "KeyF":
+      d.locks = (d.locks + 1) % (d.four ? 3 : 2);
       break;
     case "KeyG":
       d.low = !d.low;
@@ -226,12 +257,20 @@ function frame(now: number) {
     "0",
   );
   $("mode").textContent =
-    (d.four ? "4WD" : "2WD") +
+    d.driveMode +
     " " +
     (d.low ? "LOW" : "HIGH") +
     "   /   " +
     Math.round(d.rpm) +
     " RPM";
+  $("traction").textContent =
+    (d.locks === 2 ? "F+R LOCK" : d.locks ? "REAR LOCK" : "OPEN AXLES") +
+    " · " +
+    (d.driveMode === "AWD"
+      ? Math.round(100 * d.frontShare) + "% FRONT"
+      : Math.round(
+          (100 * d.grade) / Math.sqrt(Math.max(0.04, 1 - d.grade ** 2)),
+        ) + "% PITCH");
   $("gear").textContent =
     hold || keys.has("Space") ? "P" : d.gear < 0 ? "R" : "D" + d.gear;
   $("bar").style.setProperty("--rpm", d.rpm / 45 + "%");

@@ -45,7 +45,7 @@ const ctx = {
   lineTo() {},
   stroke() {},
 };
-for (const id of [0, 1, 2, -1])
+for (const id of [0, 1, 2, 3, -1])
   test(
     "drive " +
       (id === -1
@@ -68,6 +68,10 @@ for (const id of [0, 1, 2, -1])
         end = id === -1 ? 0 : id ? forks[id - 1].to : finish;
       const route = Math.max(id, 0);
       d.reset(-s, route);
+      if (id === 3) {
+        d.low = true;
+        d.locks = 1;
+      }
       let max = 0,
         impacts = 0;
       d.body.addEventListener("collide", () => impacts++);
@@ -77,7 +81,7 @@ for (const id of [0, 1, 2, -1])
         aim.set(branch(p.z - 5, route), p.y, p.z - 5);
         const local = d.body.pointToLocalFrame(aim);
         d.step(
-          d.speed < (id ? 5 : 7) ? 1 : 0,
+          d.speed < (id === 3 ? 3.8 : id ? 5 : 7) ? 1 : 0,
           Math.max(-1, Math.min(1, -local.x * 0.45)),
         );
         max = Math.max(max, Math.abs(p.x - branch(p.z, route)));
@@ -87,3 +91,20 @@ for (const id of [0, 1, 2, -1])
       assert(-d.body.position.z >= end && max < 3.5 && impacts === 0);
     },
   );
+test("ice tile mask and live contacts match on Ice Shelf", () => {
+  const d = new Drive();
+  d.reset(-2753, 0);
+  for (let i = 0; i < 180; i++) d.step(0, 0, true);
+  assert(d.car.tyres.every((t) => t.surface === "Ice"));
+  const x = Math.round(d.body.position.x),
+    z = -2753,
+    tx = Math.floor(x / span),
+    tz = Math.ceil(z / span);
+  const tile = sampleTile(tx, tz, 1);
+  assert.equal(
+    tile.climate[
+      3 * ((tz * span - z + 1) * (span + 3) + x - tx * span + 1) + 2
+    ],
+    1,
+  );
+});
