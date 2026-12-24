@@ -1,4 +1,6 @@
-import WorkerTerrain from "./terrain.worker.ts?worker&inline"
+import { navigation } from "./navigation.ts";
+import { finish } from "./terrain.ts";
+import WorkerTerrain from "./terrain.worker.ts?worker&inline";
 import { Views, names } from "./views.ts";
 import { cabin } from "./cabin.ts";
 import { Engine } from "./audio.ts";
@@ -13,7 +15,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
 const scene = new T.Scene(),
   cam = new T.PerspectiveCamera(55, 1, 0.055, 1450);
-scene.fog = new T.FogExp2(0xd3dce0, 0.00245);
+scene.fog = new T.FogExp2(0xd3dce0, 0.00285);
 const sun = new T.DirectionalLight(0xffe1b2, 2.65);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
@@ -28,7 +30,7 @@ sun.shadow.normalBias = 0.025;
 sun.shadow.bias = -0.0002;
 scene.add(sun, sun.target, new T.HemisphereLight(0xe4f1ff, 0xb5a38e, 1.88));
 const d = new Drive(),
-  {sky,update} = land(scene, d.obstacles,new WorkerTerrain()),
+  { sky, update } = land(scene, d.obstacles, new WorkerTerrain()),
   { g, wheels, red } = vehicle();
 const views = new Views(),
   cockpit = cabin(),
@@ -79,10 +81,20 @@ function pause() {
   }
   last = performance.now();
 }
+let hold = false;
+const navigate = navigation(d, (s, id) => {
+  d.reset(-s, id);
+  hold = true;
+  views.set(0);
+  finished = false;
+  pause();
+});
 dialog.oncancel = (e) => e.preventDefault();
 $("pause").onclick = $("resume").onclick = pause;
 $("restart").onclick = () => {
   d.reset(0);
+  hold = false;
+  views.set(0);
   finished = false;
   pause();
 };
@@ -113,6 +125,7 @@ window.onkeydown = (e) => {
       break;
     case "KeyR":
       d.reset(finished ? 0 : undefined);
+      hold = true;
       finished = false;
       break;
     case "KeyT":
@@ -132,6 +145,9 @@ window.onkeydown = (e) => {
       break;
     case "KeyV":
       views.set(views.mode === 14 ? 0 : 14);
+      break;
+    case "KeyB":
+      $("trailmap").hidden = !$("trailmap").hidden;
       break;
     case "KeyM":
       $("sound").click();
@@ -154,7 +170,8 @@ function frame(now: number) {
   acc += elapsed;
   last = now;
   while (acc >= dt) {
-    if (views.mode === 14) d.step(0, 0, true);
+    if (keys.has("KeyW") || keys.has("KeyS")) hold = false;
+    if (views.mode === 14 || hold) d.step(0, 0, true);
     else d.step(axis("W", "S"), axis("A", "D"), keys.has("Space"));
     acc -= dt;
   }
@@ -180,15 +197,17 @@ function frame(now: number) {
   }
   views.update(cam, g, d, keys, elapsed);
   engine.update(d, views.inside);
-  update(cam.position.x,cam.position.z); sky.position.copy(cam.position);
+  update(cam.position.x, cam.position.z);
+  sky.position.copy(cam.position);
   if (views.inside) {
     g.visible = true;
     cockpit.reflect(renderer, scene, now);
     g.visible = false;
   }
-  if (-p.z >= 680 && Math.abs(p.x - road(p.z)) < 5) finished = true;
+  navigate();
+  if (-p.z >= finish && Math.abs(p.x - road(p.z)) < 5) finished = true;
   $("distance").textContent = finished
-    ? "Pass reached"
+    ? "Summit reached"
     : Math.max(0, Math.floor(-p.z)) + " m";
   $("camera").textContent = finished ? "R · Restart" : names[views.mode];
   $("speed").textContent = String(Math.round(Math.abs(d.speed) * 3.6)).padStart(

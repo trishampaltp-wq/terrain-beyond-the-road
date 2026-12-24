@@ -1,0 +1,116 @@
+import { branch, finish, forks, nearest, stops, height } from "./terrain.ts";
+import type { Drive } from "./drive.ts";
+export function navigation(d: Drive, jump: (s: number, id: number) => void) {
+  const canvas = document.querySelector<HTMLCanvasElement>("#trailmap")!,
+    ctx = canvas.getContext("2d")!;
+  const select = document.querySelector<HTMLSelectElement>("#start")!;
+  stops.forEach(({ name, s }, i) =>
+    select.add(new Option(name + " · " + s + " m", String(i))),
+  );
+  document.getElementById("travel")!.onclick = () => {
+    const p = stops[+select.value];
+    jump(p.s, p.id);
+  };
+  const location = document.getElementById("place")!,
+    progress = document.getElementById("progress")!;
+  let last = "",
+    painted = -1;
+  return () => {
+    const { x, z, y } = d.body.position,
+      s = -z;
+    const { dist, id } = nearest(x, z);
+    const name =
+      dist > 14
+        ? "Backcountry"
+        : id
+          ? forks[id - 1].name
+          : s < 680
+            ? "Karu Pass"
+            : s < 1000
+              ? "Pine Basin"
+              : s < 1210
+                ? "Glacial Ford"
+                : s < 2550
+                  ? "Eagle Valley"
+                  : s < 3240
+                    ? "Snowline"
+                    : "Summit Road";
+    const next = forks.find((f) => s > f.from - 90 && s < f.from + 12);
+    const line = next
+      ? (next.side < 0 ? "LEFT · " : "RIGHT · ") + next.name.toUpperCase()
+      : s > finish
+        ? "SUMMIT PLATEAU"
+        : (id ? "TECHNICAL" : "MAIN ROUTE") +
+          " · " +
+          Math.round(y + 2350) +
+          " M";
+    const label = name.toUpperCase() + "<small>" + line + "</small>";
+    if (label !== last) {
+      location.innerHTML = label;
+      last = label;
+    }
+    progress.textContent = "OF 3,500 M";
+    if (canvas.hidden || performance.now() - painted < 110) return;
+    painted = performance.now();
+    ctx.clearRect(0, 0, 400, 400);
+    const px = (v: number) => 200 + (v - x) * 1.15,
+      py = (v: number) => 242 + (v - z) * 1.15;
+    // Hillshade and contours are sampled in the same metre coordinates as the road.
+    for (let i = 0; i < 400; i += 8)
+      for (let j = 0; j < 400; j += 8) {
+        const a = x + (i - 200) / 1.15,
+          b = z + (j - 242) / 1.15;
+        const h = height(a, b),
+          shade = Math.max(0, Math.min(40, 16 + (height(a + 6, b) - h) * 2));
+        ctx.fillStyle =
+          "rgb(" + (19 + shade) + "," + (34 + shade) + "," + (34 + shade) + ")";
+        ctx.fillRect(i, j, 8, 8);
+        if (Math.floor(h / 16) !== Math.floor(height(a, b + 7) / 16)) {
+          ctx.fillStyle = "#b4d5c52e";
+          ctx.fillRect(i, j, 8, 2);
+        }
+      }
+    ctx.lineCap = "round";
+    for (const route of [0, 1, 2]) {
+      ctx.beginPath();
+      for (let j = 0; j <= 400; j += 2) {
+        const b = z + (j - 242) / 1.15;
+        if (route && (-b < forks[route - 1].from || -b > forks[route - 1].to))
+          continue;
+        ctx.lineTo(px(branch(b, route)), j);
+      }
+      ctx.lineWidth = route ? 6 : 9;
+      ctx.strokeStyle = route ? "#4ce4cb" : "#ffac60";
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    for (let i = 0; i < 400; i += 4) {
+      const a = x + (i - 200) / 1.15;
+      if (Math.abs(a - branch(-1130, 0)) < 60)
+        ctx.lineTo(i, py(-1130 - 3 * Math.sin((a - branch(-1130, 0)) * 0.048)));
+    }
+    ctx.strokeStyle = "#59c5f5b3";
+    ctx.lineWidth = 10;
+    ctx.stroke();
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 23px Arial";
+    ctx.fillText("N ↑", 22, 38);
+    ctx.save();
+    ctx.translate(200, 242);
+    const f = d.body.quaternion;
+    ctx.rotate(
+      -Math.atan2(2 * (f.w * f.y + f.x * f.z), 1 - 2 * (f.x * f.x + f.y * f.y)),
+    );
+    ctx.beginPath();
+    ctx.moveTo(0, -23);
+    ctx.lineTo(16, 16);
+    ctx.lineTo(0, 9);
+    ctx.lineTo(-16, 16);
+    ctx.closePath();
+    ctx.strokeStyle = "#152122";
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    ctx.fill();
+    ctx.restore();
+  };
+}
