@@ -47,3 +47,5 @@
 
 - Preserved the design brief and initialized the project layout, ignore rules and Git LFS.
 - Added validation, automatic commits, private GitHub checks and atomic milestone pushes.
+## Unreleased
+- Replace speed-based engine forces with a diesel crankshaft, clutch, boost and overrun model.

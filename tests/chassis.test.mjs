@@ -104,7 +104,8 @@ for (const kind of ["rock", "tree"])
     d.body.addEventListener("collide", (e) => {
       if (e.body === Array.from(d.obstacles.active.values())[0]) impact = true;
     });
-    advance(d, 290, 1, 0);
+    for (let i = 0; i < 480 && !impact; i++) d.step(1, 0);
+    advance(d, 24, 1, 0);
     assert(impact && d.body.position.z > -12 && Math.abs(d.speed) < 1);
     d.reset(-70);
     d.step(0, 0);
@@ -193,11 +194,9 @@ test("rear lock couples just the rear axle; both locks couple both axles", () =>
 });
 test("low range multiplies first gear tractive effort by 2.3", () => {
   const d = rig();
-  d.step(1, 0);
-  const high = d.car.wheelInfos[0].engineForce;
-  d.low = true;
-  d.step(1, 0);
-  assert(Math.abs(d.car.wheelInfos[0].engineForce / high - 2.3) < 0.01);
+  const high = d.engine.wheelForce(250, false);
+  const low = d.engine.wheelForce(250, true);
+  assert(Math.abs(low / high - 2.3) < 0.01);
 });
 
 test("unloaded shocks extend progressively and recover without overshoot", () => {

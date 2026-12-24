@@ -1,0 +1,120 @@
+// Crankshaft speed in rad/s, torque in N m. Ratios include the final drive.
+const ratios = [0, 15, 8, 5.3, 3.9];
+const curve = [
+  [700, 215],
+  [1000, 264],
+  [1500, 326],
+  [2050, 365],
+  [2600, 352],
+  [3300, 316],
+  [4100, 249],
+  [4550, 190],
+];
+const unit = 30 / Math.PI;
+const sat = (v: number) => Math.min(1, Math.max(0, v));
+export function torqueAt(rpm: number) {
+  for (let i = 1; i < curve.length; i++) {
+    const [a, x] = curve[i - 1],
+      [b, y] = curve[i];
+    if (rpm <= b) return x + (y - x) * sat((rpm - a) / (b - a));
+  }
+  return 190;
+}
+export class Diesel {
+  omega = 850 / unit;
+  get rpm() {
+    return this.omega * unit;
+  }
+  gear = 1;
+  boost = 0;
+  shift = 0;
+  lockout = 0;
+  cut = false;
+  drag = 0;
+  fuelRate = 0;
+  coupling = 0;
+  step(
+    dt: number,
+    pedal: number,
+    shaft: number,
+    reverse: boolean,
+    low: boolean,
+    park: boolean,
+    fuel: boolean,
+  ) {
+    const range = low ? 2.3 : 1;
+    this.lockout = Math.max(0, this.lockout - dt);
+    this.shift = Math.max(0, this.shift - dt);
+    const input = Math.abs(shaft) * range * unit;
+    if (reverse !== this.gear < 0) {
+      this.gear = reverse ? -1 : 1;
+      this.shift = 0;
+      this.lockout = 0.25;
+    }
+    if (!reverse && !this.lockout && !park) {
+      const speed = input * ratios[this.gear];
+      const up = 2850 + pedal * 930;
+      const down = 1300 + pedal * 470;
+      if (speed > up && this.gear < 4 && this.rpm > up - 350) {
+        this.gear++;
+        this.shift = 0.16;
+        this.lockout = 0.62;
+      } else if (
+        this.gear > 1 &&
+        speed < down &&
+        input * ratios[this.gear - 1] < 3700
+      ) {
+        this.gear--;
+        this.shift = 0.12;
+        this.lockout = 0.43;
+      }
+    }
+    const reduction = ratios[Math.abs(this.gear)] * range;
+    const sign = reverse ? -1 : 1;
+    const target = Math.max(0, shaft * sign * reduction);
+    const rpm = this.rpm;
+    this.cut = rpm > 4450 || (this.cut && rpm > 4150);
+    this.boost +=
+      (sat((rpm - 800) / 1000) * pedal - this.boost) *
+      (1 - Math.exp(-dt / (pedal > 0.2 ? 0.36 : 0.19)));
+    const friction = 14 + 0.009 * rpm + 0.000002 * rpm * rpm;
+    const idle = sat((875 - rpm) / 190);
+    const demand = fuel && !this.cut ? Math.max(idle, pedal) : 0;
+    const combustion =
+      demand * (torqueAt(rpm) * (0.81 + 0.19 * this.boost) + friction);
+    const net = combustion - friction;
+    const inertia = 0.58;
+    const engagement = park
+      ? 0
+      : Math.min(1, 1 - this.shift / 0.16) *
+        Math.max(
+          sat((target * unit - 820) / 380),
+          pedal * sat((rpm - 740) / 720),
+        );
+    // Solve a slipping clutch against the flywheel and reflected wheel inertia.
+    const slip = this.omega - target;
+    const capacity = engagement * 510;
+    const reflectedMass = 12.4 + 310 * sat(1 - Math.abs(slip) / 85);
+    const transfer =
+      (slip + (net * dt) / inertia) /
+      (1 / 16 + dt * (1 / inertia + reduction ** 2 / reflectedMass));
+    this.coupling = Math.max(-capacity, Math.min(capacity, transfer));
+    this.omega = Math.max(
+      0,
+      this.omega + (dt * (net - this.coupling)) / inertia,
+    );
+    this.drag = Math.max(0, -this.coupling);
+    this.fuelRate = combustion * this.omega * 0.000081;
+    return this.wheelForce(this.coupling, low);
+  }
+  wheelForce(torque: number, low: boolean) {
+    return (
+      (Math.sign(this.gear) *
+        torque *
+        ratios[Math.abs(this.gear)] *
+        (low ? 2.3 : 1) *
+        0.88) /
+      0.405
+    );
+  }
+}

@@ -47,7 +47,7 @@ export class Engine {
     if (!this.ctx || this.layers.length !== 3) return;
     const now = this.ctx.currentTime;
     const rpm = d.rpm,
-      load = d.throttle,
+      load = d.engine.cut ? 0 : d.throttle * (0.74 + 0.26 * d.engine.boost),
       blend = Math.min(1, Math.max(0, (rpm - 900) / 1250));
     const shift = this.gear !== d.gear;
     this.gear = d.gear;
@@ -86,7 +86,11 @@ export class Engine {
     );
     base.gain.gain.setTargetAtTime(0.95 - 0.79 * blend, now, 0.08);
     power.gain.gain.setTargetAtTime(
-      0.045 + blend * 0.45 + load * 0.52 - effort * 0.21,
+      0.045 +
+        Math.min(0.2, d.engine.drag / 300) +
+        blend * 0.45 +
+        load * 0.52 -
+        effort * 0.21,
       now,
       0.062,
     );

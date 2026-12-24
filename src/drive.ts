@@ -1,3 +1,4 @@
+import { Diesel } from "./diesel.ts";
 import { materialAt } from "./surfaces.ts";
 import { Chassis } from "./chassis.ts";
 import { Obstacles } from "./obstacles.ts";
@@ -43,6 +44,7 @@ export class Drive {
     if (!this.four) this.locks = Math.min(this.locks, 1);
   }
   low = false;
+  engine = new Diesel();
   gear = 1;
   rpm = 850;
   braking = false;
@@ -109,6 +111,8 @@ export class Drive {
     b.aabbNeedsUpdate = true;
     this.steer = this.speed = 0;
     this.held = this.lastTurn = this.throttle = 0;
+    this.engine = new Diesel();
+    this.rpm = 850;
     this.gear = 1;
     this.car.resetSpin();
     for (const w of this.car.wheelInfos) {
@@ -146,10 +150,6 @@ export class Drive {
       Math.max(-2.1, Math.min(2.1, (target - this.steer) * rate)) * dt;
     const braking = (this.braking = park || gas * v < -0.45);
     this.throttle = braking ? 0 : Math.abs(gas);
-    this.fuel = Math.max(
-      0,
-      this.fuel - (dt * (0.9 + this.throttle * this.rpm * 0.005)) / (65 * 3600),
-    );
     const tyres = this.car.tyres;
     this.grade = b.vectorToWorldFrame(new Vec3(0, 0, -1)).y;
     this.car.frontLocked = this.four && this.locks === 2;
@@ -164,31 +164,26 @@ export class Drive {
         : this.four
           ? 0.5
           : 0;
-    const ratio = this.low ? 2.3 : 1;
-    const k = s * ratio;
-    this.gear =
-      (gas < 0 && !braking) || v < -0.45
-        ? -1
-        : k < 7
-          ? 1
-          : k < 13
-            ? 2
-            : k < 20
-              ? 3
-              : 4;
-    const reduction = [0, 15, 8, 5.3, 3.9][Math.abs(this.gear)] * ratio;
-    const driven = this.car.tyres.slice(this.four ? 0 : 2);
     const shaft =
-      driven.reduce((sum, t) => sum + Math.abs(t.omega), 0) / driven.length;
-    this.rpm = Math.min(
-      4500,
-      Math.max(850 + Math.abs(gas) * 400, (shaft * reduction * 30) / Math.PI),
+      ((tyres[0].omega + tyres[1].omega) * this.frontShare +
+        (tyres[2].omega + tyres[3].omega) * (1 - this.frontShare)) /
+      2;
+    const reverse = braking ? v < -0.45 : gas === 0 ? this.gear < 0 : gas < 0;
+    const force = this.engine.step(
+      dt,
+      this.throttle,
+      shaft,
+      reverse,
+      this.low,
+      park,
+      this.fuel > 0,
     );
-    const torque = 350 - Math.abs(this.rpm - 2200) * 0.055;
-    const force =
-      braking || !gas || this.rpm >= 4400
-        ? 0
-        : (gas * torque * reduction * 0.88) / 0.405;
+    this.gear = this.engine.gear;
+    this.rpm = this.engine.rpm;
+    this.fuel = Math.max(
+      0,
+      this.fuel - (dt * this.engine.fuelRate) / (65 * 3600),
+    );
     this.car.wheelInfos.forEach((w, i) => {
       const a = this.steer;
       this.car.setSteeringValue(
@@ -201,31 +196,11 @@ export class Drive {
         i,
       );
       this.car.applyEngineForce(
-        ((force * (i < 2 ? this.frontShare : 1 - this.frontShare)) / 2) *
-          Math.max(
-            0,
-            Math.min(
-              1,
-              (4500 -
-                (Math.abs(this.car.tyres[i].omega) * reduction * 30) /
-                  Math.PI) /
-                650,
-            ),
-          ),
+        (force * (i < 2 ? this.frontShare : 1 - this.frontShare)) / 2,
         i,
       );
       this.car.setBrake(
-        park && i >= 2
-          ? 3600
-          : braking && !park
-            ? i < 2
-              ? 2350
-              : 1350
-            : !gas || !force
-              ? this.four || i >= 2
-                ? 75 * ratio
-                : 0
-              : 0,
+        park && i >= 2 ? 3600 : braking && !park ? (i < 2 ? 2350 : 1350) : 0,
         i,
       );
     });

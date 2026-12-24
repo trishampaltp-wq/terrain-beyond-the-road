@@ -19,3 +19,4 @@ Next objective for v0.8.0 is audio and interface refinement. Profile high detail
 ## Resume
 
 Inspect git status and git log -5, read AGENTS.md, README.md and docs/DESIGN.md, then use Node 24 with npm ci, npm test, npm run build and npm run dev. Checkpoint before major changes. Use feature branches and preserve the offline build.
+Engine rebuilt on feature/diesel-night. Night lighting pending.
