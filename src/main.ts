@@ -1,3 +1,4 @@
+import WorkerTerrain from "./terrain.worker.ts?worker&inline"
 import { Views, names } from "./views.ts";
 import { cabin } from "./cabin.ts";
 import { Engine } from "./audio.ts";
@@ -27,7 +28,7 @@ sun.shadow.normalBias = 0.025;
 sun.shadow.bias = -0.0002;
 scene.add(sun, sun.target, new T.HemisphereLight(0xe4f1ff, 0xb5a38e, 1.88));
 const d = new Drive(),
-  sky = land(scene, d.obstacles),
+  {sky,update} = land(scene, d.obstacles,new WorkerTerrain()),
   { g, wheels, red } = vehicle();
 const views = new Views(),
   cockpit = cabin(),
@@ -179,7 +180,7 @@ function frame(now: number) {
   }
   views.update(cam, g, d, keys, elapsed);
   engine.update(d, views.inside);
-  sky.position.copy(cam.position);
+  update(cam.position.x,cam.position.z); sky.position.copy(cam.position);
   if (views.inside) {
     g.visible = true;
     cockpit.reflect(renderer, scene, now);

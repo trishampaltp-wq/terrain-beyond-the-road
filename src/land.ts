@@ -1,5 +1,5 @@
 import * as T from "three";
-import { data, size, start, end, height, road } from "./drive.ts";
+import {start,end,road,height,branch,nearest,waterY,surface,forks} from "./terrain.ts";import {landscape} from "./stream.ts"
 let seed = 875;
 function rand() {
   seed = (seed * 16807) % 2147483647;
@@ -7,7 +7,7 @@ function rand() {
 }
 export function land(
   scene: T.Scene,
-  obstacles: import("./obstacles.ts").Obstacles,
+  obstacles: import("./obstacles.ts").Obstacles,worker?:Worker,
 ) {
   seed = 875;
   const sky = new T.Mesh(
@@ -25,36 +25,6 @@ export function land(
     }),
   );
   scene.add(sky);
-  const ground = new T.PlaneGeometry(
-    size * 2,
-    start - end,
-    size * 2,
-    start - end,
-  );
-  ground.rotateX(-Math.PI / 2);
-  ground.translate(0, 0, (start + end) / 2);
-  const pos = ground.attributes.position,
-    colors = [];
-  const earth = new T.Color("#b89870"),
-    grass = new T.Color("#79743e");
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i),
-      z = pos.getZ(i),
-      y = data[x + size][start - z];
-    pos.setY(i, y);
-    const d = Math.abs(x - road(z));
-    const c = earth
-      .clone()
-      .lerp(grass, T.MathUtils.clamp((d - 3.2) * 0.85 + rand() * 0.33, 0, 1));
-    c.multiplyScalar(
-      (0.76 + rand() * 0.45) *
-        (d < 3 ? 1.16 : 1) *
-        (0.94 + 0.14 * Math.sin(x * 0.28 + z * 0.42)),
-    );
-    colors.push(c.r, c.g, c.b);
-  }
-  ground.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
-  ground.computeVertexNormals();
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 1024;
   const ctx = canvas.getContext("2d")!;
@@ -67,38 +37,22 @@ export function land(
   }
   const map = new T.CanvasTexture(canvas);
   map.wrapS = map.wrapT = T.RepeatWrapping;
-  map.repeat.set(36, 80);
+  map.repeat.set(10,10);
   map.anisotropy = 8;
-  const mesh = new T.Mesh(
-    ground,
-    new T.MeshStandardMaterial({
-      vertexColors: true,
-      map,
-      bumpMap: map,
-      bumpScale: 0.035,
-    }),
-  );
-  mesh.receiveShadow = true;
-  scene.add(mesh);
-  // Narrow gravel ruts use the same triangular interpolation as the collision grid.
-  function surface(x: number, z: number) {
-    const a = Math.floor(x),
-      b = Math.ceil(z),
-      u = x - a,
-      v = b - z;
-    return u + v <= 1
-      ? height(a, b) * (1 - u - v) + height(a + 1, b) * u + height(a, b - 1) * v
-      : height(a + 1, b - 1) * (u + v - 1) +
-          height(a, b - 1) * (1 - u) +
-          height(a + 1, b) * (1 - v);
-  }
-  for (const side of [-1, 1]) {
+  const update=landscape(scene,new T.MeshStandardMaterial({vertexColors:true,map,bumpMap:map,bumpScale:.048}),worker)
+ const stream=new T.Mesh(new T.PlaneGeometry(121,12,100,12),new T.MeshStandardMaterial({color:0x328c97,transparent:true,opacity:.78,roughness:.18,metalness:.22,side:T.DoubleSide}))
+ stream.geometry.rotateX(-Math.PI/2)
+ const xyz=stream.geometry.attributes.position
+ for(let i=0;i<xyz.count;i++)xyz.setY(i,.026*Math.sin(xyz.getX(i)*3+xyz.getZ(i)*4))
+ for(let i=0;i<xyz.count;i++)xyz.setZ(i,xyz.getZ(i)-3*Math.sin(xyz.getX(i)*.048))
+ stream.geometry.computeVertexNormals();stream.position.set(road(-1130),waterY,-1130);scene.add(stream)
+ for(const id of [0,1,2])for (const side of [-1, 1]) {
     const points = [],
       idx = [];
-    for (let z = start - 1; z > end + 1; z -= 0.25) {
+    for (let z = id?-forks[id-1].from:start-1; z > (id?-forks[id-1].to:end+1); z -= .4) {
       const n = points.length / 3;
       for (const offset of [0.67, 1.14]) {
-        const x = road(z) + side * offset;
+        const x = branch(z,id) + side * offset;
         points.push(x, surface(x, z) + 0.024, z);
       }
       if (n) idx.push(n - 2, n - 1, n, n, n - 1, n + 1);
@@ -119,54 +73,8 @@ export function land(
       ),
     );
   }
-  // Ridgelines
-  for (let layer = 0; layer < 3; layer++) {
-    const g = new T.PlaneGeometry(1, 1, 340, 68),
-      p = g.attributes.position,
-      cs = [];
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i) * 1650,
-        t = p.getY(i) + 0.5;
-      const h =
-        150 +
-        layer * 65 +
-        53 * Math.sin(x * 0.012 + layer * 4) +
-        35 * Math.cos(x * 0.041) +
-        12 * Math.cos(x * 0.085) +
-        rand() * 9;
-      const y = t * h - 42;
-      p.setXYZ(
-        i,
-        x,
-        y,
-        -100 -
-          layer * 195 -
-          t * 155 +
-          17 * Math.sin(x * 0.06 + t * 5) +
-          rand() * 4,
-      );
-      const c = new T.Color(
-        y > 124 + layer * 44 + rand() * 28 ? 0xf1f3ed : 0x596877,
-      ).multiplyScalar(0.78 + rand() * 0.3);
-      cs.push(c.r, c.g, c.b);
-    }
-    g.setAttribute("color", new T.Float32BufferAttribute(cs, 3));
-    g.computeVertexNormals();
-    const m = new T.Mesh(
-      g,
-      new T.MeshStandardMaterial({
-        vertexColors: true,
-        side: T.DoubleSide,
-        flatShading: true,
-      }),
-    );
-    scene.add(m);
-    m.onBeforeRender = (_r, _s, c) => {
-      m.position.z = c.position.z * 0.93 - 100;
-    };
-    m.frustumCulled = false;
-  }
-  const obj = new T.Object3D();
+  // Fixed mountain skyline around the perimeter, independent of camera motion.
+ const obj = new T.Object3D();
   function batch(
     geo: T.BufferGeometry,
     count: number,
@@ -213,8 +121,8 @@ export function land(
     vertices.setXYZ(i, v.x, v.y, v.z);
   }
   stone.computeVertexNormals();
-  const rock = batch(stone, 3500);
-  const trunk = batch(new T.CylinderGeometry(0.65, 1, 1, 6), 1800);
+  const rock = batch(stone, 13500);
+  const trunk = batch(new T.CylinderGeometry(0.65, 1, 1, 6), 7500);
   const pine = document.createElement("canvas");
   pine.width = 512;
   pine.height = 1024;
@@ -236,21 +144,23 @@ export function land(
     pen.stroke();
   }
   const needles = new T.CanvasTexture(pine);
-  const foliage = batch(new T.PlaneGeometry(), 5400, true, needles);
+  const foliage = batch(new T.PlaneGeometry(), 22500, true, needles);
   const stalk = batch(new T.ConeGeometry(1, 1, 3), 75000, false);
-  const marker = batch(new T.BoxGeometry(), 500);
-  for (let j = 0; j < 3500; j++) {
-    const z = start - rand() * 800,
-      x = road(z) + (rand() > 0.5 ? 1 : -1) * (4.4 + rand() ** 2 * 93);
-    const y = surface(x, z),
-      r = 0.11 + rand() ** 4 * Math.min(4, (Math.abs(x - road(z)) - 3) * 0.3);
-    const stoneHeight = r * (0.4 + rand()),
+  const marker = batch(new T.BoxGeometry(), 1200);
+  for(let j=0;j<13500;j++){
+ const z=start-rand()*(start-end)
+ const route=forks.findIndex(f=>-z>f.from&&-z<f.to)+1
+ const x=branch(z,rand()<.4?route:0)+(rand()>.5?1:-1)*(4.5+rand()**2*220)
+ const {dist}=nearest(x,z)
+ if(dist<4.5||Math.abs(z+1130)<8)continue
+ const y=surface(x,z),r=.1+rand()**4*Math.min(4,(dist-3.2)*.26)
+ const stoneHeight = r * (0.4 + rand()),
       shade = 0.55 + rand() * 0.64,
       yaw = rand() * 6;
     obstacles.add("rock", x, y - 0.08, z, r, stoneHeight, yaw);
     rock(x, y - 0.08, z, r, stoneHeight, r * 0.85, 0x857970, shade, yaw);
     if (
-      j < 1800 &&
+      j < 7500 && y<181+rand()*17 && dist>6 &&
       Math.abs(x - road(z)) > 7 &&
       Math.sin(x * 0.15 + z * 0.062) + rand() > 0.26
     ) {
@@ -271,11 +181,11 @@ export function land(
         );
       }
     }
-    if (j < 2500)
-      for (let a = 0; a < 30; a++) {
+    if (j < 12500 && y<204 && dist<36)
+      for (let a = 0; a < 6; a++) {
         const xx = x + rand() * 3 - 1.5,
           zz = T.MathUtils.clamp(z + rand() * 3, end + 1, start - 1);
-        if (Math.abs(xx - road(zz)) < 3.9) continue;
+        if (nearest(xx,zz).dist < 3.9) continue;
         const h = 0.12 + rand() * 0.45;
         stalk(
           xx,
@@ -290,13 +200,13 @@ export function land(
         );
       }
   }
-  for (let z = 90; z > end + 5; z -= 18)
-    for (const s of [-1, 1]) {
-      const x = road(z) + s * 3.65,
+  for (const id of [0,1,2])for (let z = id?-forks[id-1].from-12:90; z > (id?-forks[id-1].to:end+5); z -= id?28:36)
+    for (const s of (id?[forks[id-1].side]:[-1,1])) {
+      const x = branch(z,id) + s * (id?2.9:3.65),
         y = surface(x, z);
       marker(x, y + 0.39, z, 0.13, 0.98, 0.13, 0xe4d9bc);
       marker(x, y + 0.72, z, 0.14, 0.22, 0.14, 0x292a27);
-      marker(x, y + 0.72, z + 0.074, 0.09, 0.115, 0.02, 0xef5821);
+      marker(x, y + 0.72, z + 0.074, 0.09, 0.115, 0.02, id?0x35e5d3:0xef5821);
     }
-  return sky;
+  return {sky,update};
 }
