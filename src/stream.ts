@@ -47,7 +47,7 @@ export function landscape(
         normal.setXYZ(index, v.x, v.y, v.z);
       }
     const mesh = new T.Mesh(geo, material);
-    mesh.receiveShadow = step === 1;
+    mesh.castShadow = mesh.receiveShadow = step === 1;
     remove(key);
     scene.add(mesh);
     active.set(key, { step, mesh });

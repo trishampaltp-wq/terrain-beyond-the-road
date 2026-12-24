@@ -1,13 +1,20 @@
+import { reflections } from "./lighting.ts";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 const metal = (color: number, metalness = 0.28, roughness = 0.48) =>
   new T.MeshStandardMaterial({ color, metalness, roughness });
-const paint = metal(0xe2601a, 0.32, 0.34),
+const paint = new T.MeshPhysicalMaterial({
+    color: 0xd95212,
+    metalness: 0.34,
+    roughness: 0.28,
+    clearcoat: 0.96,
+    clearcoatRoughness: 0.17,
+  }),
   trim = metal(0x24292c),
   rubber = metal(0x141619, 0, 0.89),
   silver = metal(0xa9aca5, 0.62),
-  glass = metal(0x223843, 0.46, 0.18),
+  glass = metal(0x40556a, 0.64, 0.115),
   ivory = metal(0xe9e1cc),
   red = metal(0xd71608),
   amber = metal(0xff9304);
@@ -125,6 +132,11 @@ function tyre() {
   return g;
 }
 export function vehicle() {
+  const panorama = reflections();
+  for (const m of [paint, silver, glass, ivory, trim, rubber]) {
+    m.envMap = panorama;
+    m.envMapIntensity = m === glass ? 1.65 : m === rubber ? 0.09 : 0.55;
+  }
   const g = new T.Group();
   box(g, trim, 0, -0.1, 0, 1.48, 0.29, 3.66, 0.08);
   box(g, paint, 0, 0.33, 0, 1.82, 0.57, 3.81, 0.11);
@@ -177,6 +189,40 @@ export function vehicle() {
     box(g, trim, 0, 1.474, -0.59 + i * 0.266, 1.66, 0.047, 0.065);
   box(g, red, 0, 1.295, 1.97, 0.38, 0.049, 0.046);
   box(g, trim, -0.42, 0.216, 1.978, 0.48, 0.163, 0.035);
+  // Rear glass heater, wiper, roof spoiler and recessed LED rings.
+  for (let j = 0; j < 8; j++)
+    box(g, trim, 0, 0.783 + j * 0.057, 1.951, 1.46, 0.003, 0.004, 0);
+  box(g, trim, -0.217, 0.806, 1.977, 0.52, 0.022, 0.026).rotation.z = 0.19;
+  box(g, trim, 0, 1.364, 1.991, 1.79, 0.048, 0.16);
+  for (const s of [-1, 1]) {
+    for (const y of [0.314, 0.456, 0.177]) {
+      part(
+        g,
+        new T.TorusGeometry(0.066, 0.006, 6, 24),
+        silver,
+        s * 0.766,
+        y,
+        1.99,
+      );
+    }
+    box(g, trim, s * 0.76, 0.59, 1.924, 0.206, 0.034, 0.065);
+    box(g, silver, s * 0.66, -0.16, 2.04, 0.15, 0.092, 0.078, 0.03);
+    box(g, trim, s * 0.66, -0.16, 2.082, 0.083, 0.048, 0.01);
+    for (const z of [-0.55, 0.65])
+      for (const y of [0.219, 0.53])
+        box(g, trim, s * 0.922, y, z, 0.025, 0.048, 0.09);
+    box(g, trim, s * 0.917, 0.095, 0, 0.033, 0.05, 1.47);
+    box(g, silver, s * 0.914, 0.603, 0, 0.019, 0.013, 3.54);
+    disc(g, silver, s * 0.73, 0.4, -1.969, 0.106, 0.012);
+    part(
+      g,
+      new T.TorusGeometry(0.104, 0.013, 8, 40),
+      new T.MeshBasicMaterial({ color: 0xfff1cd }),
+      s * 0.73,
+      0.4,
+      -1.982,
+    );
+  }
   const plate = document.createElement("canvas");
   plate.width = 384;
   plate.height = 110;
@@ -205,6 +251,51 @@ export function vehicle() {
     w.add(t);
     return w;
   });
-  return { g, wheels, red };
+  // A tinted, reduced-rate view behind the SUV for the flat tailgate glass.
+  const target = new T.WebGLRenderTarget(320, 112);
+  target.texture.repeat.x = -1;
+  target.texture.offset.x = 1;
+  const rear = new T.PerspectiveCamera(31, 320 / 112, 0.1, 1200);
+  const pane = part(
+    g,
+    new T.PlaneGeometry(1.5, 0.512),
+    new T.MeshBasicMaterial({
+      map: target.texture,
+      transparent: true,
+      opacity: 0.4,
+      depthWrite: false,
+      color: 0xabc4dc,
+    }),
+    0,
+    0.98,
+    1.949,
+  );
+  let stamp = -Infinity;
+  function reflect(
+    renderer: T.WebGLRenderer,
+    scene: T.Scene,
+    camera: T.Camera,
+    time: number,
+    enabled: boolean,
+  ) {
+    const eye = g.worldToLocal(camera.position.clone());
+    pane.visible = enabled && eye.z > 2.5;
+    if (!pane.visible || time - stamp < 100) return;
+    stamp = time;
+    rear.position.copy(g.localToWorld(new T.Vector3(0, 0.98, 2.6)));
+    rear.up.set(0, 1, 0).applyQuaternion(g.quaternion);
+    rear.lookAt(
+      g.localToWorld(new T.Vector3(-eye.x, 1.08 - eye.y + 0.98, eye.z + 0.64)),
+    );
+    const auto = renderer.shadowMap.autoUpdate;
+    renderer.shadowMap.autoUpdate = false;
+    g.visible = false;
+    renderer.setRenderTarget(target);
+    renderer.render(scene, rear);
+    renderer.setRenderTarget(null);
+    g.visible = true;
+    renderer.shadowMap.autoUpdate = auto;
+  }
+  return { g, wheels, red, reflect };
 }
 export { box, part, disc, bake, metal };

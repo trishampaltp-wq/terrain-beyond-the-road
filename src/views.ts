@@ -57,7 +57,7 @@ export class Views {
       g.localToWorld(new T.Vector3(x, y, z));
     cam.up.set(0, 1, 0);
     if (this.inside) {
-      cam.position.copy(local(mode === 1 ? -0.38 : 0.38, 1.068, 0.372));
+      cam.position.copy(local(mode === 1 ? 0.38 : -0.38, 1.068, 0.372));
       cam.quaternion
         .copy(g.quaternion)
         .multiply(

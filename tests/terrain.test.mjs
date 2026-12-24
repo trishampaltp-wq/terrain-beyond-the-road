@@ -39,6 +39,7 @@ test("ford bed is shallow and trail recovery keeps the current branch", () => {
   assert.equal(nearest(d.body.position.x, -1800).id, 2);
 });
 const ctx = {
+  fill() {},
   fillRect() {},
   beginPath() {},
   moveTo() {},

@@ -1,3 +1,10 @@
+import {
+  clock,
+  dusk,
+  sunVector,
+  chassisPose,
+  tyrePositions,
+} from "./lighting.ts";
 import { detail } from "./detail.ts";
 import * as T from "three";
 import {
@@ -27,17 +34,22 @@ export function land(
   const sky = new T.Mesh(
     new T.SphereGeometry(1200, 48, 32),
     new T.ShaderMaterial({
+      uniforms: { solar: { value: sunVector }, time: clock, dusk },
       side: T.BackSide,
       depthWrite: false,
       vertexShader: `varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `varying vec3 dir;
+      fragmentShader: `uniform vec3 solar;uniform float time,dusk;varying vec3 dir;
  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
- void main(){vec3 d=normalize(dir);float s=max(0.,dot(d,normalize(vec3(-.7,.38,-1.))));
+ void main(){vec3 d=normalize(dir);float s=max(0.,dot(d,normalize(solar)));
  vec3 c=mix(vec3(.96,.87,.7),vec3(.12,.4,.69),smoothstep(-.06,.55,d.y));
- vec2 q=d.xz/max(.07,d.y)*2.;
+ c=mix(c,mix(vec3(1.,.44,.19),vec3(.053,.11,.24),smoothstep(.0,.52,d.y)),dusk);
+ vec2 q=d.xz/max(.07,d.y)*2.+vec2(time*.009,0.);
  float cloud=noise(q)*.54+noise(q*2.1)*.26+noise(q*5.)*.13+noise(q*13.)*.07;
- c=mix(c,vec3(.98,.955,.9),smoothstep(.48,.71,cloud)*smoothstep(.06,.32,d.y)*.84);
+ cloud+=.048*noise(q*27.)+.021*noise(q*62.)+.012*noise(q*133.);
+ vec3 vapor=mix(vec3(.95,.94,.92),vec3(.99,.55,.35),dusk)*(1.-smoothstep(.57,.85,cloud)*.38);
+ c=mix(c,vapor,smoothstep(.495,.65,cloud)*smoothstep(.04,.24,d.y)*.91);
+ c+=vec3(1.,.92,.74)*smoothstep(.9997,.99989,s);
  gl_FragColor=vec4(c+vec3(1.,.79,.44)*(.5*pow(s,12.)+2.*pow(s,700.)),1.);
  #include <colorspace_fragment>
  }`,
@@ -64,9 +76,13 @@ export function land(
     bumpMap: map,
     bumpScale: 0.048,
   });
+  ground.shadowSide = T.DoubleSide;
   const bounds = new T.Vector2();
   const refine = detail(scene, ground, soil, bounds);
   ground.onBeforeCompile = (shader) => {
+    shader.uniforms.carPose = { value: chassisPose };
+    shader.uniforms.wheels = { value: tyrePositions };
+    shader.uniforms.wind = clock;
     shader.uniforms.patchCenter = { value: bounds };
     shader.vertexShader =
       "attribute vec3 climate; varying float refined;varying vec3 biome;varying vec3 terrainPoint;\n" +
@@ -75,12 +91,24 @@ export function land(
         "#include <begin_vertex>\nrefined=step(1.5,climate.x);biome=climate;biome.x-=2.*refined;terrainPoint=position;",
       );
     shader.fragmentShader =
-      "uniform vec2 patchCenter;varying float refined;varying vec3 biome;varying vec3 terrainPoint;\n" +
+      "uniform vec4 carPose;uniform vec3 wheels[4];uniform float wind; uniform vec2 patchCenter;varying float refined;varying vec3 biome;varying vec3 terrainPoint;\n" +
       shader.fragmentShader
         .replace(
           "#include <color_fragment>",
           `#include <color_fragment>
  if(refined<.5&&all(lessThan(abs(terrainPoint.xz-patchCenter),vec2(15.90)))) discard;
+ vec2 delta=terrainPoint.xz-carPose.xy;
+ if(dot(delta,delta)<12.){
+ vec2 local=vec2(dot(delta,carPose.zw),dot(delta,vec2(-carPose.w,carPose.z)));
+ float separation=abs(terrainPoint.y-wheels[0].y);
+ diffuseColor.rgb*=1.-.47*(1.-smoothstep(.38,1.35,length(local*vec2(1.,.49))))*(1.-smoothstep(.65,1.9,separation));
+ for(int i=0;i<4;i++){
+ vec3 r=terrainPoint-wheels[i];
+ diffuseColor.rgb*=1.-.65*(1.-smoothstep(.09,.53,length(r.xz)))*(1.-smoothstep(.45,.82,abs(r.y)));
+ }
+ }
+ vec2 shadePos=terrainPoint.xz*.022+vec2(wind*.018,0.);
+ diffuseColor.rgb*=.87+.13*smoothstep(-.8,.6,sin(shadePos.x+sin(shadePos.y))+sin(1.7*shadePos.y));
  vec3 eye=normalize(cameraPosition-terrainPoint);
  float closeUp=1.-smoothstep(7.,50.,length(cameraPosition-terrainPoint));
  float ripple=sin(terrainPoint.x*19.+terrainPoint.z*6.+sin(terrainPoint.z*1.5)*1.8+sin(terrainPoint.x*.8)*2.);
@@ -156,6 +184,28 @@ export function land(
       }),
       count,
     );
+    if (geo === stone) {
+      m.material.onBeforeCompile = (shader) => {
+        shader.vertexShader =
+          "varying vec3 rockPoint;\n" +
+          shader.vertexShader.replace(
+            "#include <begin_vertex>",
+            "#include <begin_vertex>\nrockPoint=(instanceMatrix*vec4(position,1.)).xyz;",
+          );
+        shader.fragmentShader =
+          "varying vec3 rockPoint;\n" +
+          shader.fragmentShader.replace(
+            "#include <color_fragment>",
+            `#include <color_fragment>
+ vec3 r=rockPoint;
+ float grain=texture2D(map,r.xz*.11+r.y*.08).r;
+ float layer=r.y+.09*sin(r.x*2.+r.z)+.08*r.x+grain*.12;
+ float seam=smoothstep(.78,1.,sin(layer*21.));
+ diffuseColor.rgb*=(.76+grain*.41)*(.94+.12*sin(layer*6.)-.27*seam);
+ `,
+          );
+      };
+    }
     m.count = 0;
     m.castShadow = shadow;
     m.receiveShadow = true;
@@ -179,7 +229,7 @@ export function land(
       m.setColorAt(m.count++, new T.Color(color).multiplyScalar(f));
     };
   }
-  const stone = new T.DodecahedronGeometry(1, 1),
+  const stone = new T.DodecahedronGeometry(1, 2),
     vertices = stone.attributes.position;
   for (let i = 0; i < vertices.count; i++) {
     const v = new T.Vector3().fromBufferAttribute(vertices, i);
@@ -187,7 +237,15 @@ export function land(
     vertices.setXYZ(i, v.x, v.y, v.z);
   }
   stone.computeVertexNormals();
-  const rock = batch(stone, 14200);
+  const normal = stone.attributes.normal;
+  for (let i = 0; i < vertices.count; i++) {
+    const v = new T.Vector3()
+      .fromBufferAttribute(normal, i)
+      .lerp(new T.Vector3().fromBufferAttribute(vertices, i).normalize(), 0.59)
+      .normalize();
+    normal.setXYZ(i, v.x, v.y, v.z);
+  }
+  const rock = batch(stone, 14200, true, map);
   const trunk = batch(new T.CylinderGeometry(0.65, 1, 1, 6), 7500);
   const pine = document.createElement("canvas");
   pine.width = 512;
@@ -230,6 +288,22 @@ export function land(
         pen.stroke();
       }
     }
+  // Break the silhouette into uneven tiers without changing the world seed.
+  pen.globalCompositeOperation = "destination-out";
+  for (let j = 0; j < 24; j++)
+    for (const sign of [-1, 1]) {
+      const base = 61 + j * 35 + Math.sin(j * sign * 21) * 12;
+      const span = 200 + Math.sin(j * 18) * 70;
+      pen.beginPath();
+      pen.moveTo(256 + sign * (18 + Math.sin(j * 2) * 14), base);
+      for (let k = 1; k < 26; k++)
+        pen.lineTo(
+          256 + (sign * span * k) / 25,
+          base + 0.9 * k + Math.sin(k * 8 + j) * 7,
+        );
+      pen.lineTo(256 + sign * span, base + 54);
+      pen.fill();
+    }
   const blades = [];
   for (let i = 0; i < 22; i++) {
     const x = rand() - 0.5,
@@ -253,6 +327,37 @@ export function land(
   seed = saved;
   const needles = new T.CanvasTexture(pine);
   const foliage = batch(new T.PlaneGeometry(), 22500, true, needles);
+  // Staggered whorls around each trunk add volume viewed from above and below.
+  const boughs = new T.BufferGeometry(),
+    points: number[] = [],
+    uv: number[] = [];
+  for (let j = 0; j < 46; j++) {
+    const u = j / 46,
+      a = j * 2.4,
+      len = (0.08 + 0.2 * u) * (0.86 + 0.15 * Math.sin(7 * j));
+    const y = 0.45 - u * 0.73,
+      dx = Math.cos(a),
+      dz = Math.sin(a);
+    for (const [out, side] of [
+      [0, -1],
+      [1, -1],
+      [0, 1],
+      [0, 1],
+      [1, -1],
+      [1, 1],
+    ]) {
+      points.push(
+        len * (dx * out - dz * side * 0.26),
+        y - out * 0.085 - 0.018 * side,
+        len * (dz * out + dx * side * 0.26),
+      );
+      uv.push(0.5 + side * 0.44, 0.16 + out * 0.79);
+    }
+  }
+  boughs.setAttribute("position", new T.Float32BufferAttribute(points, 3));
+  boughs.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+  boughs.computeVertexNormals();
+  const canopy = batch(boughs, 8500, true, needles);
   const stalk = batch(tuft, 75000, false);
   const marker = batch(new T.BoxGeometry(), 1600);
   for (let j = 0; j < 13500; j++) {
@@ -290,6 +395,17 @@ export function land(
       const h = 3 + rand() * 10;
       obstacles.add("tree", x, y + h * 0.4 - 0.35, z, h * 0.022, h * 0.84);
       trunk(x, y + h * 0.4 - 0.35, z, h * 0.022, h * 0.84, h * 0.022, 0x473425);
+      canopy(
+        x,
+        y + h * 0.5,
+        z,
+        h,
+        h,
+        h,
+        0x638453,
+        0.88 + Math.sin(x) * 0.17,
+        x,
+      );
       for (let k = 0; k < 3; k++) {
         foliage(
           x,
@@ -298,7 +414,7 @@ export function land(
           h * 0.62,
           h,
           1,
-          0x365639,
+          0x426342,
           0.8 + rand() * 0.35,
           (k * Math.PI) / 3 + x,
         );
@@ -410,7 +526,7 @@ export function land(
     }
   }
   // Tawny scrub and eroded boulders in the southern basin.
-  const rust = batch(stone, 3400),
+  const rust = batch(stone, 3400, true, map),
     scrub = batch(tuft, 15000, false);
   for (let j = 0; j < 3300; j++) {
     const z = 140 + rand() * 2050,
@@ -450,6 +566,7 @@ export function land(
       h = 3.2 + rand() * 7;
     if (y > 255 || Math.sin(x * 0.14 + z * 0.09) + rand() < 0.1) continue;
     obstacles.add("tree", x, y + h * 0.36, z, h * 0.019, h * 0.86);
+    canopy(x, y + h * 0.49, z, h, h, h, 0xb6cfda, 0.95, x);
     winterTrunks(x, y + h * 0.36, z, h * 0.019, h * 0.86, h * 0.019, 0x534641);
     for (let k = 0; k < 3; k++)
       frosted(
@@ -498,7 +615,7 @@ export function land(
         mesh,
         x: a * 128 + 64,
         z: b * 128 + 64,
-        limit: mesh.castShadow ? 430 : 172,
+        limit: mesh.geometry === boughs ? 205 : mesh.castShadow ? 430 : 172,
       });
     }
     batch.dispose();

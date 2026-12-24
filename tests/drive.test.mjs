@@ -32,6 +32,7 @@ test("complete the 680 m route with a lookahead driver", () => {
   const d = new Drive();
   // Only skip painting textures. Generate the same seeded prop positions as the browser.
   const ctx = {
+    fill() {},
     fillRect() {},
     beginPath() {},
     moveTo() {},

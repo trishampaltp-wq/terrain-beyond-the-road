@@ -34,7 +34,7 @@ test("15 cameras switch while moving without changing the vehicle state", () => 
     }
   assert(d.speed > 4);
 });
-test("driver eye stays anchored while looking around; passenger sits opposite", () => {
+test("right-hand driver eye stays anchored while looking around; passenger sits opposite", () => {
   const { views, cam, update, g } = rig();
   views.set(1);
   update();
@@ -46,7 +46,7 @@ test("driver eye stays anchored while looking around; passenger sits opposite", 
   views.set(2);
   update();
   assert(
-    g.worldToLocal(eye).x < 0 && g.worldToLocal(cam.position.clone()).x > 0,
+    g.worldToLocal(eye).x > 0 && g.worldToLocal(cam.position.clone()).x < 0,
   );
 });
 test("a trunk behind the SUV shortens the chase camera boom", () => {

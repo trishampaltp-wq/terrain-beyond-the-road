@@ -1,3 +1,4 @@
+import { daylight, chassisPose, tyrePositions } from "./lighting.ts";
 import { weather } from "./weather.ts";
 import { navigation } from "./navigation.ts";
 import { finish } from "./terrain.ts";
@@ -25,14 +26,15 @@ Object.assign(sun.shadow.camera, {
   right: 25,
   top: 25,
   bottom: -25,
-  far: 130,
+  far: 140,
 });
-sun.shadow.normalBias = 0.025;
-sun.shadow.bias = -0.0002;
-scene.add(sun, sun.target, new T.HemisphereLight(0xe4f1ff, 0xb5a38e, 1.88));
+sun.shadow.normalBias = 0.016;
+sun.shadow.bias = -0.00008;
+const illuminate = daylight(scene, sun);
+let late = false;
 const d = new Drive(),
   { sky, update } = land(scene, d.obstacles, d.car.soil, new WorkerTerrain()),
-  { g, wheels, red } = vehicle();
+  { g, wheels, red, reflect } = vehicle();
 const soil = d.car.soil,
   storageKey = "terrain.ruts.v1";
 let saved = 0;
@@ -171,6 +173,9 @@ window.onkeydown = (e) => {
   if (e.code === "Space") e.preventDefault();
   keys.add(e.code);
   switch (e.code) {
+    case "KeyL":
+      late = !late;
+      break;
     case "KeyI":
       $("telemetry").hidden = !$("telemetry").hidden;
       break;
@@ -250,12 +255,13 @@ function frame(now: number) {
     d.car.updateWheelTransform(i);
     const t = d.car.wheelInfos[i].worldTransform;
     w.position.copy(t.position);
+    tyrePositions[i].copy(w.position);
     w.quaternion.copy(t.quaternion);
   });
   red.emissive.setHex(d.braking ? 0xff1705 : 0x440000);
   const p = g.position;
-  sun.position.copy(p).add(new T.Vector3(-34, 42, -18));
-  sun.target.position.copy(p);
+  const side = new T.Vector3(1, 0, 0).applyQuaternion(g.quaternion);
+  chassisPose.set(p.x, p.z, side.x, side.z);
   g.visible = !views.inside;
   cockpit.root.visible = views.inside;
   document.body.classList.toggle("inside", views.inside);
@@ -269,6 +275,7 @@ function frame(now: number) {
   update(cam.position.x, cam.position.z);
   sky.position.copy(cam.position);
   effects(cam, now * 0.001, elapsed);
+  illuminate(now * 0.001, late, p);
   if (views.inside) {
     g.visible = true;
     cockpit.reflect(renderer, scene, now);
@@ -331,5 +338,6 @@ function frame(now: number) {
       " cm";
   }
   renderer.render(scene, cam);
+  if (!views.inside) reflect(renderer, scene, cam, now, !low);
 }
 requestAnimationFrame(frame);

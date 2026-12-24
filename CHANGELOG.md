@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.7.0
+
+- Add daylight and sunset, moving clouds, terrain and contact shadows, layered conifers and eroded rock shading.
+- Add clear-coated paint, live tailgate reflection, trim, lamp rings and a right-hand cockpit with relocated instruments.
+- Emit bouncing gravel, snow clumps and fine sand according to tyre load, surface, speed and slip.
+- Integrate unloaded wheel rebound and account for measured shock travel over bumps.
+
 ## v0.6.0
 
 - Model wheel load, shear, compaction and rut wall contact on sand, dunes, snow, powder, grass and ford beds.
@@ -40,6 +47,3 @@
 
 - Preserved the design brief and initialized the project layout, ignore rules and Git LFS.
 - Added validation, automatic commits, private GitHub checks and atomic milestone pushes.
-## Unreleased
-- Add contact-driven gravel, sand and snow ejection.
-- Integrate free shock extension and filter measured damper travel.

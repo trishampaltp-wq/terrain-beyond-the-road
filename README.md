@@ -1,6 +1,6 @@
 # PROJECT TERRAIN — Beyond the Road
 
-Private browser-based off-road driving simulator. The [design brief](docs/DESIGN.md) describes the intended game. See [progress](PROGRESS.md) for implemented features. v0.6.0 connects desert dunes, mountain trails and a snowy summit.
+Private browser-based off-road driving simulator. The [design brief](docs/DESIGN.md) describes the intended game. See [progress](PROGRESS.md) for implemented features. v0.7.0 connects desert dunes, mountain trails and a snowy summit.
 
 Use Git, Git LFS and Node 24. Run `git lfs install --local` after cloning. Keep simulation and rendering in src, tests in tests and asset provenance in [assets](assets/README.md).
 
@@ -13,6 +13,10 @@ Inspect a milestone safely with `git worktree add --detach ../terrain-review v0.
 ## Drive Karu Pass
 
 Run npm ci and npm run dev, then open the local URL. For offline play run npm run build and open dist/index.html in a WebGL2 browser. Run npm test for the fixed-step driving suite.
+
+Press L to switch between daylight and sunset. Press 2 for the right-hand driving position. For loose gravel, select Karu Pass in the Escape menu. Watch from Rear wheel or Top-down as you accelerate. Snow and sand throw lighter particles while gravel bounces. Press I to watch the suspension travel. Free extension uses a 54 kg equivalent unsprung mass per wheel.
+
+High detail uses shadow maps and a tinted rear-window camera refreshed at up to 10 Hz. A generated mountain panorama provides paint and glass highlights. Low detail disables the live rear-window camera and directional shadow maps.
 
 Press 3 for Amber Dunes or 4 for Snowline. Drive forward, press I for sinkage in wheel order (front left, front right, rear left, rear right), then select Top-down under Escape > Camera. Reverse along the grooves to compare packed ground with untouched soil. Wheelspin digs deeper and increases drag. Escape > Clear ruts resets the tracks.
 
