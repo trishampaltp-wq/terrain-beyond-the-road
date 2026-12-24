@@ -1,8 +1,8 @@
 import { icy, desert } from "./surfaces.ts";
 import { height, nearest, hash } from "./terrain.ts";
 export const span = 96;
-export function sampleTile(tx: number, tz: number, step: number) {
-  const n = span / step;
+export function sampleTile(tx: number, tz: number, step: number, width = span) {
+  const n = width / step;
   const pos = new Float32Array((n + 3) ** 2 * 3),
     colors = new Float32Array(pos.length),
     climate = new Float32Array(pos.length);

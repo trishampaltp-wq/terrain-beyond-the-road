@@ -1,5 +1,5 @@
 import * as T from "three";
-import { hash, surface } from "./terrain.ts";
+import { hash } from "./terrain.ts";
 import { desert } from "./surfaces.ts";
 import type { Drive } from "./drive.ts";
 export function weather(scene: T.Scene, sun: T.DirectionalLight, d: Drive) {
@@ -16,24 +16,8 @@ export function weather(scene: T.Scene, sun: T.DirectionalLight, d: Drive) {
     }),
   );
   snow.frustumCulled = false;
-  const strip = new T.PlaneGeometry(0.24, 0.38);
-  strip.rotateX(-Math.PI / 2);
-  const tracks = new T.InstancedMesh(
-    strip,
-    new T.MeshBasicMaterial({
-      transparent: true,
-      opacity: 0.29,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetUnits: -2,
-      side: T.DoubleSide,
-    }),
-    1800,
-  );
-  tracks.frustumCulled = false;
-  tracks.count = 0;
   const last = Array.from({ length: 4 }, () => new T.Vector3(0, -999, 0));
-  const dummy = new T.Object3D();
+
   const dustPos = new Float32Array(360 * 3),
     dustGeo = new T.BufferGeometry();
   dustGeo.setAttribute("position", new T.BufferAttribute(dustPos, 3));
@@ -60,9 +44,8 @@ export function weather(scene: T.Scene, sun: T.DirectionalLight, d: Drive) {
   dust.frustumCulled = false;
   dustPos.fill(-9999);
   const life = new Float32Array(360);
-  let index = 0,
-    cloud = 0;
-  scene.add(snow, tracks, dust);
+  let cloud = 0;
+  scene.add(snow, dust);
   return (cam: T.Camera, time: number, dt: number) => {
     const p = cam.position;
     const cold = T.MathUtils.smoothstep(-p.z, 2540, 2720),
@@ -115,28 +98,10 @@ export function weather(scene: T.Scene, sun: T.DirectionalLight, d: Drive) {
       }
       const q = new T.Vector3(hit.x, hit.y, hit.z),
         dist = q.distanceTo(last[i]);
-      if (dist < 0.21) return;
-      if (dist < 2 && Math.abs(surface(q.x, q.z) - q.y) < 0.12) {
-        dummy.position.lerpVectors(last[i], q, 0.5);
-        dummy.position.y += 0.025;
-        dummy.scale.z = (dist + 0.035) / 0.38;
-        const forward = q.clone().sub(last[i]).normalize();
-        const right = new T.Vector3(forward.z, 0, -forward.x).normalize();
-        right.y =
-          surface(q.x + right.x * 0.5, q.z + right.z * 0.5) -
-          surface(q.x - right.x * 0.5, q.z - right.z * 0.5);
-        const up = forward.clone().cross(right).normalize();
-        dummy.quaternion.setFromRotationMatrix(
-          new T.Matrix4().makeBasis(up.clone().cross(forward), up, forward),
-        );
-        dummy.updateMatrix();
-        tracks.setMatrixAt(index, dummy.matrix);
-        tracks.setColorAt(index, new T.Color(warm > 0.5 ? 0x633014 : 0x436079));
-        tracks.count = Math.min(tracks.count + 1, 1800);
-        index = (index + 1) % 1800;
-        tracks.instanceMatrix.needsUpdate = true;
-        tracks.instanceColor!.needsUpdate = true;
-        if (Math.abs(d.speed) > 2)
+      const spinning = Math.abs(t.slip) > 0.55;
+      if (dist < 0.21 && !spinning) return;
+      if (dist < 2) {
+        if (Math.abs(d.speed) > 2 || spinning)
           for (let j = 0; j < Math.min(6, 1 + Math.abs(t.slip) * 11); j++) {
             const n = cloud++ % 360;
             dustPos.set(

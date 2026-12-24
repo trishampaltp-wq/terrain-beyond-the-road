@@ -31,8 +31,36 @@ sun.shadow.normalBias = 0.025;
 sun.shadow.bias = -0.0002;
 scene.add(sun, sun.target, new T.HemisphereLight(0xe4f1ff, 0xb5a38e, 1.88));
 const d = new Drive(),
-  { sky, update } = land(scene, d.obstacles, new WorkerTerrain()),
+  { sky, update } = land(scene, d.obstacles, d.car.soil, new WorkerTerrain()),
   { g, wheels, red } = vehicle();
+const soil = d.car.soil,
+  storageKey = "terrain.ruts.v1";
+let saved = 0;
+try {
+  soil.restore(localStorage.getItem(storageKey) ?? "[]");
+  saved = soil.revision;
+} catch {
+  $("rutStatus").textContent = "Session only";
+}
+function saveRuts() {
+  if (saved === soil.revision) return;
+  try {
+    localStorage.setItem(storageKey, soil.encode());
+    saved = soil.revision;
+    $("rutStatus").textContent = "Saved locally";
+  } catch {
+    $("rutStatus").textContent = "Session only";
+  }
+}
+setInterval(saveRuts, 5000);
+window.addEventListener("pagehide", saveRuts);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) saveRuts();
+});
+$("clearRuts").onclick = () => {
+  soil.restore("[]");
+  saveRuts();
+};
 const views = new Views(),
   cockpit = cabin(),
   engine = new Engine();
@@ -297,7 +325,10 @@ function frame(now: number) {
       " · L " +
       angles[0] +
       "   /   R " +
-      angles[1];
+      angles[1] +
+      " · Sink " +
+      d.car.tyres.map((t) => (100 * t.sink).toFixed(1)).join(" / ") +
+      " cm";
   }
   renderer.render(scene, cam);
 }

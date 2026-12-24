@@ -1,3 +1,4 @@
+import { detail } from "./detail.ts";
 import * as T from "three";
 import {
   start,
@@ -19,6 +20,7 @@ function rand() {
 export function land(
   scene: T.Scene,
   obstacles: import("./obstacles.ts").Obstacles,
+  soil: import("./soil.ts").Soil,
   worker?: Worker,
 ) {
   seed = 875;
@@ -62,19 +64,23 @@ export function land(
     bumpMap: map,
     bumpScale: 0.048,
   });
+  const bounds = new T.Vector2();
+  const refine = detail(scene, ground, soil, bounds);
   ground.onBeforeCompile = (shader) => {
+    shader.uniforms.patchCenter = { value: bounds };
     shader.vertexShader =
-      "attribute vec3 climate; varying vec3 biome;varying vec3 terrainPoint;\n" +
+      "attribute vec3 climate; varying float refined;varying vec3 biome;varying vec3 terrainPoint;\n" +
       shader.vertexShader.replace(
         "#include <begin_vertex>",
-        "#include <begin_vertex>\nbiome=climate;terrainPoint=position;",
+        "#include <begin_vertex>\nrefined=step(1.5,climate.x);biome=climate;biome.x-=2.*refined;terrainPoint=position;",
       );
     shader.fragmentShader =
-      "varying vec3 biome;varying vec3 terrainPoint;\n" +
+      "uniform vec2 patchCenter;varying float refined;varying vec3 biome;varying vec3 terrainPoint;\n" +
       shader.fragmentShader
         .replace(
           "#include <color_fragment>",
           `#include <color_fragment>
+ if(refined<.5&&all(lessThan(abs(terrainPoint.xz-patchCenter),vec2(15.90)))) discard;
  vec3 eye=normalize(cameraPosition-terrainPoint);
  float closeUp=1.-smoothstep(7.,50.,length(cameraPosition-terrainPoint));
  float ripple=sin(terrainPoint.x*19.+terrainPoint.z*6.+sin(terrainPoint.z*1.5)*1.8+sin(terrainPoint.x*.8)*2.);
@@ -126,38 +132,6 @@ export function land(
   stream.geometry.computeVertexNormals();
   stream.position.set(road(-1130), waterY, -1130);
   scene.add(stream);
-  for (const id of [0, 1, 2, 3])
-    for (const side of [-1, 1]) {
-      const points = [],
-        idx = [];
-      for (
-        let z = id ? -forks[id - 1].from : start - 1;
-        z > (id ? -forks[id - 1].to : end + 1);
-        z -= 0.4
-      ) {
-        const n = points.length / 3;
-        for (const offset of [0.67, 1.14]) {
-          const x = branch(z, id) + side * offset;
-          points.push(x, surface(x, z) + 0.024, z);
-        }
-        if (n) idx.push(n - 2, n - 1, n, n, n - 1, n + 1);
-      }
-      const g = new T.BufferGeometry();
-      g.setAttribute("position", new T.Float32BufferAttribute(points, 3));
-      g.setIndex(idx);
-      scene.add(
-        new T.Mesh(
-          g,
-          new T.MeshBasicMaterial({
-            color: 0x382312,
-            transparent: true,
-            opacity: 0.16,
-            side: T.DoubleSide,
-            depthWrite: false,
-          }),
-        ),
-      );
-    }
   // Fixed mountain skyline around the perimeter, independent of camera motion.
   const clusters: {
     mesh: T.InstancedMesh;
@@ -533,6 +507,7 @@ export function land(
     sky,
     update: (x: number, z: number) => {
       update(x, z);
+      refine(x, z);
       for (const cell of clusters)
         cell.mesh.visible =
           (cell.x - x) ** 2 + (cell.z - z) ** 2 < cell.limit ** 2;

@@ -40,3 +40,32 @@ test("wheel contact settles into sand and survives travel", () => {
   d.reset(2100, 0);
   assert.equal(d.car.soil.depth(p.x, p.z), depth);
 });
+
+import * as T from "three";
+import { detail } from "../src/detail.ts";
+import { density } from "../src/soil.ts";
+import { surface } from "../src/terrain.ts";
+test("near field mesh follows wheel depths across streaming, reload and clear", () => {
+  const soil = new Soil(),
+    scene = new T.Scene();
+  soil.press(-2, 2010, "Sand", 5000, 5, 1, 0.1);
+  const copy = new Soil();
+  copy.restore(soil.encode());
+  const update = detail(
+    scene,
+    new T.MeshBasicMaterial(),
+    copy,
+    new T.Vector2(),
+  );
+  const y = () =>
+    scene.children[0].geometry.attributes.position.getY(
+      16 * density * (32 * density + 2),
+    );
+  update(0, -2000);
+  update(-2, 2010);
+  assert.ok(copy.depth(-2, 2010) > 0.01);
+  assert.ok(Math.abs(y() - surface(-2, 2010) + copy.depth(-2, 2010)) < 0.0001);
+  copy.restore("[]");
+  update(-2, 2010);
+  assert.ok(Math.abs(y() - surface(-2, 2010)) < 0.0001);
+});

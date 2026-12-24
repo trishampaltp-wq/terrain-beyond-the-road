@@ -1,6 +1,6 @@
 # PROJECT TERRAIN — Beyond the Road
 
-Private browser-based off-road driving simulator. The [design brief](docs/DESIGN.md) describes the intended game. See [progress](PROGRESS.md) for implemented features. v0.5.0 connects desert dunes, mountain trails and a snowy summit.
+Private browser-based off-road driving simulator. The [design brief](docs/DESIGN.md) describes the intended game. See [progress](PROGRESS.md) for implemented features. v0.6.0 connects desert dunes, mountain trails and a snowy summit.
 
 Use Git, Git LFS and Node 24. Run `git lfs install --local` after cloning. Keep simulation and rendering in src, tests in tests and asset provenance in [assets](assets/README.md).
 
@@ -13,6 +13,10 @@ Inspect a milestone safely with `git worktree add --detach ../terrain-review v0.
 ## Drive Karu Pass
 
 Run npm ci and npm run dev, then open the local URL. For offline play run npm run build and open dist/index.html in a WebGL2 browser. Run npm test for the fixed-step driving suite.
+
+Press 3 for Amber Dunes or 4 for Snowline. Drive forward, press I for sinkage in wheel order (front left, front right, rear left, rear right), then select Top-down under Escape > Camera. Reverse along the grooves to compare packed ground with untouched soil. Wheelspin digs deeper and increases drag. Escape > Clear ruts resets the tracks.
+
+Wheel rays sample a 6-point-per-metre deformation grid. The 32 m square around the camera renders those same depths, fading at its edge. The underlying chassis collision mesh stays rigid. The game saves millimetre depths locally every five seconds and on page hide. Reopen the same file in the same browser profile. Storage restrictions or quota limits can prevent new saves. The pause menu reports Session only if saving fails.
 
 Use W to accelerate, S to brake then reverse, A/D to steer and Space for the rear handbrake. T cycles 4WD, AWD and rear drive. F cycles open axles, rear lock and both axle locks. Rear drive only supports the rear lock. G selects low or high range. C cycles views. Drag to orbit. R recovers on the road. Escape opens controls, detail level and restart. The summit marker is 5,600 m north of the desert start. Progress measures northward displacement along the map.
 

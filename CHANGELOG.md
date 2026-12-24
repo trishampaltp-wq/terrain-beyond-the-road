@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.6.0
+
+- Model wheel load, shear, compaction and rut wall contact on sand, dunes, snow, powder, grass and ford beds.
+- Replace short-lived strip decals with a detailed ground mesh. Add local saves, a clear button, wheelspin spray and per-wheel sinkage telemetry.
+
 ## v0.5.0
 
 - Extended the terrain south with dunes, a canyon and a dry channel. Added per-wheel grip, post-peak sliding and rolling resistance.
@@ -35,5 +40,3 @@
 
 - Preserved the design brief and initialized the project layout, ignore rules and Git LFS.
 - Added validation, automatic commits, private GitHub checks and atomic milestone pushes.
-## Unreleased
-- Model load, wheelspin and compaction at each wheel.
