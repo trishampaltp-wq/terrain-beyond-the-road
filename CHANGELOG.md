@@ -18,3 +18,4 @@
 - Added validation, automatic commits, private GitHub checks and atomic milestone pushes.
 ## Unreleased
 - Added progressive keyboard steering and rapid countersteer.
+- Added original idle and loaded diesel loops with RPM and throttle mixing.
