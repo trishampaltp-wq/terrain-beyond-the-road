@@ -1,4 +1,5 @@
-import { RaycastVehicle, Vec3 } from "cannon-es";
+import { RaycastVehicle, Vec3, ConvexPolyhedron } from "cannon-es";
+import { compounds, type Surface } from "./surfaces.ts";
 const clamp = (x: number, max: number) => Math.min(max, Math.max(-max, x));
 const tyre = () => ({
   omega: 0,
@@ -9,12 +10,12 @@ const tyre = () => ({
   grip: 0,
   fx: 0,
   fy: 0,
-  loose: false,
+  surface: "Gravel" as Surface,
 });
 
 export class Chassis extends RaycastVehicle {
   tyres = Array.from({ length: 4 }, tyre);
-  onLooseGround = (x: number, z: number) => false;
+  sampleSurface: (x: number, z: number, y: number) => Surface = () => "Gravel";
   resetSpin() {
     this.tyres = Array.from({ length: 4 }, tyre);
   }
@@ -57,7 +58,7 @@ export class Chassis extends RaycastVehicle {
       const { hitPointWorld: p, hitNormalWorld: n } = w.raycastResult;
       t.load = Math.min(w.maxSuspensionForce, w.suspensionForce);
       t.fx = t.fy = t.slip = t.alpha = t.grip = 0;
-      t.loose = false;
+      t.surface = "Gravel";
       let v = 0,
         side = 0;
       const right = w.worldTransform.quaternion.vmult(new Vec3(1, 0, 0));
@@ -69,22 +70,33 @@ export class Chassis extends RaycastVehicle {
         body.getVelocityAtWorldPoint(p, velocity);
         v = velocity.dot(forward);
         side = velocity.dot(right);
-        t.loose = this.onLooseGround(p.x, p.z);
-        const mu = t.loose ? 0.54 : 0.88;
+        t.surface =
+          w.raycastResult.body?.shapes[0] instanceof ConvexPolyhedron
+            ? "Rock"
+            : this.sampleSurface(p.x, p.z, p.y);
+        const mu = compounds[t.surface].mu;
         t.grip = mu * t.load * Math.min(1.1, (4800 / t.load) ** 0.09);
         t.alpha = Math.atan2(side, Math.max(2.2, Math.abs(v)));
       }
-      const lateral = -Math.min(48000, 9 * t.load) * t.alpha;
+      const compound = compounds[t.surface];
+      const lateral = -Math.min(48000, 9 * t.load) * t.alpha * compound.stiff;
       const substeps = 12,
         h = dt / substeps,
         r = w.radius;
       // Integrate wheel inertia separately. Both force components share one grip budget.
       for (let k = 0; k < substeps; k++) {
         const slip = (t.omega * r - v) / Math.max(2, Math.abs(v));
-        const drive = Math.min(50000, 11 * t.load) * slip;
+        const drive = Math.min(50000, 11 * t.load) * slip * compound.stiff;
         const scale = Math.min(
           1,
-          t.grip / Math.max(0.001, Math.hypot(drive, lateral)),
+          (t.grip *
+            (1 -
+              compound.fade *
+                Math.min(
+                  1,
+                  Math.max(0, Math.hypot(slip, t.alpha) - 0.12) * 2.5,
+                ))) /
+            Math.max(0.001, Math.hypot(drive, lateral)),
         );
         const fx = drive * scale;
         t.slip += slip / substeps;
@@ -93,7 +105,16 @@ export class Chassis extends RaycastVehicle {
         const inertia = 3.1;
         const free = t.omega + ((w.engineForce - fx) * r * h) / inertia;
         const resistance =
-          ((w.brake + t.load * r * (t.loose ? 0.042 : 0.016)) * h) / inertia;
+          ((w.brake +
+            t.load *
+              r *
+              (compound.roll *
+                (1 +
+                  (t.surface === "Dune" || t.surface === "Powder"
+                    ? Math.min(0.38, Math.abs(slip) * 0.45)
+                    : 0)))) *
+            h) /
+          inertia;
         t.omega = clamp(free - clamp(free, resistance), 125);
         t.angle -= t.omega * h;
       }

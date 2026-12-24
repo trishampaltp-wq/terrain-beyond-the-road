@@ -1,4 +1,4 @@
-export const start = 128,
+export const start = 2200,
   end = -3712,
   size = 768,
   finish = 3500;
@@ -7,11 +7,14 @@ export const forks = [
   { name: "Eagle Traverse", from: 1280, to: 2460, side: 1, rise: 103 },
 ];
 export const stops = [
+  { name: "Amber Dunes", s: -2100, id: 0 },
+  { name: "Red Canyon", s: -935, id: 0 },
+  { name: "Dry Wash", s: -500, id: 0 },
   { name: "Karu Pass", s: 0, id: 0 },
   { name: "Ibex Ridge", s: 230, id: 1 },
   { name: "Glacial Ford", s: 1110, id: 0 },
   { name: "Eagle Traverse", s: 1450, id: 2 },
-  { name: "Snowline", s: 2800, id: 0 },
+  { name: "Snowline", s: 2725, id: 0 },
 ];
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const smooth = (v: number) => {
@@ -152,7 +155,39 @@ export function height(x: number, z: number) {
       waterY - 0.24 + rough + 0.2 * (channel / 6) ** 2,
       (1 - smooth((channel - 4) / 15)) * (1 - smooth((a - 45) / 35)),
     );
-  const rim = Math.max(s - 3590, -s - 80, Math.abs(x) - 680);
+  if (z > 80) {
+    // Wind-shaped ridges, steep lee faces, and a lower, firmer track through the sand.
+    const phase =
+      z * 0.083 +
+      x * 0.039 +
+      1.8 * Math.sin(x * 0.028) +
+      1.23 * Math.cos(z * 0.033 + x * 0.017);
+    const wave = Math.sin(phase) + 0.25 * Math.sin(2 * phase - 0.65);
+    const ridges =
+      wave * (2.8 + noise(x, z, 91) * 3.4) +
+      2.2 * Math.cos(x * 0.09 - z * 0.033) +
+      noise(x, z, 44) * 6;
+    const canyon = smooth((z - 540) / 250) * (1 - smooth((z - 990) / 260));
+    const wall = smooth((a - 16 - 14 * noise(x, z, 24)) / 32);
+    const rock = wall * (24 + noise(x, z, 46) * 23) + Math.sin(wall * 28) * 1.3;
+    const mesa =
+      smooth((noise(x, z, 155) - 0.49) * 9) *
+      smooth((a - 65) / 52) *
+      (29 + noise(x, z, 30) * 9);
+    const wash = 1 - smooth(Math.abs(z - 477 - 13 * Math.sin(x * 0.036)) / 28);
+    const track =
+      5 +
+      0.95 * Math.sin(z * 0.075) +
+      1.85 * Math.sin(z * 0.029) +
+      rough * 0.54;
+    const sand =
+      track +
+      smooth((a - 4) / 37) * (ridges * (1 - canyon * 0.86) - 2 + mesa) +
+      rock * canyon;
+    const dry = 5 + rough + 0.28 * Math.sin(z * 0.52) + Math.min(8, a * 0.05);
+    y = mix(y, mix(sand, dry, wash), smooth((z - 80) / 280));
+  }
+  const rim = Math.max(s - 3590, z - 2130, Math.abs(x) - 680);
   if (rim > 0)
     y +=
       Math.min(460, rim) *

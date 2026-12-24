@@ -253,7 +253,7 @@ export function land(
   const stalk = batch(tuft, 75000, false);
   const marker = batch(new T.BoxGeometry(), 1200);
   for (let j = 0; j < 13500; j++) {
-    const z = start - rand() * (start - end);
+    const z = 128 - rand() * (128 - end);
     const route = forks.findIndex((f) => -z > f.from && -z < f.to) + 1;
     const x =
       branch(z, rand() < 0.4 ? route : 0) +

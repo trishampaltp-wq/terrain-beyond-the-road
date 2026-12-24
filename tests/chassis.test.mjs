@@ -13,7 +13,7 @@ function rig() {
     position: new Vec3(0, -1, 0),
   });
   d.world.addBody(floor);
-  d.car.onLooseGround = () => false;
+  d.car.sampleSurface = () => "Gravel";
   advance(d, 300, 0, 0, true);
   return d;
 }
@@ -69,7 +69,7 @@ test("loose surface increases wheelspin and reduces acceleration", () => {
     const d = rig();
     d.low = true;
     d.four = false;
-    d.car.onLooseGround = () => loose;
+    d.car.sampleSurface = () => (loose ? "Grass" : "Gravel");
     advance(d, 100, 1, 0);
     return [d.speed, d.car.tyres[2].slip];
   };
@@ -131,4 +131,36 @@ test("short steering taps are gentle and countersteering crosses centre quickly"
   assert(d.steer < 0);
   advance(d, 100, 0, 0, true);
   assert(Math.abs(d.wheelAngle) < 0.01);
+});
+test("braking and coasting differ by contact material", () => {
+  const stop = {},
+    coast = {};
+  for (const name of ["Gravel", "Ice", "Snow", "Sand", "Powder", "Dune"]) {
+    for (const brake of [true, false]) {
+      const d = rig();
+      d.car.sampleSurface = () => name;
+      d.body.velocity.z = -10;
+      d.car.tyres.forEach((t) => (t.omega = 10 / 0.405));
+      for (let i = 0; i < (brake ? 1800 : 120); i++) {
+        d.step(brake ? -1 : 0, 0);
+        if (d.speed < 0.45) break;
+      }
+      if (brake) {
+        assert(d.speed < 0.45);
+        stop[name] = Number((-d.body.position.z).toFixed(2));
+      } else coast[name] = d.speed;
+    }
+  }
+  console.log("Stopping distance from 10 m/s (m)", stop);
+  assert(stop.Ice > stop.Snow * 2 && stop.Snow > stop.Gravel);
+  assert(coast.Dune < coast.Sand && coast.Sand < coast.Gravel);
+  assert(coast.Powder < coast.Snow);
+});
+test("split traction allows different forces on each side of the axle", () => {
+  const d = rig();
+  d.car.sampleSurface = (x) => (x < 0 ? "Ice" : "Gravel");
+  advance(d, 50, 1, 0);
+  const [a, b] = d.car.tyres;
+  assert.equal(a.surface, "Ice");
+  assert(a.grip < b.grip * 0.35 && a.slip > b.slip);
 });

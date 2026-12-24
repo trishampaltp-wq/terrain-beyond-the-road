@@ -1,16 +1,8 @@
+import { materialAt } from "./surfaces.ts";
 import { Chassis } from "./chassis.ts";
 import { Obstacles } from "./obstacles.ts";
 import { World, Body, Box, Vec3, Heightfield } from "cannon-es";
-import {
-  height,
-  road,
-  branch,
-  nearest,
-  start,
-  end,
-  size,
-  waterY,
-} from "./terrain.ts";
+import { height, road, branch, nearest, start, end, size } from "./terrain.ts";
 export { height, road } from "./terrain.ts";
 export const dt = 1 / 120;
 export class Drive {
@@ -81,9 +73,7 @@ export class Drive {
 
           maxSuspensionForce: 32000,
         });
-    this.car.onLooseGround = (x, z) =>
-      nearest(x, z).dist > 3.7 ||
-      (Math.abs(z + 1130) < 10 && height(x, z) < waterY);
+    this.car.sampleSurface = materialAt;
     this.car.addToWorld(this.world);
     this.reset(0);
   }

@@ -45,10 +45,14 @@ const ctx = {
   lineTo() {},
   stroke() {},
 };
-for (const id of [0, 1, 2])
+for (const id of [0, 1, 2, -1])
   test(
     "drive " +
-      (id ? forks[id - 1].name : "full mountain road") +
+      (id === -1
+        ? "desert approach"
+        : id
+          ? forks[id - 1].name
+          : "full mountain road") +
       " with scenery",
     () => {
       const d = new Drive();
@@ -60,22 +64,23 @@ for (const id of [0, 1, 2])
       } finally {
         delete globalThis.document;
       }
-      const s = id ? forks[id - 1].from : 0,
-        end = id ? forks[id - 1].to : finish;
-      d.reset(-s, id);
+      const s = id === -1 ? -2100 : id ? forks[id - 1].from : 0,
+        end = id === -1 ? 0 : id ? forks[id - 1].to : finish;
+      const route = Math.max(id, 0);
+      d.reset(-s, route);
       let max = 0,
         impacts = 0;
       d.body.addEventListener("collide", () => impacts++);
       for (let n = 0; n < (end - s) * 60 && -d.body.position.z < end; n++) {
         const p = d.body.position;
         const aim = p.clone();
-        aim.set(branch(p.z - 5, id), p.y, p.z - 5);
+        aim.set(branch(p.z - 5, route), p.y, p.z - 5);
         const local = d.body.pointToLocalFrame(aim);
         d.step(
           d.speed < (id ? 5 : 7) ? 1 : 0,
           Math.max(-1, Math.min(1, -local.x * 0.45)),
         );
-        max = Math.max(max, Math.abs(p.x - branch(p.z, id)));
+        max = Math.max(max, Math.abs(p.x - branch(p.z, route)));
         if (max > 5) break;
       }
       console.log({ id, z: d.body.position.z, max, impacts });
