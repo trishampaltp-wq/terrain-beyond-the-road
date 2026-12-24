@@ -181,11 +181,13 @@ export function land(
   stream.position.set(road(-1130), waterY, -1130);
   scene.add(stream);
   // Fixed mountain skyline around the perimeter, independent of camera motion.
+  const distantRock = new T.DodecahedronGeometry(1, 0);
   const clusters: {
     mesh: T.InstancedMesh;
     x: number;
     z: number;
     limit: number;
+    rock: boolean;
   }[] = [];
   const batches: T.InstancedMesh[] = [];
   const obj = new T.Object3D();
@@ -662,6 +664,7 @@ export function land(
         mesh,
         x: a * 128 + 64,
         z: b * 128 + 64,
+        rock: mesh.geometry === stone,
         limit: mesh.geometry === boughs ? 205 : mesh.castShadow ? 430 : 172,
       });
     }
@@ -672,9 +675,12 @@ export function land(
     update: (x: number, z: number) => {
       update(x, z);
       refine(x, z);
-      for (const cell of clusters)
-        cell.mesh.visible =
-          (cell.x - x) ** 2 + (cell.z - z) ** 2 < cell.limit ** 2;
+      for (const cell of clusters) {
+        const dist = (cell.x - x) ** 2 + (cell.z - z) ** 2;
+        cell.mesh.visible = dist < cell.limit ** 2;
+        if (cell.rock)
+          cell.mesh.geometry = dist > 155 ** 2 ? distantRock : stone;
+      }
       stream.material.uniforms.time.value = performance.now() * 0.001;
       stream.position.y = waterY + 0.014 * Math.sin(performance.now() * 0.002);
     },

@@ -20,12 +20,12 @@ const scene = new T.Scene(),
 scene.fog = new T.FogExp2(0xd3dce0, 0.00285);
 const sun = new T.DirectionalLight(0xffe1b2, 2.65);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(1536, 1536);
 Object.assign(sun.shadow.camera, {
-  left: -25,
-  right: 25,
-  top: 25,
-  bottom: -25,
+  left: -20,
+  right: 20,
+  top: 20,
+  bottom: -20,
   far: 140,
 });
 sun.shadow.normalBias = 0.016;
@@ -149,6 +149,9 @@ function pause() {
     dialog.showModal();
   }
   last = performance.now();
+  samples = 0;
+  windowStart = last;
+  shadowTime = -Infinity;
 }
 let hold = true;
 const navigate = navigation(d, (s, id) => {
@@ -290,6 +293,11 @@ document.addEventListener("pointerlockchange", () => {
 const axis = (a: string, b: string) =>
   Number(keys.has("Key" + a)) - Number(keys.has("Key" + b));
 
+let samples = 0,
+  windowStart = performance.now(),
+  fps = 0;
+const shadowPosition = new T.Vector3(Infinity, 0, 0);
+let shadowTime = -Infinity;
 function frame(now: number) {
   requestAnimationFrame(frame);
   if (dialog.open) return;
@@ -398,7 +406,25 @@ function frame(now: number) {
       d.car.tyres.map((t) => (100 * t.sink).toFixed(1)).join(" / ") +
       " cm";
   }
+  // Reuse stationary shadows. Immediately refresh after movement or time jumps.
+  renderer.shadowMap.autoUpdate = false;
+  if (
+    p.distanceToSquared(shadowPosition) > 0.001 ||
+    Math.abs(cycle.hour - shadowTime) > 0.006 ||
+    Math.abs(d.speed) > 0.25
+  ) {
+    renderer.shadowMap.needsUpdate = true;
+    shadowPosition.copy(p);
+    shadowTime = cycle.hour;
+  }
   renderer.render(scene, cam);
+  samples++;
+  if (now - windowStart >= 1000) {
+    fps = Math.round((samples * 1000) / (now - windowStart));
+    samples = 0;
+    windowStart = now;
+    $("fps").textContent = fps + " FPS";
+  }
   if (!views.inside) reflect(renderer, scene, cam, now, !low);
 }
 requestAnimationFrame(frame);

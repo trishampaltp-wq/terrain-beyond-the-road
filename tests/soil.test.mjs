@@ -86,3 +86,24 @@ test("small terrain relief reaches wheel contacts and the rendered ground", () =
   assert.ok(Math.abs(y - surface(x, 0) + soil.depth(x, 0, true)) < 0.0001);
   assert.equal(soil.depth(x, 0), 0);
 });
+
+test("local rut updates match a fresh mesh and upload only the changed strip", () => {
+  const soil = new Soil(),
+    scene = new T.Scene(),
+    mat = new T.MeshBasicMaterial();
+  const draw = detail(scene, mat, soil, new T.Vector2());
+  draw(0, 0);
+  for (let n = 0; n < 12; n++)
+    soil.press(0.13, -0.24, "Dune", 5000, 5, 2, 0.01);
+  draw(0, 0);
+  const a = scene.children[0].geometry.attributes;
+  assert.ok(a.position.updateRanges[0].count < a.position.array.length * 0.1);
+  const other = new T.Scene();
+  detail(other, mat, soil, new T.Vector2())(0, 0);
+  const b = other.children[0].geometry.attributes;
+  for (const name of ["position", "normal", "color"])
+    assert.deepEqual(a[name].array, b[name].array);
+  soil.restore("[]");
+  draw(0, 0);
+  assert.equal(a.position.updateRanges[0].count, a.position.array.length);
+});

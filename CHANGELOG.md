@@ -60,3 +60,5 @@
 
 - Preserved the design brief and initialized the project layout, ignore rules and Git LFS.
 - Added validation, automatic commits, private GitHub checks and atomic milestone pushes.
+## Unreleased
+- Update only disturbed terrain, reuse stationary shadows, simplify distant rocks and reduce secondary camera work.

@@ -21,6 +21,23 @@ export function grit(i: number, j: number) {
 export class Soil {
   cells = new Map<number, number>();
   revision = 0;
+  // Aggregate physics substeps into one rectangle for the terrain renderer.
+  dirty = {
+    left: Infinity,
+    right: -Infinity,
+    top: -Infinity,
+    bottom: Infinity,
+  };
+  takeChanges() {
+    const rect = this.dirty;
+    this.dirty = {
+      left: Infinity,
+      right: -Infinity,
+      top: -Infinity,
+      bottom: Infinity,
+    };
+    return rect;
+  }
   node(i: number, j: number) {
     return this.cells.get(key(i, j)) ?? 0;
   }
@@ -64,6 +81,11 @@ export class Soil {
           delta = (target * weight - old) * rate;
         if (delta > 0.000003) {
           this.cells.set(key(i, j), old + delta);
+          const r = this.dirty;
+          r.left = Math.min(r.left, i);
+          r.right = Math.max(r.right, i);
+          r.bottom = Math.min(r.bottom, j);
+          r.top = Math.max(r.top, j);
           this.revision++;
         }
       }
@@ -79,6 +101,12 @@ export class Soil {
     const values = JSON.parse(raw);
     if (!Array.isArray(values) || values.length % 2) return;
     this.cells.clear();
+    this.dirty = {
+      left: -Infinity,
+      right: Infinity,
+      top: Infinity,
+      bottom: -Infinity,
+    };
     for (let i = 0; i < values.length; i += 2) {
       const k = values[i],
         mm = values[i + 1];

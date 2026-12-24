@@ -44,7 +44,9 @@ function box(
 ) {
   return part(
     g,
-    r ? new RoundedBoxGeometry(w, h, d, 2, r) : new T.BoxGeometry(w, h, d),
+    r
+      ? new RoundedBoxGeometry(w, h, d, r < 0.035 ? 1 : 2, r)
+      : new T.BoxGeometry(w, h, d),
     m,
     x,
     y,
@@ -60,7 +62,14 @@ function disc(
   r: number,
   len: number,
 ) {
-  const o = part(g, new T.CylinderGeometry(r, r, len, 32), m, x, y, z);
+  const o = part(
+    g,
+    new T.CylinderGeometry(r, r, len, r < 0.045 ? 10 : 32),
+    m,
+    x,
+    y,
+    z,
+  );
   o.rotation.x = Math.PI / 2;
   return o;
 }
@@ -550,7 +559,8 @@ export function vehicle() {
     pane.scale.set(modern ? 0.87 : 1, modern ? 0.96 : 1, 1);
   }
   selectBody(true);
-  let stamp = -Infinity;
+  let stamp = -Infinity,
+    frames = 4;
   function reflect(
     renderer: T.WebGLRenderer,
     scene: T.Scene,
@@ -558,10 +568,12 @@ export function vehicle() {
     time: number,
     enabled: boolean,
   ) {
+    frames++;
     const eye = g.worldToLocal(camera.position.clone());
     pane.visible = enabled && eye.z > 2.5;
-    if (!pane.visible || time - stamp < 100) return;
+    if (!pane.visible || frames < 4 || time - stamp < 100) return;
     stamp = time;
+    frames = 0;
     rear.position.copy(g.localToWorld(new T.Vector3(0, 0.98, 2.6)));
     rear.up.set(0, 1, 0).applyQuaternion(g.quaternion);
     rear.lookAt(

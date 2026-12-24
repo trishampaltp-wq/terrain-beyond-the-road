@@ -84,9 +84,17 @@ export function detail(
       geo.attributes.uv.needsUpdate = climate.needsUpdate = true;
     }
     if (revision === soil.revision) return;
+    const dirty = soil.takeChanges(),
+      full = revision < 0 || dirty.left > dirty.right;
     revision = soil.revision;
-    for (let j = 0, k = 0; j <= n; j++)
-      for (let i = 0; i <= n; i++, k++) {
+    const x0 = full ? 0 : Math.max(0, dirty.left - left * density),
+      x1 = full ? n : Math.min(n, dirty.right - left * density);
+    const y0 = full ? 0 : Math.max(0, top * density - dirty.top),
+      y1 = full ? n : Math.min(n, top * density - dirty.bottom);
+    if (x0 > x1 || y0 > y1) return;
+    for (let j = y0; j <= y1; j++)
+      for (let i = x0; i <= x1; i++) {
+        const k = j * (n + 1) + i;
         const d =
           soil.node(left * density + i, top * density - j) *
           Math.min(
@@ -105,7 +113,31 @@ export function detail(
           rgb[k * 3 + 2] * shade,
         );
       }
-    pos.needsUpdate = color.needsUpdate = true;
-    geo.computeVertexNormals();
+    // Central differences across the changed area and its one-node border.
+    const normal = geo.attributes.normal;
+    const first = Math.max(0, y0 - 1),
+      last = Math.min(n, y1 + 1);
+    for (let j = first; j <= last; j++)
+      for (let i = Math.max(0, x0 - 1); i <= Math.min(n, x1 + 1); i++) {
+        const k = j * (n + 1) + i;
+        const dx =
+          ((pos.getY(i ? k - 1 : k) - pos.getY(i < n ? k + 1 : k)) * density) /
+          (i && i < n ? 2 : 1);
+        const dz =
+          ((pos.getY(j < n ? k + n + 1 : k) - pos.getY(j ? k - n - 1 : k)) *
+            density) /
+          (j && j < n ? 2 : 1);
+        const len = Math.sqrt(dx * dx + 1 + dz * dz);
+        normal.setXYZ(k, dx / len, 1 / len, dz / len);
+      }
+    for (const attr of [normal, pos, color]) {
+      if (!(attr instanceof T.BufferAttribute)) continue;
+      attr.clearUpdateRanges();
+      attr.addUpdateRange(
+        first * (n + 1) * 3,
+        (last - first + 1) * (n + 1) * 3,
+      );
+      attr.needsUpdate = true;
+    }
   };
 }

@@ -26,9 +26,11 @@ export function cabin() {
   ];
   const rear = new T.PerspectiveCamera(58, 2 / 3, 0.06, 1450);
   let mirrorIndex = 0,
+    count = 0,
     refresh = -100;
   function reflect(renderer: T.WebGLRenderer, scene: T.Scene, now: number) {
-    if (now - refresh < 60) return;
+    if (++count < 2 || now - refresh < 60) return;
+    count = 0;
     refresh = now;
     const s = mirrorIndex ? 1 : -1;
     rear.position.copy(root.localToWorld(new T.Vector3(s * 1.08, 0.91, -0.29)));
@@ -36,7 +38,10 @@ export function cabin() {
     rear.lookAt(root.localToWorld(new T.Vector3(s * 1.83, 0.27, 6)));
     root.visible = false;
     renderer.setRenderTarget(mirrors[mirrorIndex]);
+    const auto = renderer.shadowMap.autoUpdate;
+    renderer.shadowMap.autoUpdate = false;
     renderer.render(scene, rear);
+    renderer.shadowMap.autoUpdate = auto;
     renderer.setRenderTarget(null);
     root.visible = true;
     mirrorIndex = 1 - mirrorIndex;
