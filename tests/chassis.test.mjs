@@ -199,3 +199,23 @@ test("low range multiplies first gear tractive effort by 2.3", () => {
   d.step(1, 0);
   assert(Math.abs(d.car.wheelInfos[0].engineForce / high - 2.3) < 0.01);
 });
+
+test("unloaded shocks extend progressively and recover without overshoot", () => {
+  const d = rig(),
+    w = d.car.wheelInfos[0],
+    start = w.suspensionLength;
+  d.body.position.y += 6;
+  advance(d, 1, 0, 0, false);
+  assert.ok(w.suspensionLength > start && w.suspensionLength < start + 0.015);
+  assert.equal(d.car.tyres[0].load, 0);
+  advance(d, 14, 0, 0, false);
+  assert.ok(
+    w.suspensionLength > start + 0.04 &&
+      w.suspensionLength < w.suspensionRestLength - 0.01,
+  );
+  advance(d, 65, 0, 0, false);
+  assert.ok(
+    w.suspensionLength <= w.suspensionRestLength &&
+      w.suspensionLength > w.suspensionRestLength - 0.003,
+  );
+});

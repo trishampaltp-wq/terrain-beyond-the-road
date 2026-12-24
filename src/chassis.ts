@@ -9,6 +9,7 @@ import {
 import { compounds, type Surface } from "./surfaces.ts";
 const clamp = (x: number, max: number) => Math.min(max, Math.max(-max, x));
 const tyre = () => ({
+  strokeRate: 0,
   sink: 0,
   rolling: 1,
   omega: 0,
@@ -27,6 +28,35 @@ export class Chassis extends RaycastVehicle {
   sampleSurface: (x: number, z: number, y: number) => Surface = () => "Gravel";
   soil = new Soil();
   override castRay(w: WheelInfo) {
+    const old = w.suspensionLength;
+    const t = this.tyres[this.wheelInfos.indexOf(w)];
+    const distance = this.groundRay(w);
+    // Implicit spring/damper integration for the unloaded 54 kg wheel and hub.
+    // A descending road cannot pull the wheel down faster than the shock extends.
+    const h = this.stepTime,
+      k = w.suspensionStiffness;
+    const speed =
+      (54 * Math.max(0, t.strokeRate) +
+        h * k * (w.suspensionRestLength - old)) /
+      (54 + h * w.dampingRelaxation + h * h * k);
+    const limit = Math.min(w.suspensionRestLength, old + h * speed);
+    if (!w.isInContact || w.suspensionLength > limit) {
+      w.suspensionLength = limit;
+      t.strokeRate = (limit - old) / h;
+      w.isInContact = false;
+      w.raycastResult.reset();
+      w.suspensionRelativeVelocity = t.strokeRate;
+      return -1;
+    }
+    // Measure shaft movement across ridges as well as chassis heave.
+    const measured = clamp((w.suspensionLength - old) / h, 5);
+    t.strokeRate += (measured - t.strokeRate) * (1 - Math.exp(-h / 0.022));
+    w.suspensionRelativeVelocity =
+      0.72 * w.suspensionRelativeVelocity + 0.28 * t.strokeRate;
+    return distance;
+  }
+  private stepTime = 1 / 120;
+  private groundRay(w: WheelInfo) {
     const distance = super.castRay(w);
     if (!w.isInContact || !(w.raycastResult.shape instanceof Heightfield))
       return distance;
@@ -211,6 +241,7 @@ export class Chassis extends RaycastVehicle {
       body.applyImpulse(force.scale(dt), arm);
   }
   override updateVehicle(dt: number) {
+    this.stepTime = dt;
     super.updateVehicle(dt);
     // Replace Cannon's no-slip visual estimate with integrated wheel rotation.
     this.wheelInfos.forEach((w, i) => {

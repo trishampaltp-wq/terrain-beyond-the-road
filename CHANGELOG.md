@@ -42,3 +42,4 @@
 - Added validation, automatic commits, private GitHub checks and atomic milestone pushes.
 ## Unreleased
 - Add contact-driven gravel, sand and snow ejection.
+- Integrate free shock extension and filter measured damper travel.
