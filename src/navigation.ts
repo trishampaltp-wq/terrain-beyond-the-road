@@ -1,3 +1,4 @@
+import { iceBands, materialAt } from "./surfaces.ts";
 import { branch, finish, forks, nearest, stops, height } from "./terrain.ts";
 import type { Drive } from "./drive.ts";
 export function navigation(d: Drive, jump: (s: number, id: number) => void) {
@@ -5,7 +6,7 @@ export function navigation(d: Drive, jump: (s: number, id: number) => void) {
     ctx = canvas.getContext("2d")!;
   const select = document.querySelector<HTMLSelectElement>("#start")!;
   stops.forEach(({ name, s }, i) =>
-    select.add(new Option(name + " · " + s + " m", String(i))),
+    select.add(new Option(name + " · " + (2100 + s) + " m", String(i))),
   );
   document.getElementById("travel")!.onclick = () => {
     const p = stops[+select.value];
@@ -20,36 +21,47 @@ export function navigation(d: Drive, jump: (s: number, id: number) => void) {
       s = -z;
     const { dist, id } = nearest(x, z);
     const name =
-      dist > 14
-        ? "Backcountry"
-        : id
-          ? forks[id - 1].name
-          : s < 680
-            ? "Karu Pass"
-            : s < 1000
-              ? "Pine Basin"
-              : s < 1210
-                ? "Glacial Ford"
-                : s < 2550
-                  ? "Eagle Valley"
-                  : s < 3240
-                    ? "Snowline"
-                    : "Summit Road";
+      z > 1200
+        ? "Amber Dunes"
+        : z > 595
+          ? "Red Canyon"
+          : z > 245
+            ? "Dry Wash"
+            : dist > 14
+              ? "Backcountry"
+              : id
+                ? forks[id - 1].name
+                : s < 680
+                  ? "Karu Pass"
+                  : s < 1000
+                    ? "Pine Basin"
+                    : s < 1210
+                      ? "Glacial Ford"
+                      : s < 2550
+                        ? "Eagle Valley"
+                        : s < 3240
+                          ? "Snowline"
+                          : "Summit Road";
     const next = forks.find((f) => s > f.from - 90 && s < f.from + 12);
-    const line = next
-      ? (next.side < 0 ? "LEFT · " : "RIGHT · ") + next.name.toUpperCase()
-      : s > finish
-        ? "SUMMIT PLATEAU"
-        : (id ? "TECHNICAL" : "MAIN ROUTE") +
-          " · " +
-          Math.round(y + 2350) +
-          " M";
+    const path = materialAt(x, z);
+    const warning = iceBands.some(([a, b]) => s > a - 55 && s <= a);
+    const line =
+      path === "Ice"
+        ? "ICE · LOW GRIP"
+        : warning
+          ? "ICE AHEAD · SLOW"
+          : next
+            ? (next.side < 0 ? "LEFT · " : "RIGHT · ") + next.name.toUpperCase()
+            : s > finish
+              ? "SUMMIT PLATEAU"
+              : path.toUpperCase() + " · " + Math.round(y + 2350) + " M";
+    location.classList.toggle("ice", warning || path === "Ice");
     const label = name.toUpperCase() + "<small>" + line + "</small>";
     if (label !== last) {
       location.innerHTML = label;
       last = label;
     }
-    progress.textContent = "OF 3,500 M";
+    progress.textContent = "OF 5,600 M";
     if (canvas.hidden || performance.now() - painted < 110) return;
     painted = performance.now();
     ctx.clearRect(0, 0, 400, 400);
@@ -81,6 +93,13 @@ export function navigation(d: Drive, jump: (s: number, id: number) => void) {
       }
       ctx.lineWidth = route ? 6 : 9;
       ctx.strokeStyle = route ? "#4ce4cb" : "#ffac60";
+      ctx.stroke();
+    }
+    for (const [a, b] of iceBands) {
+      ctx.beginPath();
+      for (let m = a; m <= b; m++) ctx.lineTo(px(branch(-m, 0)), py(-m));
+      ctx.strokeStyle = "#a9eaff";
+      ctx.lineWidth = 11;
       ctx.stroke();
     }
     ctx.beginPath();

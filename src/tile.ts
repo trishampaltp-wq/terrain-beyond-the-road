@@ -1,9 +1,11 @@
+import { icy, desert } from "./surfaces.ts";
 import { height, nearest, hash } from "./terrain.ts";
 export const span = 96;
 export function sampleTile(tx: number, tz: number, step: number) {
   const n = span / step;
   const pos = new Float32Array((n + 3) ** 2 * 3),
-    colors = new Float32Array(pos.length);
+    colors = new Float32Array(pos.length),
+    climate = new Float32Array(pos.length);
   for (let j = -1, k = 0; j <= n + 1; j++)
     for (let i = -1; i <= n + 1; i++, k += 3) {
       const x = tx * span + Math.max(0, Math.min(n, i)) * step,
@@ -22,12 +24,14 @@ export function sampleTile(tx: number, tz: number, step: number) {
         0.32 * seed +
         0.11 * Math.sin(x * 0.29 + z * 0.38) +
         0.09 * Math.cos(x * 0.062 - z * 0.071);
-      const snow =
+      const snow = Math.max(
+        Math.min(1, Math.max(0, (-z - 2550) / 105)),
         Math.max(
           0,
           Math.min(1, (y + 6 * Math.sin(z * 0.08) + seed * 10 - 207) / 22),
         ) *
-        (1 - Math.max(0, Math.min(1, slope - 1)));
+          (1 - Math.max(0, Math.min(1, slope - 1))),
+      );
       const rock = Math.max(
         0,
         Math.min(1, (slope - 0.33) * 1.9 + Math.max(0, y - 125) * 0.007),
@@ -36,6 +40,11 @@ export function sampleTile(tx: number, tz: number, step: number) {
         1,
         Math.max(0, (id ? 3.1 : 4.2) - dist - seed * 0.25),
       );
+      const sand = desert(z),
+        ice = icy(x, z) ? 1 : 0;
+      climate[k] = sand;
+      climate[k + 1] = snow;
+      climate[k + 2] = ice;
       const wet = Math.abs(z + 1130) < 9 && y < 55;
       for (let c = 0; c < 3; c++) {
         const grass = [0.155, 0.193, 0.059][c];
@@ -47,8 +56,27 @@ export function sampleTile(tx: number, tz: number, step: number) {
           (wet ? 0.39 : 1) *
             (id ? [0.31, 0.212, 0.135] : [0.54, 0.384, 0.238])[c] +
           snow * 0.16;
-        colors[k + c] = (base * (1 - road) + gravel * road) * mottling;
+        const icyColor = [0.125, 0.245, 0.34][c] * (0.82 + seed * 0.24);
+        const alpine =
+          (base * (1 - road) +
+            (gravel * (1 - snow) + [0.47, 0.58, 0.69][c] * snow) * road) *
+          (mottling * (1 - snow * 0.78) + snow * 0.78);
+        const canyon = Math.min(1, Math.max(0, (slope - 0.36) * 2.4));
+        const wash = Math.max(
+          0,
+          1 - Math.abs(z - 477 - 13 * Math.sin(x * 0.036)) / 24,
+        );
+        const dune =
+          ([0.87, 0.5, 0.213][c] * (1 - canyon) +
+            [0.395, 0.144, 0.065][c] * canyon) *
+          (0.96 +
+            0.04 * seed +
+            0.046 * Math.sin(y * 1.3) +
+            canyon * 0.095 * Math.sin(y * 5.1)) *
+          (1 - road * 0.23) *
+          (1 - wash * 0.26);
+        colors[k + c] = ice ? icyColor : alpine * (1 - sand) + sand * dune;
       }
     }
-  return { pos, colors };
+  return { pos, colors, climate };
 }

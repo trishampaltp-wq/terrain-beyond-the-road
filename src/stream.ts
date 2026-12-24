@@ -23,6 +23,7 @@ export function landscape(
     const geo = new T.PlaneGeometry(span, span, n, n);
     geo.setAttribute("position", new T.BufferAttribute(data.pos, 3));
     geo.setAttribute("color", new T.BufferAttribute(data.colors, 3));
+    geo.setAttribute("climate", new T.BufferAttribute(data.climate, 3));
     const index = geo.index!.array;
     for (let i = 0; i < index.length; i += 3) {
       const tmp = index[i];

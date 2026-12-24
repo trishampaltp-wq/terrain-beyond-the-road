@@ -1,3 +1,4 @@
+import { weather } from "./weather.ts";
 import { navigation } from "./navigation.ts";
 import { finish } from "./terrain.ts";
 import WorkerTerrain from "./terrain.worker.ts?worker&inline";
@@ -36,6 +37,8 @@ const views = new Views(),
   cockpit = cabin(),
   engine = new Engine();
 scene.add(g, ...wheels, cockpit.root);
+const effects = weather(scene, sun, d);
+d.reset(2100, 0);
 
 const select = $("views") as HTMLSelectElement;
 names.forEach((name, i) => select.add(new Option(name, String(i))));
@@ -81,7 +84,7 @@ function pause() {
   }
   last = performance.now();
 }
-let hold = false;
+let hold = true;
 const navigate = navigation(d, (s, id) => {
   d.reset(-s, id);
   hold = true;
@@ -92,7 +95,7 @@ const navigate = navigation(d, (s, id) => {
 dialog.oncancel = (e) => e.preventDefault();
 $("pause").onclick = $("resume").onclick = pause;
 $("restart").onclick = () => {
-  d.reset(0);
+  d.reset(2100, 0);
   hold = false;
   views.set(0);
   finished = false;
@@ -123,8 +126,15 @@ window.onkeydown = (e) => {
     case "KeyI":
       $("telemetry").hidden = !$("telemetry").hidden;
       break;
+    case "Digit3":
+    case "Digit4":
+      d.reset(e.code === "Digit3" ? 2100 : -2725, 0);
+      hold = true;
+      views.set(0);
+      finished = false;
+      break;
     case "KeyR":
-      d.reset(finished ? 0 : undefined);
+      d.reset(finished ? 2100 : undefined);
       hold = true;
       finished = false;
       break;
@@ -199,6 +209,7 @@ function frame(now: number) {
   engine.update(d, views.inside);
   update(cam.position.x, cam.position.z);
   sky.position.copy(cam.position);
+  effects(cam, now * 0.001, elapsed);
   if (views.inside) {
     g.visible = true;
     cockpit.reflect(renderer, scene, now);
@@ -208,7 +219,7 @@ function frame(now: number) {
   if (-p.z >= finish && Math.abs(p.x - road(p.z)) < 5) finished = true;
   $("distance").textContent = finished
     ? "Summit reached"
-    : Math.max(0, Math.floor(-p.z)) + " m";
+    : Math.max(0, Math.floor(2100 - p.z)) + " m";
   $("camera").textContent = finished ? "R · Restart" : names[views.mode];
   $("speed").textContent = String(Math.round(Math.abs(d.speed) * 3.6)).padStart(
     3,
@@ -221,11 +232,8 @@ function frame(now: number) {
     "   /   " +
     Math.round(d.rpm) +
     " RPM";
-  $("gear").textContent = keys.has("Space")
-    ? "P"
-    : d.gear < 0
-      ? "R"
-      : "D" + d.gear;
+  $("gear").textContent =
+    hold || keys.has("Space") ? "P" : d.gear < 0 ? "R" : "D" + d.gear;
   $("bar").style.setProperty("--rpm", d.rpm / 45 + "%");
   if (!$("telemetry").hidden) {
     d.car.tyres.forEach((t, i) => {
@@ -246,7 +254,11 @@ function frame(now: number) {
       .slice(0, 2)
       .map((w) => ((w.steering * 180) / Math.PI).toFixed(1) + "°");
     $("steering").textContent =
-      "Steering   ·   L " + angles[0] + "   /   R " + angles[1];
+      d.car.tyres.map((t) => (t.load ? t.surface : "Air")).join(" / ") +
+      " · L " +
+      angles[0] +
+      "   /   R " +
+      angles[1];
   }
   renderer.render(scene, cam);
 }

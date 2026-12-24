@@ -56,16 +56,45 @@ export function land(
   map.wrapS = map.wrapT = T.RepeatWrapping;
   map.repeat.set(10, 10);
   map.anisotropy = 8;
-  const update = landscape(
-    scene,
-    new T.MeshStandardMaterial({
-      vertexColors: true,
-      map,
-      bumpMap: map,
-      bumpScale: 0.048,
-    }),
-    worker,
-  );
+  const ground = new T.MeshStandardMaterial({
+    vertexColors: true,
+    map,
+    bumpMap: map,
+    bumpScale: 0.048,
+  });
+  ground.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      "attribute vec3 climate; varying vec3 biome;varying vec3 terrainPoint;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\nbiome=climate;terrainPoint=position;",
+      );
+    shader.fragmentShader =
+      "varying vec3 biome;varying vec3 terrainPoint;\n" +
+      shader.fragmentShader
+        .replace(
+          "#include <color_fragment>",
+          `#include <color_fragment>
+ vec3 eye=normalize(cameraPosition-terrainPoint);
+ float closeUp=1.-smoothstep(7.,50.,length(cameraPosition-terrainPoint));
+ float ripple=sin(terrainPoint.x*19.+terrainPoint.z*6.+sin(terrainPoint.z*1.5)*1.8+sin(terrainPoint.x*.8)*2.);
+ diffuseColor.rgb*=1.+biome.x*closeUp*(ripple*.063-.032);
+ float glazing=smoothstep(.12,.88,biome.z);
+ float fissure=abs(sin(terrainPoint.x*1.8+terrainPoint.z*.53+sin(terrainPoint.z*2.1)*.47+sin(terrainPoint.x*9.)*.043));
+ float vein=(1.-smoothstep(.0,.046,fissure))*closeUp;
+ diffuseColor.rgb*=1.-.4*glazing;
+ diffuseColor.rgb+=vec3(.15,.22,.28)*vein*glazing;
+ 
+ float shine=pow(1.-abs(eye.y),3.);
+ diffuseColor.rgb+=vec3(.11,.21,.28)*shine*glazing;
+ `,
+        )
+        .replace(
+          "#include <roughnessmap_fragment>",
+          "#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.12,glazing);",
+        );
+  };
+  const update = landscape(scene, ground, worker);
   const stream = new T.Mesh(
     new T.PlaneGeometry(121, 12, 100, 12),
     new T.ShaderMaterial({
@@ -251,7 +280,7 @@ export function land(
   const needles = new T.CanvasTexture(pine);
   const foliage = batch(new T.PlaneGeometry(), 22500, true, needles);
   const stalk = batch(tuft, 75000, false);
-  const marker = batch(new T.BoxGeometry(), 1200);
+  const marker = batch(new T.BoxGeometry(), 1600);
   for (let j = 0; j < 13500; j++) {
     const z = 128 - rand() * (128 - end);
     const route = forks.findIndex((f) => -z > f.from && -z < f.to) + 1;
@@ -342,6 +371,14 @@ export function land(
         );
       }
 
+  // Reflective stakes mark the desert track through the dune field.
+  for (let z = 150; z < 2160; z += 45) {
+    const x = road(z) + 4.5,
+      y = surface(x, z);
+    marker(x, y + 0.65, z, 0.085, 1.35, 0.085, 0x5b4436);
+    marker(x, y + 1.22, z, 0.236, 0.29, 0.104, 0xf06112);
+    marker(x, y + 1.22, z, 0.238, 0.092, 0.105, 0xffefc2);
+  }
   // Exposed river stones on either bank leave a clear lane for the crossing.
   for (let i = 0; i < 580; i++) {
     const offset = (rand() > 0.5 ? 1 : -1) * (5 + rand() * 47);
@@ -397,6 +434,61 @@ export function land(
         rand() * 6,
       );
     }
+  }
+  // Tawny scrub and eroded boulders in the southern basin.
+  const rust = batch(stone, 3400),
+    scrub = batch(tuft, 15000, false);
+  for (let j = 0; j < 3300; j++) {
+    const z = 140 + rand() * 2050,
+      x = road(z) + (rand() > 0.5 ? 1 : -1) * (5 + rand() ** 2 * 200);
+    if (z > 1220 && rand() < 0.72) continue;
+    const y = surface(x, z),
+      r =
+        0.08 + rand() ** 4 * Math.min(3.8, (Math.abs(x - road(z)) - 4) * 0.32);
+    const h = r * (0.35 + rand() * 0.7),
+      yaw = rand() * 6;
+    obstacles.add("rock", x, y - 0.045, z, r, h, yaw);
+    rust(x, y - 0.045, z, r, h, r * 0.85, 0xad5935, 0.55 + rand() * 0.46, yaw);
+    for (let k = 0; k < 5; k++) {
+      const xx = x + rand() * 4 - 2,
+        zz = z + rand() * 4 - 2;
+      if (Math.abs(xx - road(zz)) < 4) continue;
+      scrub(
+        xx,
+        surface(xx, zz) + 0.13,
+        zz,
+        0.74,
+        0.31 + rand() * 0.52,
+        0.74,
+        0xbfa05b,
+        0.45 + rand() * 0.48,
+        rand() * 6,
+      );
+    }
+  }
+  // Snow-dusted conifers below the highest ridge.
+  const frosted = batch(new T.PlaneGeometry(), 3000, true, needles);
+  const winterTrunks = batch(new T.CylinderGeometry(0.65, 1, 1, 7), 1000);
+  for (let i = 0; i < 1000; i++) {
+    const z = -2560 - rand() * 580,
+      x = road(z) + (rand() > 0.5 ? 1 : -1) * (7 + rand() ** 1.6 * 95);
+    const y = surface(x, z),
+      h = 3.2 + rand() * 7;
+    if (y > 255 || Math.sin(x * 0.14 + z * 0.09) + rand() < 0.1) continue;
+    obstacles.add("tree", x, y + h * 0.36, z, h * 0.019, h * 0.86);
+    winterTrunks(x, y + h * 0.36, z, h * 0.019, h * 0.86, h * 0.019, 0x534641);
+    for (let k = 0; k < 3; k++)
+      frosted(
+        x,
+        y + h * 0.49,
+        z,
+        h * 0.58,
+        h,
+        1,
+        0xadc5cf,
+        0.53 + rand() * 0.43,
+        (k * Math.PI) / 3 + x,
+      );
   }
   // Split instancing by position so the GPU can skip whole valleys.
   for (const batch of batches) {

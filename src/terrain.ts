@@ -15,6 +15,7 @@ export const stops = [
   { name: "Glacial Ford", s: 1110, id: 0 },
   { name: "Eagle Traverse", s: 1450, id: 2 },
   { name: "Snowline", s: 2725, id: 0 },
+  { name: "Ice Shelf", s: 2753, id: 0 },
 ];
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const smooth = (v: number) => {

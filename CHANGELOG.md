@@ -30,3 +30,4 @@
 - Added validation, automatic commits, private GitHub checks and atomic milestone pushes.
 ## Unreleased
 - Extended the terrain south with dunes, a canyon and a dry channel. Added per-wheel grip, post-peak sliding and rolling resistance.
+- Added the desert and snow starts, ice warnings, snowfall, wind ripples, surface spray and visual tyre marks.
