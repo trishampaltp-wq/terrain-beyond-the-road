@@ -1,5 +1,5 @@
 import * as T from "three";
-import { density, type Soil } from "./soil.ts";
+import { density, grit, type Soil } from "./soil.ts";
 import { sampleTile, span } from "./tile.ts";
 
 // Refine the metre grid near the camera, preserving the original triangle diagonals.
@@ -65,9 +65,18 @@ export function detail(
             pz = top - j / density;
           pos.setXYZ(k, px, 0, pz);
           geo.attributes.uv.setXY(k, px / span, pz / span);
-          base[k] = sample(tile.pos, 1);
+          const grain =
+            grit(left * density + i, top * density - j) *
+            Math.min(
+              1,
+              i / density,
+              j / density,
+              (n - i) / density,
+              (n - j) / density,
+            );
+          base[k] = sample(tile.pos, 1) + grain;
           for (let c = 0; c < 3; c++) {
-            rgb[k * 3 + c] = sample(tile.colors, c);
+            rgb[k * 3 + c] = sample(tile.colors, c) * (1 + grain * 9);
             climate.array[k * 3 + c] =
               sample(tile.climate, c) + (c === 0 ? 2 : 0);
           }

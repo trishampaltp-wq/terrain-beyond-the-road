@@ -1,3 +1,4 @@
+import { hash } from "./terrain.ts";
 import type { Surface } from "./surfaces.ts";
 export const density = 6;
 const limit: Partial<Record<Surface, number>> = {
@@ -9,24 +10,32 @@ const limit: Partial<Record<Surface, number>> = {
   Ford: 0.055,
 };
 const key = (i: number, j: number) => i * 131072 + j;
+// Centimetre-scale loose stones and shallow hollows between metre-grid anchors.
+export function grit(i: number, j: number) {
+  if (!(i % density || j % density)) return 0;
+  const amplitude =
+    j > 200 * density ? 0.009 : j < -2620 * density ? 0.004 : 0.024;
+  const v = hash(i, j);
+  return amplitude * (v * v - 0.33);
+}
 export class Soil {
   cells = new Map<number, number>();
   revision = 0;
   node(i: number, j: number) {
     return this.cells.get(key(i, j)) ?? 0;
   }
-  depth(x: number, z: number) {
+  depth(x: number, z: number, relief = false) {
+    const sample = (a: number, b: number) =>
+      this.node(a, b) - (relief ? grit(a, b) : 0);
     const i = Math.floor(x * density),
       j = Math.ceil(z * density),
       u = x * density - i,
       v = j - z * density;
     return u + v <= 1
-      ? this.node(i, j) * (1 - u - v) +
-          this.node(i + 1, j) * u +
-          this.node(i, j - 1) * v
-      : this.node(i + 1, j - 1) * (u + v - 1) +
-          this.node(i, j - 1) * (1 - u) +
-          this.node(i + 1, j) * (1 - v);
+      ? sample(i, j) * (1 - u - v) + sample(i + 1, j) * u + sample(i, j - 1) * v
+      : sample(i + 1, j - 1) * (u + v - 1) +
+          sample(i, j - 1) * (1 - u) +
+          sample(i + 1, j) * (1 - v);
   }
   press(
     x: number,

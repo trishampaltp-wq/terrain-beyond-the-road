@@ -63,7 +63,18 @@ export class Chassis extends RaycastVehicle {
     const result = w.raycastResult,
       p = result.hitPointWorld,
       n = result.hitNormalWorld;
-    const depth = this.soil.depth(p.x, p.z);
+    // The tyre bridges narrow dips. Sample across its width and along the rolling direction.
+    const axle = w.axleWorld;
+    const bed = (x: number, z: number) => this.soil.depth(x, z, true);
+    const x = axle.x * 0.102,
+      z = axle.z * 0.102;
+    const depth =
+      bed(p.x, p.z) * 0.44 +
+      0.14 *
+        (bed(p.x + x, p.z + z) +
+          bed(p.x - x, p.z - z) +
+          bed(p.x - z, p.z + x) +
+          bed(p.x + z, p.z - x));
     if (!depth) return distance;
     const extra = depth * w.clippedInvContactDotSuspension * n.y;
     w.suspensionLength += extra;
@@ -77,12 +88,8 @@ export class Chassis extends RaycastVehicle {
     p.addScaledVector(extra, w.directionWorld, p);
     // Average the wall gradient over the tyre width to avoid point-contact chatter.
     const h = 0.2;
-    n.x +=
-      ((this.soil.depth(p.x + h, p.z) - this.soil.depth(p.x - h, p.z)) * n.y) /
-      (2 * h);
-    n.z +=
-      ((this.soil.depth(p.x, p.z + h) - this.soil.depth(p.x, p.z - h)) * n.y) /
-      (2 * h);
+    n.x += ((bed(p.x + h, p.z) - bed(p.x - h, p.z)) * n.y) / (2 * h);
+    n.z += ((bed(p.x, p.z + h) - bed(p.x, p.z - h)) * n.y) / (2 * h);
     n.normalize();
     w.clippedInvContactDotSuspension =
       1 / Math.max(0.25, -n.dot(w.directionWorld));

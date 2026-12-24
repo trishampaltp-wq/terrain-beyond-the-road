@@ -119,6 +119,14 @@ export function land(
  diffuseColor.rgb*=.87+.13*smoothstep(-.8,.6,sin(shadePos.x+sin(shadePos.y))+sin(1.7*shadePos.y));
  vec3 eye=normalize(cameraPosition-terrainPoint);
  float closeUp=1.-smoothstep(7.,50.,length(cameraPosition-terrainPoint));
+ // Small mineral flecks, stratified exposed faces and wind-scoured sand.
+ vec2 groundUV=terrainPoint.xz+terrainPoint.y*vec2(.35,.18);
+ float stoneGrain=texture2D(map,groundUV*.165).r;
+ float mottling=texture2D(map,groundUV*.018).r;
+ float incline=1.-abs(normalize(cross(dFdx(terrainPoint),dFdy(terrainPoint))).y);
+ float strata=sin(terrainPoint.y*5.6+sin(terrainPoint.x*.34)+mottling*2.);
+ float exposed=smoothstep(.09,.34,incline)*(1.-biome.y);
+ diffuseColor.rgb*=1.+(stoneGrain-.88)*.69*closeUp+(mottling-.91)*.43+exposed*(.13*strata-.12);
  float ripple=sin(terrainPoint.x*19.+terrainPoint.z*6.+sin(terrainPoint.z*1.5)*1.8+sin(terrainPoint.x*.8)*2.);
  diffuseColor.rgb*=1.+biome.x*closeUp*(ripple*.063-.032);
  float glazing=smoothstep(.12,.88,biome.z);
@@ -592,6 +600,33 @@ export function land(
         0.53 + rand() * 0.43,
         (k * Math.PI) / 3 + x,
       );
+  }
+  // Patchy understory along the road verge. Keep the collider seed independent.
+  seed = 4521;
+  const verge = batch(tuft, 22000, false);
+  for (let j = 0; j < 3300; j++) {
+    const z = 2140 - rand() * 4700,
+      x = road(z) + (rand() < 0.5 ? -1 : 1) * (4.6 + rand() ** 2 * 18);
+    const arid = z > 185;
+    if ((arid && rand() < 0.74) || Math.abs(z + 1130) < 9) continue;
+    const y = surface(x, z);
+    if (y > 204) continue;
+    for (let i = 0; i < 6; i++) {
+      const px = x + rand() * 1.55 - 0.77,
+        pz = z + rand() * 1.7 - 0.85;
+      const h = 0.07 + rand() ** 2 * (arid ? 0.29 : 0.39);
+      verge(
+        px,
+        surface(px, pz) + h * 0.41,
+        pz,
+        0.22 + h,
+        h,
+        0.22 + h,
+        arid ? 0xc39f54 : rand() < 0.47 ? 0x84853c : 0x616734,
+        0.56 + rand() * 0.65,
+        rand() * 6,
+      );
+    }
   }
   // Split instancing by position so the GPU can skip whole valleys.
   for (const batch of batches) {

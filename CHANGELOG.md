@@ -54,3 +54,5 @@
 
 - Preserved the design brief and initialized the project layout, ignore rules and Git LFS.
 - Added validation, automatic commits, private GitHub checks and atomic milestone pushes.
+## Unreleased
+- Add a selectable original Summit V exterior, wheel recesses, vegetation, terrain relief and a five-point tyre footprint.

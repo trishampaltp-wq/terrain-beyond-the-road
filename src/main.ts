@@ -41,7 +41,7 @@ $("beam").onclick = () => {
 };
 const d = new Drive(),
   { sky, update } = land(scene, d.obstacles, d.car.soil, new WorkerTerrain()),
-  { g, wheels, red, reflect, lights } = vehicle();
+  { g, wheels, red, reflect, lights, selectBody } = vehicle();
 const soil = d.car.soil,
   storageKey = "terrain.ruts.v1";
 let saved = 0;
@@ -96,6 +96,14 @@ range.onchange = () => {
 locks.onchange = () => {
   d.locks = locks.selectedIndex;
 };
+const bodyChoice = $("bodyChoice") as HTMLSelectElement;
+function pickBody() {
+  const modern = bodyChoice.value === "summit";
+  selectBody(modern);
+  cockpit.paint.color.setHex(modern ? 0x9d1426 : 0xe2601a);
+}
+bodyChoice.onchange = pickBody;
+pickBody();
 const select = $("views") as HTMLSelectElement;
 names.forEach((name, i) => select.add(new Option(name, String(i))));
 select.onchange = () => views.set(Number(select.value));

@@ -21,3 +21,4 @@ Next objective for v0.9.0 is performance tuning and vehicle calibration. Profile
 ## Resume
 
 Inspect git status and git log -5, read AGENTS.md, README.md and docs/DESIGN.md, then use Node 24 with npm ci, npm test, npm run build and npm run dev. Checkpoint before major changes. Use feature branches and preserve the offline build.
+Summit V and Trail Classic selectable on feature/suv. Camera improvements pending.

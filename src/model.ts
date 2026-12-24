@@ -106,6 +106,21 @@ function tyre() {
     disc(g, trim, 0, 0, s * 0.137, 0.205, 0.018);
     disc(g, silver, 0, 0, s * 0.149, 0.085, 0.032);
     disc(g, trim, 0, 0, s * 0.17, 0.055, 0.018);
+    part(g, new T.TorusGeometry(0.22, 0.009, 6, 40), silver, 0, 0, s * 0.154);
+    for (let j = 0; j < 10; j++) {
+      const a = ((j + 0.5) * Math.PI) / 5;
+      box(
+        g,
+        silver,
+        0.139 * Math.sin(a),
+        0.139 * Math.cos(a),
+        s * 0.157,
+        0.025,
+        0.159,
+        0.015,
+        0.005,
+      ).rotation.z = -a + 0.12;
+    }
     for (let i = 0; i < 8; i++) {
       const a = (i * Math.PI) / 4;
       disc(
@@ -127,6 +142,252 @@ function tyre() {
         0.014,
       );
     }
+  }
+  bake(g);
+  return g;
+}
+// Horizontal superellipse sections define shoulder, waist and roof lines.
+function shell(g: T.Group, m: T.Material, sections: number[][]) {
+  const positions: number[] = [],
+    indices: number[] = [],
+    uv: number[] = [];
+  const sides = 192;
+  sections.forEach(([y, width, front, back, power], row) => {
+    for (let j = 0; j < sides; j++) {
+      // Uniform samples around the perimeter keep long flanks and the wheel cutouts smooth.
+      const angle = (j * 2 * Math.PI) / sides;
+      const sx = Math.sin(angle),
+        sz = Math.cos(angle);
+      const norm =
+        (Math.abs(sx) ** (2 / power) + Math.abs(sz) ** (2 / power)) **
+        (power / 2);
+      const z = (front + back) / 2 + ((back - front) * 0.5 * sz) / norm;
+      const wheel = Math.hypot(Math.abs(z) - 1.18, y + 0.26);
+      const inset =
+        y < 0.28 ? 0.32 * (1 - T.MathUtils.smoothstep(wheel, 0.47, 0.535)) : 0;
+      const contour =
+        y < 0.67 ? 0.031 * Math.cos(2.7 * (Math.abs(z) - 1.18)) : 0;
+      positions.push(((width - inset + contour) * sx) / norm, y, z);
+      uv.push(j / sides, row / sections.length);
+      if (!row) continue;
+      const k = row * sides + j,
+        next = row * sides + ((j + 1) % sides);
+      indices.push(k - sides, next - sides, k, k, next - sides, next);
+    }
+  });
+  const geo = new T.BufferGeometry();
+  geo.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
+  geo.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  part(g, geo, m, 0, 0, 0);
+}
+function summit(
+  body: T.MeshPhysicalMaterial,
+  lens: T.Material,
+  plate: T.Material,
+) {
+  const g = new T.Group();
+  shell(g, body, [
+    [-0.13, 0.78, -1.88, 1.9, 0.28],
+    [0, 0.93, -1.97, 1.99, 0.34],
+    [0.07, 0.942, -2, 2, 0.32],
+    [0.138, 0.936, -2.01, 2.005, 0.3],
+    [0.186, 0.93, -2.014, 2.01, 0.29],
+    [0.225, 0.935, -2.017, 2.015, 0.28],
+    [0.247, 0.94, -2.019, 2.02, 0.27],
+    [0.269, 0.952, -2.02, 2.022, 0.26],
+    [0.32, 0.958, -2.02, 2.025, 0.23],
+    [0.51, 0.986, -1.99, 2.02, 0.24],
+    [0.58, 0.957, -1.98, 2.008, 0.22],
+    [0.64, 0.94, -1.94, 1.99, 0.23],
+    [0.712, 0.875, -1.73, 1.92, 0.25],
+    [0.735, 0.74, -1.23, 1.68, 0.25],
+    [0.736, 0.01, 0.01, 0.04, 0.25],
+  ]);
+  shell(g, glass, [
+    [0.68, 0.912, -1.05, 1.963, 0.19],
+    [0.745, 0.904, -1, 1.949, 0.19],
+    [1.19, 0.797, -0.56, 1.735, 0.21],
+    [1.265, 0.765, -0.44, 1.69, 0.22],
+  ]);
+  shell(g, trim, [
+    [1.225, 0.8, -0.51, 1.78, 0.23],
+    [1.28, 0.807, -0.46, 1.77, 0.23],
+    [1.334, 0.731, -0.36, 1.65, 0.26],
+    [1.356, 0.51, -0.2, 1.4, 0.27],
+    [1.36, 0.01, 0.3, 0.36, 0.3],
+  ]);
+  const bar = (
+    m: T.Material,
+    a: number[],
+    b: number[],
+    w: number,
+    h: number,
+  ) => {
+    const start = new T.Vector3(...a),
+      end = new T.Vector3(...b),
+      mid = start.clone().lerp(end, 0.5);
+    const mesh = box(g, m, mid.x, mid.y, mid.z, w, h, start.distanceTo(end));
+    mesh.quaternion.setFromUnitVectors(
+      new T.Vector3(0, 0, 1),
+      end.sub(start).normalize(),
+    );
+  };
+  box(g, trim, 0, -0.1, 0, 1.29, 0.25, 3.92, 0.1);
+  box(g, trim, 0, 0.051, -2.013, 1.13, 0.133, 0.088);
+  box(g, silver, 0, -0.044, -2.045, 1.17, 0.067, 0.054);
+  box(g, trim, 0, 0.808, 1.932, 0.53, 0.023, 0.029).rotation.z = 0.12;
+  for (let j = 0; j < 6; j++)
+    box(
+      g,
+      trim,
+      0,
+      0.777 + j * 0.072,
+      1.946 - j * 0.0348,
+      1.29,
+      0.003,
+      0.004,
+      0,
+    );
+  box(g, trim, 0, 1.369, 0.59, 1.09, 0.021, 1.23, 0.01);
+  box(g, glass, 0, 1.378, 0.59, 1.055, 0.013, 1.198);
+  box(g, trim, 0, 0.402, -2.009, 1.18, 0.386, 0.082, 0.06);
+  for (let i = -7; i <= 7; i++)
+    bar(
+      silver,
+      [i * 0.067, 0.245, -2.057],
+      [i * 0.073, 0.56, -2.057],
+      0.019,
+      0.02,
+    );
+  box(g, trim, 0, 1.254, 1.78, 1.55, 0.07, 0.29, 0.034);
+  box(g, red, 0, 1.245, 1.932, 0.53, 0.03, 0.018);
+  box(g, trim, 0, 0.495, 2.026, 1.7, 0.159, 0.046, 0.021);
+  box(g, red, 0, 0.53, 2.052, 1.605, 0.028, 0.017);
+  box(g, silver, 0, 0.401, 2.039, 1.54, 0.014, 0.022);
+  box(g, trim, 0, 0.269, 2.03, 0.57, 0.173, 0.04);
+  part(g, new T.PlaneGeometry(0.45, 0.13), plate, 0, 0.27, 2.054);
+  box(g, trim, 0, 0.047, 2.01, 1.844, 0.19, 0.144, 0.06);
+  box(g, silver, 0, -0.031, 2.066, 1.12, 0.129, 0.058, 0.028);
+  for (let i = -3; i <= 3; i++)
+    box(g, trim, i * 0.126, -0.028, 2.096, 0.04, 0.072, 0.009);
+  for (const s of [-1, 1]) {
+    bar(
+      body,
+      [s * 0.855, 0.696, -0.95],
+      [s * 0.744, 1.25, -0.45],
+      0.085,
+      0.081,
+    );
+    for (const z of [0.09, 1.03, 1.59])
+      bar(
+        trim,
+        [s * 0.91, 0.713, z],
+        [s * 0.786, 1.25, z - 0.04],
+        0.045,
+        z > 1.5 ? 0.175 : 0.091,
+      );
+    bar(
+      silver,
+      [s * 0.913, 0.711, -0.86],
+      [s * 0.913, 0.711, 1.59],
+      0.018,
+      0.023,
+    );
+    bar(trim, [s * 0.765, 1.32, -0.31], [s * 0.765, 1.32, 1.56], 0.064, 0.065);
+    bar(
+      silver,
+      [s * 0.765, 1.355, -0.22],
+      [s * 0.765, 1.355, 1.49],
+      0.044,
+      0.017,
+    );
+    box(g, trim, s * 0.966, 0.74, -0.674, 0.201, 0.04, 0.074);
+    box(g, body, s * 1.065, 0.807, -0.69, 0.212, 0.127, 0.15, 0.058);
+    box(g, silver, s * 1.065, 0.807, -0.612, 0.177, 0.088, 0.014);
+    for (const z of [-0.09, 0.931]) {
+      box(g, silver, s * 0.99, 0.556, z, 0.027, 0.043, 0.171);
+      bar(
+        trim,
+        [s * 0.951, 0.081, z + 0.131],
+        [s * 0.989, 0.557, z + 0.131],
+        0.012,
+        0.012,
+      );
+    }
+    bar(trim, [s * 0.85, 0.745, -1.04], [s * 0.02, 0.763, -1.05], 0.018, 0.017);
+    bar(
+      silver,
+      [s * 0.013, 0.483, -2.084],
+      [s * 0.106, 0.38, -2.084],
+      0.026,
+      0.027,
+    );
+    box(g, trim, s * 0.703, 0.177, -1.976, 0.298, 0.149, 0.117, 0.038);
+    box(g, silver, s * 0.703, 0.167, -2.038, 0.183, 0.039, 0.016);
+
+    bar(
+      body,
+      [s * 0.868, 0.689, 1.84],
+      [s * 0.736, 1.236, 1.658],
+      0.096,
+      0.107,
+    );
+    box(g, trim, s * 0.955, 0.021, 0, 0.108, 0.112, 1.46);
+    box(g, silver, s * 0.994, 0.045, 0, 0.04, 0.02, 1.37);
+    for (const z of [-1.18, 1.18]) {
+      const liner = part(
+        g,
+        new T.CircleGeometry(0.51, 36, 0, Math.PI),
+        rubber,
+        s * 0.657,
+        -0.261,
+        z,
+      );
+      liner.rotation.y = (s * Math.PI) / 2;
+      const arch = part(
+        g,
+        new T.TorusGeometry(0.505, 0.059, 10, 42, Math.PI),
+        trim,
+        s * 0.942,
+        -0.26,
+        z,
+      );
+      arch.rotation.y = Math.PI / 2;
+      arch.scale.z = 1.42;
+    }
+    bar(
+      body,
+      [s * 0.462, 0.713, -1.77],
+      [s * 0.57, 0.75, -1.025],
+      0.055,
+      0.028,
+    );
+    bar(
+      trim,
+      [s * 0.065, 0.752, -1.014],
+      [s * 0.695, 0.767, -0.966],
+      0.013,
+      0.02,
+    );
+    bar(
+      silver,
+      [s * 0.938, 0.681, 0.965],
+      [s * 0.827, 0.867, 1.705],
+      0.028,
+      0.027,
+    );
+    box(g, trim, s * 0.72, 0.478, -1.968, 0.382, 0.175, 0.125, 0.042);
+    box(g, lens, s * 0.713, 0.513, -2.034, 0.336, 0.047, 0.025);
+    box(g, lens, s * 0.855, 0.435, -2.027, 0.044, 0.153, 0.029);
+    box(g, trim, s * 0.789, 0.446, 1.989, 0.209, 0.395, 0.111, 0.05);
+    box(g, red, s * 0.825, 0.433, 2.049, 0.06, 0.325, 0.033);
+    box(g, red, s * 0.751, 0.575, 2.055, 0.185, 0.045, 0.026);
+    box(g, amber, s * 0.763, 0.362, 2.049, 0.034, 0.146, 0.018);
+    box(g, silver, s * 0.703, 0.033, 2.089, 0.248, 0.08, 0.034);
+    box(g, rubber, s * 0.703, 0.033, 2.109, 0.201, 0.049, 0.015);
+    bar(silver, [0, 0.561, 2.071], [s * 0.085, 0.493, 2.071], 0.021, 0.021);
   }
   bake(g);
   return g;
@@ -252,6 +513,16 @@ export function vehicle() {
     w.add(t);
     return w;
   });
+  const classic = new T.Group();
+  classic.add(...g.children.slice());
+  const pearl = paint.clone();
+  pearl.color.setHex(0x9d1426);
+  const sport = summit(
+    pearl,
+    lens,
+    new T.MeshBasicMaterial({ map: new T.CanvasTexture(plate) }),
+  );
+  g.add(classic, sport);
   // A tinted, reduced-rate view behind the SUV for the flat tailgate glass.
   const target = new T.WebGLRenderTarget(320, 112);
   target.texture.repeat.x = -1;
@@ -271,6 +542,14 @@ export function vehicle() {
     0.98,
     1.949,
   );
+  function selectBody(modern: boolean) {
+    classic.visible = !modern;
+    sport.visible = modern;
+    pane.position.set(0, modern ? 0.974 : 0.98, modern ? 1.847 : 1.949);
+    pane.rotation.x = modern ? -0.452 : 0;
+    pane.scale.set(modern ? 0.87 : 1, modern ? 0.96 : 1, 1);
+  }
+  selectBody(true);
   let stamp = -Infinity;
   function reflect(
     renderer: T.WebGLRenderer,
@@ -300,10 +579,10 @@ export function vehicle() {
   function lights(beam: number, dark: number) {
     lens.emissive.setHex(beam === 2 ? 0xc4eaff : 0xffdda6);
     lens.emissiveIntensity = beam === 2 ? 3 : beam ? 1.5 : 0;
-    for (const m of [paint, silver, glass, ivory, trim, rubber])
+    for (const m of [paint, pearl, silver, glass, ivory, trim, rubber])
       m.envMapIntensity =
         (m === glass ? 1.65 : m === rubber ? 0.09 : 0.55) * (1 - 0.91 * dark);
   }
-  return { g, wheels, red, reflect, lights };
+  return { g, wheels, red, reflect, lights, selectBody };
 }
 export { box, part, disc, bake, metal };

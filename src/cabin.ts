@@ -227,5 +227,5 @@ export function cabin() {
     ctx.fillRect(425, 340, 174 * d.fuel, 14);
     map.needsUpdate = true;
   }
-  return { root, update, reflect };
+  return { root, update, reflect, paint: orange };
 }
