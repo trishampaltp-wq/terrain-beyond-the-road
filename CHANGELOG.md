@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.8.0
+
+- Add a continuous 24-minute day, changing sunlight, twilight, moonlight, stars and a clock.
+- Add automatic, low, high and off settings for paired headlights. Dim exterior reflections at night.
+- Rebuild the diesel powertrain with flywheel inertia, boost response, fuel cut, clutch slip, automatic shifting, engine braking and audio load changes.
+- Test downhill coasting, shift behaviour, beam geometry, dusk switching and midnight rollover.
+
 ## v0.7.0
 
 - Add daylight and sunset, moving clouds, terrain and contact shadows, layered conifers and eroded rock shading.
@@ -47,5 +54,3 @@
 
 - Preserved the design brief and initialized the project layout, ignore rules and Git LFS.
 - Added validation, automatic commits, private GitHub checks and atomic milestone pushes.
-## Unreleased
-- Replace speed-based engine forces with a diesel crankshaft, clutch, boost and overrun model.

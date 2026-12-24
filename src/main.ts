@@ -1,4 +1,4 @@
-import { daylight, chassisPose, tyrePositions } from "./lighting.ts";
+import { Cycle, daylight, chassisPose, tyrePositions } from "./lighting.ts";
 import { weather } from "./weather.ts";
 import { navigation } from "./navigation.ts";
 import { finish } from "./terrain.ts";
@@ -31,10 +31,17 @@ Object.assign(sun.shadow.camera, {
 sun.shadow.normalBias = 0.016;
 sun.shadow.bias = -0.00008;
 const illuminate = daylight(scene, sun);
-let late = false;
+const cycle = new Cycle();
+function changeBeam() {
+  cycle.mode = (cycle.mode + 1) % 4;
+}
+$("beam").onclick = () => {
+  changeBeam();
+  $("beam").blur();
+};
 const d = new Drive(),
   { sky, update } = land(scene, d.obstacles, d.car.soil, new WorkerTerrain()),
-  { g, wheels, red, reflect } = vehicle();
+  { g, wheels, red, reflect, lights } = vehicle();
 const soil = d.car.soil,
   storageKey = "terrain.ruts.v1";
 let saved = 0;
@@ -174,7 +181,10 @@ window.onkeydown = (e) => {
   keys.add(e.code);
   switch (e.code) {
     case "KeyL":
-      late = !late;
+      cycle.skip();
+      break;
+    case "KeyH":
+      changeBeam();
       break;
     case "KeyI":
       $("telemetry").hidden = !$("telemetry").hidden;
@@ -275,7 +285,13 @@ function frame(now: number) {
   update(cam.position.x, cam.position.z);
   sky.position.copy(cam.position);
   effects(cam, now * 0.001, elapsed);
-  illuminate(now * 0.001, late, p);
+  cycle.advance(elapsed);
+  illuminate(now * 0.001, cycle, g);
+  lights(cycle.beam, cycle.darkness);
+  if (!d.braking && cycle.beam) red.emissive.setHex(0x690500);
+  $("beam").textContent = cycle.label;
+  $("beam").style.color =
+    cycle.beam === 2 ? "#87cdff" : cycle.beam ? "#ffe7a8" : "white";
   if (views.inside) {
     g.visible = true;
     cockpit.reflect(renderer, scene, now);
@@ -297,7 +313,8 @@ function frame(now: number) {
     (d.low ? "LOW" : "HIGH") +
     "   /   " +
     Math.round(d.rpm) +
-    " RPM";
+    " RPM" +
+    (d.engine.drag > 12 && !d.throttle && !hold ? " · ENGINE BRAKE" : "");
   $("traction").textContent =
     (d.locks === 2 ? "F+R LOCK" : d.locks ? "REAR LOCK" : "OPEN AXLES") +
     " · " +

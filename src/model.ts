@@ -132,6 +132,7 @@ function tyre() {
   return g;
 }
 export function vehicle() {
+  const lens = new T.MeshStandardMaterial({ color: 0xa7b4bc });
   const panorama = reflections();
   for (const m of [paint, silver, glass, ivory, trim, rubber]) {
     m.envMap = panorama;
@@ -170,7 +171,7 @@ export function vehicle() {
     box(g, trim, s * 1.084, 0.915, -0.55, 0.126, 0.237, 0.183, 0.055);
     box(g, silver, s * 1.084, 0.915, -0.454, 0.104, 0.18, 0.018);
     disc(g, trim, s * 0.729, 0.398, -1.907, 0.158, 0.085);
-    disc(g, ivory, s * 0.729, 0.398, -1.957, 0.127, 0.028);
+    disc(g, lens, s * 0.729, 0.398, -1.957, 0.127, 0.028);
     box(g, trim, s * 0.766, 0.319, 1.917, 0.192, 0.49, 0.078, 0.038);
     for (const [y, m] of [
       [0.456, amber],
@@ -217,7 +218,7 @@ export function vehicle() {
     part(
       g,
       new T.TorusGeometry(0.104, 0.013, 8, 40),
-      new T.MeshBasicMaterial({ color: 0xfff1cd }),
+      lens,
       s * 0.73,
       0.4,
       -1.982,
@@ -296,6 +297,13 @@ export function vehicle() {
     g.visible = true;
     renderer.shadowMap.autoUpdate = auto;
   }
-  return { g, wheels, red, reflect };
+  function lights(beam: number, dark: number) {
+    lens.emissive.setHex(beam === 2 ? 0xc4eaff : 0xffdda6);
+    lens.emissiveIntensity = beam === 2 ? 3 : beam ? 1.5 : 0;
+    for (const m of [paint, silver, glass, ivory, trim, rubber])
+      m.envMapIntensity =
+        (m === glass ? 1.65 : m === rubber ? 0.09 : 0.55) * (1 - 0.91 * dark);
+  }
+  return { g, wheels, red, reflect, lights };
 }
 export { box, part, disc, bake, metal };

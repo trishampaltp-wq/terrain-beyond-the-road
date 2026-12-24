@@ -1,4 +1,5 @@
 import {
+  night,
   clock,
   dusk,
   sunVector,
@@ -34,11 +35,11 @@ export function land(
   const sky = new T.Mesh(
     new T.SphereGeometry(1200, 48, 32),
     new T.ShaderMaterial({
-      uniforms: { solar: { value: sunVector }, time: clock, dusk },
+      uniforms: { solar: { value: sunVector }, time: clock, dusk, night },
       side: T.BackSide,
       depthWrite: false,
       vertexShader: `varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `uniform vec3 solar;uniform float time,dusk;varying vec3 dir;
+      fragmentShader: `uniform vec3 solar;uniform float time,dusk,night;varying vec3 dir;
  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
  void main(){vec3 d=normalize(dir);float s=max(0.,dot(d,normalize(solar)));
@@ -50,7 +51,13 @@ export function land(
  vec3 vapor=mix(vec3(.95,.94,.92),vec3(.99,.55,.35),dusk)*(1.-smoothstep(.57,.85,cloud)*.38);
  c=mix(c,vapor,smoothstep(.495,.65,cloud)*smoothstep(.04,.24,d.y)*.91);
  c+=vec3(1.,.92,.74)*smoothstep(.9997,.99989,s);
- gl_FragColor=vec4(c+vec3(1.,.79,.44)*(.5*pow(s,12.)+2.*pow(s,700.)),1.);
+ c+=vec3(1.,.79,.44)*(.5*pow(s,12.)+2.*pow(s,700.));
+ vec2 starUV=d.xz/(max(.01,d.y)+.6)*390.;
+ float stars=step(.994,hash(floor(starUV)))*(1.-smoothstep(0.,.48,length(fract(starUV)-.5)))*smoothstep(.01,.25,d.y);
+ vec3 skyNight=mix(vec3(.013,.026,.061),vec3(.001,.003,.014),smoothstep(0.,.55,d.y));
+ skyNight+=vec3(.67,.82,1.)*(.15*pow(s,86.)+smoothstep(.99972,.99985,s)+stars*.74);
+ skyNight=mix(skyNight,vec3(.023,.034,.06),smoothstep(.56,.79,cloud)*.67);
+ gl_FragColor=vec4(mix(c,skyNight,night),1.);
  #include <colorspace_fragment>
  }`,
     }),
@@ -83,6 +90,7 @@ export function land(
     shader.uniforms.carPose = { value: chassisPose };
     shader.uniforms.wheels = { value: tyrePositions };
     shader.uniforms.wind = clock;
+    shader.uniforms.night = night;
     shader.uniforms.patchCenter = { value: bounds };
     shader.vertexShader =
       "attribute vec3 climate; varying float refined;varying vec3 biome;varying vec3 terrainPoint;\n" +
@@ -91,7 +99,7 @@ export function land(
         "#include <begin_vertex>\nrefined=step(1.5,climate.x);biome=climate;biome.x-=2.*refined;terrainPoint=position;",
       );
     shader.fragmentShader =
-      "uniform vec4 carPose;uniform vec3 wheels[4];uniform float wind; uniform vec2 patchCenter;varying float refined;varying vec3 biome;varying vec3 terrainPoint;\n" +
+      "uniform vec4 carPose;uniform vec3 wheels[4];uniform float wind,night; uniform vec2 patchCenter;varying float refined;varying vec3 biome;varying vec3 terrainPoint;\n" +
       shader.fragmentShader
         .replace(
           "#include <color_fragment>",
@@ -122,6 +130,10 @@ export function land(
  float shine=pow(1.-abs(eye.y),3.);
  diffuseColor.rgb+=vec3(.11,.21,.28)*shine*glazing;
  `,
+        )
+        .replace(
+          "#include <opaque_fragment>",
+          "outgoingLight/=1.+night*.82*outgoingLight;\n#include <opaque_fragment>",
         )
         .replace(
           "#include <roughnessmap_fragment>",

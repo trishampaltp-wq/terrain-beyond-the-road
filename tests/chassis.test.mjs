@@ -218,3 +218,16 @@ test("unloaded shocks extend progressively and recover without overshoot", () =>
       w.suspensionLength > w.suspensionRestLength - 0.003,
   );
 });
+
+test("gravity on a descent drives the crank without service brakes", () => {
+  const d = rig();
+  // Resolve gravity into slope coordinates on a six percent grade.
+  d.world.gravity.set(0, -9.792, -0.588);
+  d.body.velocity.z = -6;
+  for (const t of d.car.tyres) t.omega = 6 / 0.405;
+  advance(d, 120, 0, 0, false);
+  assert.ok(d.engine.drag > 10 && d.rpm > 1200);
+  assert.equal(d.engine.fuelRate, 0);
+  assert.ok(d.car.wheelInfos.every((w) => w.brake === 0 && w.engineForce < 0));
+  assert.ok(d.speed < 6);
+});
