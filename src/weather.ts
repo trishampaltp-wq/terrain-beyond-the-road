@@ -1,8 +1,10 @@
+import { spray } from "./spray.ts";
 import * as T from "three";
 import { hash } from "./terrain.ts";
 import { desert } from "./surfaces.ts";
 import type { Drive } from "./drive.ts";
 export function weather(scene: T.Scene, sun: T.DirectionalLight, d: Drive) {
+  const scatter = spray(scene, d);
   const flakes = new Float32Array(3600);
   const geo = new T.BufferGeometry();
   geo.setAttribute("position", new T.BufferAttribute(flakes, 3));
@@ -47,6 +49,7 @@ export function weather(scene: T.Scene, sun: T.DirectionalLight, d: Drive) {
   let cloud = 0;
   scene.add(snow, dust);
   return (cam: T.Camera, time: number, dt: number) => {
+    scatter(dt);
     const p = cam.position;
     const cold = T.MathUtils.smoothstep(-p.z, 2540, 2720),
       warm = desert(p.z);
