@@ -1,3 +1,4 @@
+import { fleet, type VehicleId } from "./fleet.ts";
 import { Diesel } from "./diesel.ts";
 import { materialAt } from "./surfaces.ts";
 import { Chassis } from "./chassis.ts";
@@ -95,12 +96,47 @@ export class Drive {
     this.car.addToWorld(this.world);
     this.reset(0);
   }
+  vehicle: VehicleId = "summit";
+  configure(id: VehicleId) {
+    const s = fleet[id],
+      b = this.body;
+    this.vehicle = id;
+    this.car.spec = s;
+    b.mass = s.mass;
+    b.removeShape(b.shapes[0]);
+    b.addShape(
+      new Box(new Vec3(s.bodyWidth, 0.62, s.length)),
+      new Vec3(0, 0.36, 0),
+    );
+    b.updateMassProperties();
+    this.car.wheelInfos.forEach((w, i) => {
+      w.chassisConnectionPointLocal.set(
+        (i % 2 ? 1 : -1) * s.halfTrack,
+        0.02,
+        ((i < 2 ? -1 : 1) * s.base) / 2,
+      );
+      Object.assign(w, {
+        radius: s.radius,
+        suspensionRestLength: s.rest,
+        maxSuspensionTravel: s.travel,
+        suspensionStiffness: s.spring * (i < 2 ? 1 : 35500 / 38000),
+        dampingCompression: s.damper,
+        dampingRelaxation: (s.damper * 4750) / 3250,
+        maxSuspensionForce: (32000 * s.mass) / 1950,
+      });
+    });
+    this.reset();
+  }
   reset(z = this.body.position.z, id = nearest(this.body.position.x, z).id) {
     z = Math.max(end + 15, Math.min(start - 15, z));
     const b = this.body;
     const x = branch(z, id);
     this.syncFloor(x, z);
-    b.position.set(x, height(x, z) + 0.93, z);
+    b.position.set(
+      x,
+      height(x, z) + this.car.spec.radius + this.car.spec.rest + 0.065,
+      z,
+    );
     b.quaternion.setFromEuler(
       0,
       Math.atan((branch(z + 1, id) - branch(z - 1, id)) / 2),
@@ -111,12 +147,12 @@ export class Drive {
     b.aabbNeedsUpdate = true;
     this.steer = this.speed = 0;
     this.held = this.lastTurn = this.throttle = 0;
-    this.engine = new Diesel();
+    this.engine = new Diesel(this.car.spec);
     this.rpm = 850;
     this.gear = 1;
     this.car.resetSpin();
     for (const w of this.car.wheelInfos) {
-      w.suspensionLength = 0.43;
+      w.suspensionLength = w.suspensionRestLength - 0.03;
       w.rotation = w.deltaRotation = 0;
     }
   }
@@ -182,7 +218,7 @@ export class Drive {
     this.rpm = this.engine.rpm;
     this.fuel = Math.max(
       0,
-      this.fuel - (dt * this.engine.fuelRate) / (65 * 3600),
+      this.fuel - (dt * this.engine.fuelRate) / (this.car.spec.tank * 3600),
     );
     this.car.wheelInfos.forEach((w, i) => {
       const a = this.steer;
@@ -190,7 +226,9 @@ export class Drive {
         i < 2
           ? Math.atan(
               Math.tan(a) /
-                (1 + (w.chassisConnectionPointLocal.x * Math.tan(a)) / 2.36),
+                (1 +
+                  (w.chassisConnectionPointLocal.x * Math.tan(a)) /
+                    this.car.spec.base),
             )
           : 0,
         i,
@@ -200,7 +238,16 @@ export class Drive {
         i,
       );
       this.car.setBrake(
-        park && i >= 2 ? 3600 : braking && !park ? (i < 2 ? 2350 : 1350) : 0,
+        ((park && i >= 2
+          ? 3600
+          : braking && !park
+            ? i < 2
+              ? 2350
+              : 1350
+            : 0) *
+          this.car.spec.mass *
+          this.car.spec.radius) /
+          (1950 * 0.405),
         i,
       );
     });

@@ -25,3 +25,4 @@ Next objective is hardware testing before v1.0.0. Measure frame pacing in forest
 ## Resume
 
 Inspect git status and git log -5, read AGENTS.md, README.md and docs/DESIGN.md, then use Node 24 with npm ci, npm test, npm run build and npm run dev. Checkpoint before major changes. Use feature branches and preserve the offline build.
+Truck engine, tyre, mass and travel profiles passed 48 tests. Bodywork pending on feature/release.

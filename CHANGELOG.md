@@ -67,3 +67,5 @@
 
 - Preserved the design brief and initialized the project layout, ignore rules and Git LFS.
 - Added validation, automatic commits, private GitHub checks and atomic milestone pushes.
+## Unreleased
+- Model two additional truck chassis, turbo diesel calibrations, tyre footprints and wheel inertia.

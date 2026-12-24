@@ -1,0 +1,54 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { Drive } from "../src/drive.ts";
+import { fleet } from "../src/fleet.ts";
+import { Body, Box, Vec3 } from "cannon-es";
+function rig() {
+  const d = new Drive();
+  d.world.removeBody(d.ground);
+  d.world.addBody(
+    new Body({
+      shape: new Box(new Vec3(200, 1, 200)),
+      position: new Vec3(0, -1, 0),
+    }),
+  );
+  d.car.sampleSurface = () => "Gravel";
+  return d;
+}
+for (const id of ["pickup", "monster"]) {
+  test(
+    id + " carries static weight, shifts, coasts, brakes and reverses",
+    () => {
+      const d = rig();
+      d.configure(id);
+      const run = (n, p, park = false) => {
+        while (n--) d.step(p, 0, park);
+      };
+      run(300, 0, true);
+      const load = d.car.tyres.reduce((a, t) => a + t.load, 0);
+      assert.ok(Math.abs(load / (fleet[id].mass * 9.81) - 1) < 0.02);
+      run(540, 1);
+      const speed = d.speed;
+      console.log(id, speed, d.engine.rpm, d.gear);
+      assert.ok(speed > 10 && d.gear >= 2 && d.rpm < 4800);
+      run(120, 0);
+      assert.ok(d.speed < speed && d.engine.drag > 0);
+      run(600, -1);
+      assert.ok(d.speed < 0 && d.gear === -1);
+      d.reset(0);
+      assert.equal(d.engine.spec, fleet[id]);
+      assert.equal(d.speed, 0);
+    },
+  );
+}
+test("switching body replaces one collider and retains ruts", () => {
+  const d = new Drive();
+  const soil = d.car.soil;
+  for (const id of ["pickup", "monster", "classic", "summit"]) {
+    d.configure(id);
+    assert.equal(d.body.shapes.length, 1);
+    assert.equal(d.car.soil, soil);
+    assert.equal(d.car.wheelInfos[0].radius, fleet[id].radius);
+    assert.equal(d.body.mass, fleet[id].mass);
+  }
+});

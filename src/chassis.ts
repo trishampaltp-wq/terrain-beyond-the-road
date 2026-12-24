@@ -1,3 +1,4 @@
+import { fleet } from "./fleet.ts";
 import { Soil } from "./soil.ts";
 import {
   RaycastVehicle,
@@ -24,6 +25,7 @@ const tyre = () => ({
 });
 
 export class Chassis extends RaycastVehicle {
+  spec = fleet.summit;
   tyres = Array.from({ length: 4 }, tyre);
   sampleSurface: (x: number, z: number, y: number) => Surface = () => "Gravel";
   soil = new Soil();
@@ -31,14 +33,14 @@ export class Chassis extends RaycastVehicle {
     const old = w.suspensionLength;
     const t = this.tyres[this.wheelInfos.indexOf(w)];
     const distance = this.groundRay(w);
-    // Implicit spring/damper integration for the unloaded 54 kg wheel and hub.
+    // Implicit spring/damper integration for the unloaded wheel and hub.
     // A descending road cannot pull the wheel down faster than the shock extends.
     const h = this.stepTime,
       k = w.suspensionStiffness;
     const speed =
-      (54 * Math.max(0, t.strokeRate) +
+      (this.spec.hub * Math.max(0, t.strokeRate) +
         h * k * (w.suspensionRestLength - old)) /
-      (54 + h * w.dampingRelaxation + h * h * k);
+      (this.spec.hub + h * w.dampingRelaxation + h * h * k);
     const limit = Math.min(w.suspensionRestLength, old + h * speed);
     if (!w.isInContact || w.suspensionLength > limit) {
       w.suspensionLength = limit;
@@ -124,7 +126,7 @@ export class Chassis extends RaycastVehicle {
       if (!w.isInContact) continue;
       const travel = w.suspensionRestLength - w.suspensionLength;
       // Rising-rate elastomer end stop; digressive dampers bleed off sharp impacts.
-      const bump = Math.max(0, travel - 0.195);
+      const bump = Math.max(0, travel - w.maxSuspensionTravel * 0.6724);
       const rate = w.suspensionRelativeVelocity;
       const damping = rate < 0 ? w.dampingCompression : w.dampingRelaxation;
       const normal = Math.min(1.6, w.clippedInvContactDotSuspension);
@@ -175,17 +177,21 @@ export class Chassis extends RaycastVehicle {
             ? "Rock"
             : this.sampleSurface(p.x, p.z, p.y);
         const mu = compounds[t.surface].mu;
-        t.grip = mu * t.load * Math.min(1.1, (4800 / t.load) ** 0.09);
+        t.grip =
+          mu *
+          t.load *
+          Math.min(1.1, ((4800 * this.spec.footprint) / t.load) ** 0.09);
         if (w.raycastResult.shape instanceof Heightfield) {
           const scrub = Math.hypot(t.omega * w.radius - v, side);
           const pack = this.soil.press(
             p.x,
             p.z,
             t.surface,
-            t.load,
+            t.load / this.spec.footprint,
             v,
             scrub,
             dt,
+            this.spec.footprint,
           );
           t.sink = this.soil.depth(p.x, p.z);
           const digging = Math.min(1, scrub / 4);
@@ -195,7 +201,10 @@ export class Chassis extends RaycastVehicle {
         t.alpha = Math.atan2(side, Math.max(2.2, Math.abs(v)));
       }
       const compound = compounds[t.surface];
-      const lateral = -Math.min(48000, 9 * t.load) * t.alpha * compound.stiff;
+      const lateral =
+        -Math.min(48000 * this.spec.footprint, 9 * t.load) *
+        t.alpha *
+        compound.stiff;
       return { t, w, v, compound, lateral, p, forward, right, r: w.radius };
     });
     const substeps = 12,
@@ -203,7 +212,10 @@ export class Chassis extends RaycastVehicle {
     for (let k = 0; k < substeps; k++) {
       for (const { t, w, v, compound, lateral, r } of contacts) {
         const slip = (t.omega * r - v) / Math.max(2, Math.abs(v));
-        const drive = Math.min(50000, 11 * t.load) * slip * compound.stiff;
+        const drive =
+          Math.min(50000 * this.spec.footprint, 11 * t.load) *
+          slip *
+          compound.stiff;
         const scale = Math.min(
           1,
           (t.grip *
@@ -219,7 +231,7 @@ export class Chassis extends RaycastVehicle {
         t.slip += slip / substeps;
         t.fx += fx / substeps;
         t.fy += (lateral * scale) / substeps;
-        const inertia = 3.1;
+        const inertia = this.spec.inertia;
         const free = t.omega + ((w.engineForce - fx) * r * h) / inertia;
         const resistance =
           ((w.brake +

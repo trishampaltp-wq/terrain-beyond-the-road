@@ -62,6 +62,7 @@ export class Soil {
     speed: number,
     scrub: number,
     dt: number,
+    width = 1,
   ) {
     const max = limit[s];
     if (!max || load <= 0) return 0;
@@ -72,10 +73,13 @@ export class Soil {
     const rate = 1 - Math.exp(-dt * (5 + Math.abs(speed) * 2 + spin * 10));
     const a = Math.round(x * density),
       b = Math.round(z * density);
-    for (let i = a - 2; i <= a + 2; i++)
-      for (let j = b - 2; j <= b + 2; j++) {
+    const span = Math.ceil(1.8 * width);
+    for (let i = a - span; i <= a + span; i++)
+      for (let j = b - span; j <= b + span; j++) {
         const weight =
-          1 - ((x - i / density) ** 2 + (z - j / density) ** 2) / 0.09;
+          1 -
+          ((x - i / density) ** 2 + (z - j / density) ** 2) /
+            (0.09 * width ** 2);
         if (weight <= 0) continue;
         const old = this.node(i, j),
           delta = (target * weight - old) * rate;

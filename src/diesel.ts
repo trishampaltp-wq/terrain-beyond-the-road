@@ -1,3 +1,4 @@
+import { fleet } from "./fleet.ts";
 // Crankshaft speed in rad/s, torque in N m. Ratios include the final drive.
 const ratios = [0, 15, 8, 5.3, 3.9];
 const curve = [
@@ -21,6 +22,10 @@ export function torqueAt(rpm: number) {
   return 190;
 }
 export class Diesel {
+  spec = fleet.summit;
+  constructor(spec = fleet.summit) {
+    this.spec = spec;
+  }
   omega = 850 / unit;
   get rpm() {
     return this.omega * unit;
@@ -42,7 +47,9 @@ export class Diesel {
     park: boolean,
     fuel: boolean,
   ) {
-    const range = low ? 2.3 : 1;
+    const spec = this.spec,
+      scale = spec.torque / 365;
+    const range = (low ? 2.3 : 1) * spec.final;
     this.lockout = Math.max(0, this.lockout - dt);
     this.shift = Math.max(0, this.shift - dt);
     const input = Math.abs(shaft) * range * unit;
@@ -76,14 +83,22 @@ export class Diesel {
     this.cut = rpm > 4450 || (this.cut && rpm > 4150);
     this.boost +=
       (sat((rpm - 800) / 1000) * pedal - this.boost) *
-      (1 - Math.exp(-dt / (pedal > 0.2 ? 0.36 : 0.19)));
-    const friction = 14 + 0.009 * rpm + 0.000002 * rpm * rpm;
+      (1 - Math.exp(-dt / (pedal > 0.2 ? spec.spool : 0.19)));
+    const friction = scale * (14 + 0.009 * rpm + 0.000002 * rpm * rpm);
     const idle = sat((875 - rpm) / 190);
     const demand = fuel && !this.cut ? Math.max(idle, pedal) : 0;
     const combustion =
-      demand * (torqueAt(rpm) * (0.81 + 0.19 * this.boost) + friction);
+      demand *
+      (scale *
+        torqueAt(
+          rpm < spec.peak
+            ? (rpm * 2050) / spec.peak
+            : 2050 + ((rpm - spec.peak) * 2400) / (4450 - spec.peak),
+        ) *
+        (0.81 + 0.19 * this.boost) +
+        friction);
     const net = combustion - friction;
-    const inertia = 0.58;
+    const inertia = spec.flywheel;
     const engagement = park
       ? 0
       : Math.min(1, 1 - this.shift / 0.16) *
@@ -93,11 +108,13 @@ export class Diesel {
         );
     // Solve a slipping clutch against the flywheel and reflected wheel inertia.
     const slip = this.omega - target;
-    const capacity = engagement * 510;
-    const reflectedMass = 12.4 + 310 * sat(1 - Math.abs(slip) / 85);
+    const capacity = engagement * 510 * scale;
+    const reflectedMass =
+      4 * spec.inertia +
+      spec.mass * spec.radius ** 2 * 0.97 * sat(1 - Math.abs(slip) / 85);
     const transfer =
       (slip + (net * dt) / inertia) /
-      (1 / 16 + dt * (1 / inertia + reduction ** 2 / reflectedMass));
+      (1 / (16 * scale) + dt * (1 / inertia + reduction ** 2 / reflectedMass));
     this.coupling = Math.max(-capacity, Math.min(capacity, transfer));
     this.omega = Math.max(
       0,
@@ -113,8 +130,9 @@ export class Diesel {
         torque *
         ratios[Math.abs(this.gear)] *
         (low ? 2.3 : 1) *
+        this.spec.final *
         0.88) /
-      0.405
+      this.spec.radius
     );
   }
 }
