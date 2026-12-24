@@ -18,3 +18,4 @@ Side mirrors alternate at reduced resolution. The rack ratio, fuel consumption a
 
 Inspect git status and git log -5, then read AGENTS.md, docs/DESIGN.md and README.md. Use Node 24 with npm ci, npm test, npm run build and npm run dev. Checkpoint before major changes and use feature branches.
 Mountain world branch passes 20 tests. Navigation and environment polish in progress.
+All three populated routes passed. Chrome verified navigation and trail starts.

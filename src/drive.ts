@@ -1,9 +1,18 @@
 import { Chassis } from "./chassis.ts";
 import { Obstacles } from "./obstacles.ts";
 import { World, Body, Box, Vec3, Heightfield } from "cannon-es";
-import {height,road,branch,nearest,start,end,size,waterY} from "./terrain.ts"
-export {height,road} from "./terrain.ts"
-export const dt=1/120
+import {
+  height,
+  road,
+  branch,
+  nearest,
+  start,
+  end,
+  size,
+  waterY,
+} from "./terrain.ts";
+export { height, road } from "./terrain.ts";
+export const dt = 1 / 120;
 export class Drive {
   obstacles = new Obstacles();
   world = new World({ gravity: new Vec3(0, -9.81, 0) });
@@ -29,24 +38,29 @@ export class Drive {
   gear = 1;
   rpm = 850;
   braking = false;
-  ground=new Body({mass:0})
-  groundX=Infinity
-  groundZ=Infinity
-  syncFloor(x:number,z:number){
-    if(Math.abs(x-this.groundX)<34&&Math.abs(z-this.groundZ)<34)return
-    this.groundX=Math.round(x);this.groundZ=Math.round(z)
-    const left=this.groundX-48,top=this.groundZ+48
-    const data=Array.from({length:97},(_,i)=>Array.from({length:97},(_,j)=>height(left+i,top-j)))
-    const b=this.ground
-    if(b.shapes.length)b.removeShape(b.shapes[0])
-    b.position.set(left,0,top)
-    b.addShape(new Heightfield(data,{elementSize:1}))
-    b.aabbNeedsUpdate=true
+  ground = new Body({ mass: 0 });
+  groundX = Infinity;
+  groundZ = Infinity;
+  syncFloor(x: number, z: number) {
+    if (Math.abs(x - this.groundX) < 34 && Math.abs(z - this.groundZ) < 34)
+      return;
+    this.groundX = Math.round(x);
+    this.groundZ = Math.round(z);
+    const left = this.groundX - 48,
+      top = this.groundZ + 48;
+    const data = Array.from({ length: 97 }, (_, i) =>
+      Array.from({ length: 97 }, (_, j) => height(left + i, top - j)),
+    );
+    const b = this.ground;
+    if (b.shapes.length) b.removeShape(b.shapes[0]);
+    b.position.set(left, 0, top);
+    b.addShape(new Heightfield(data, { elementSize: 1 }));
+    b.aabbNeedsUpdate = true;
   }
-  constructor(){
-    this.ground.quaternion.setFromEuler(-Math.PI/2,0,0)
-    this.syncFloor(0,0)
-    this.world.addBody(this.ground)
+  constructor() {
+    this.ground.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
+    this.syncFloor(0, 0);
+    this.world.addBody(this.ground);
     this.body.collisionFilterGroup = 2;
     this.body.addShape(
       new Box(new Vec3(0.88, 0.62, 1.93)),
@@ -67,15 +81,23 @@ export class Drive {
 
           maxSuspensionForce: 32000,
         });
-    this.car.onLooseGround = (x, z) => nearest(x,z).dist>3.7 || (Math.abs(z+1130)<10&&height(x,z)<waterY);
+    this.car.onLooseGround = (x, z) =>
+      nearest(x, z).dist > 3.7 ||
+      (Math.abs(z + 1130) < 10 && height(x, z) < waterY);
     this.car.addToWorld(this.world);
     this.reset(0);
   }
-  reset(z = this.body.position.z,id=nearest(this.body.position.x,z).id) {
+  reset(z = this.body.position.z, id = nearest(this.body.position.x, z).id) {
     z = Math.max(end + 15, Math.min(start - 15, z));
     const b = this.body;
-    const x=branch(z,id);this.syncFloor(x,z);b.position.set(x,height(x,z)+.93,z);
-    b.quaternion.setFromEuler(0, Math.atan((branch(z + 1,id) - branch(z - 1,id)) / 2), 0);
+    const x = branch(z, id);
+    this.syncFloor(x, z);
+    b.position.set(x, height(x, z) + 0.93, z);
+    b.quaternion.setFromEuler(
+      0,
+      Math.atan((branch(z + 1, id) - branch(z - 1, id)) / 2),
+      0,
+    );
     b.velocity.setZero();
     b.angularVelocity.setZero();
     b.aabbNeedsUpdate = true;
@@ -187,7 +209,8 @@ export class Drive {
         i,
       );
     });
-    this.syncFloor(p.x,p.z);this.obstacles.sync(this.world,p);
+    this.syncFloor(p.x, p.z);
+    this.obstacles.sync(this.world, p);
     this.world.step(dt);
   }
 }

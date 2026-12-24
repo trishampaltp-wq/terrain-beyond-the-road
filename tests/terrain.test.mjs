@@ -1,47 +1,84 @@
-import test from 'node:test'
-import assert from 'node:assert/strict'
-import {Drive} from '../src/drive.ts'
-import {sampleTile,span} from '../src/tile.ts'
-import {branch,forks,height,waterY,finish,nearest} from '../src/terrain.ts'
-import {land} from '../src/land.ts'
-import {Scene} from 'three'
-test('overlapping tiles and streamed collision grid agree at negative coordinates',()=>{
- const d=new Drive()
- for(const [tx,tz] of [[-2,-5],[1,-21],[0,-32]]){
- const a=sampleTile(tx,tz,1),b=sampleTile(tx+1,tz,4)
- const x=(tx+1)*span
- d.syncFloor(x,tz*span-48)
- for(let j=0;j<=span;j+=4){
- const y=a.pos[((j+1)*(span+3)+span+1)*3+1]
- assert.equal(y,b.pos[((j/4+1)*(span/4+3)+1)*3+1])
- assert.equal(y,Math.fround(d.ground.shapes[0].data[48][j]))
- }
- }
-})
-test('ford bed is shallow and trail recovery keeps the current branch',()=>{
- assert(waterY-height(branch(-1130,0),-1130)>.1)
- const d=new Drive()
- d.reset(-1800,2); d.body.position.x+=5; d.reset()
- assert.equal(nearest(d.body.position.x,-1800).id,2)
-})
-const ctx={fillRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){}}
-for(const id of [0,1,2])test('drive '+(id?forks[id-1].name:'full mountain road')+' with scenery',()=>{
- const d=new Drive()
- globalThis.document={createElement:()=>({getContext:()=>ctx})}
- try{land(new Scene(),d.obstacles)}finally{delete globalThis.document}
- const s=id?forks[id-1].from:0,end=id?forks[id-1].to:finish
- d.reset(-s,id)
- let max=0,impacts=0
- d.body.addEventListener('collide',()=>impacts++)
- for(let n=0;n<(end-s)*60 && -d.body.position.z<end;n++){
- const p=d.body.position
- const aim=p.clone()
- aim.set(branch(p.z-5,id),p.y,p.z-5)
- const local=d.body.pointToLocalFrame(aim)
- d.step(d.speed<(id?5:7)?1:0,Math.max(-1,Math.min(1,-local.x*.45)))
- max=Math.max(max,Math.abs(p.x-branch(p.z,id)))
- if(max>5)break
- }
- console.log({id,z:d.body.position.z,max,impacts})
- assert(-d.body.position.z>=end&&max<3.5&&impacts===0)
-})
+import test from "node:test";
+import assert from "node:assert/strict";
+import { Drive } from "../src/drive.ts";
+import { sampleTile, span } from "../src/tile.ts";
+import {
+  branch,
+  forks,
+  height,
+  waterY,
+  finish,
+  nearest,
+} from "../src/terrain.ts";
+import { land } from "../src/land.ts";
+import { Scene } from "three";
+test("overlapping tiles and streamed collision grid agree at negative coordinates", () => {
+  const d = new Drive();
+  for (const [tx, tz] of [
+    [-2, -5],
+    [1, -21],
+    [0, -32],
+  ]) {
+    const a = sampleTile(tx, tz, 1),
+      b = sampleTile(tx + 1, tz, 4);
+    const x = (tx + 1) * span;
+    d.syncFloor(x, tz * span - 48);
+    for (let j = 0; j <= span; j += 4) {
+      const y = a.pos[((j + 1) * (span + 3) + span + 1) * 3 + 1];
+      assert.equal(y, b.pos[((j / 4 + 1) * (span / 4 + 3) + 1) * 3 + 1]);
+      assert.equal(y, Math.fround(d.ground.shapes[0].data[48][j]));
+    }
+  }
+});
+test("ford bed is shallow and trail recovery keeps the current branch", () => {
+  assert(waterY - height(branch(-1130, 0), -1130) > 0.1);
+  const d = new Drive();
+  d.reset(-1800, 2);
+  d.body.position.x += 5;
+  d.reset();
+  assert.equal(nearest(d.body.position.x, -1800).id, 2);
+});
+const ctx = {
+  fillRect() {},
+  beginPath() {},
+  moveTo() {},
+  lineTo() {},
+  stroke() {},
+};
+for (const id of [0, 1, 2])
+  test(
+    "drive " +
+      (id ? forks[id - 1].name : "full mountain road") +
+      " with scenery",
+    () => {
+      const d = new Drive();
+      globalThis.document = {
+        createElement: () => ({ getContext: () => ctx }),
+      };
+      try {
+        land(new Scene(), d.obstacles);
+      } finally {
+        delete globalThis.document;
+      }
+      const s = id ? forks[id - 1].from : 0,
+        end = id ? forks[id - 1].to : finish;
+      d.reset(-s, id);
+      let max = 0,
+        impacts = 0;
+      d.body.addEventListener("collide", () => impacts++);
+      for (let n = 0; n < (end - s) * 60 && -d.body.position.z < end; n++) {
+        const p = d.body.position;
+        const aim = p.clone();
+        aim.set(branch(p.z - 5, id), p.y, p.z - 5);
+        const local = d.body.pointToLocalFrame(aim);
+        d.step(
+          d.speed < (id ? 5 : 7) ? 1 : 0,
+          Math.max(-1, Math.min(1, -local.x * 0.45)),
+        );
+        max = Math.max(max, Math.abs(p.x - branch(p.z, id)));
+        if (max > 5) break;
+      }
+      console.log({ id, z: d.body.position.z, max, impacts });
+      assert(-d.body.position.z >= end && max < 3.5 && impacts === 0);
+    },
+  );

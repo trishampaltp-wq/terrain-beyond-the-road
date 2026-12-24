@@ -1,5 +1,16 @@
 import * as T from "three";
-import {start,end,road,height,branch,nearest,waterY,surface,forks} from "./terrain.ts";import {landscape} from "./stream.ts"
+import {
+  start,
+  end,
+  road,
+  height,
+  branch,
+  nearest,
+  waterY,
+  surface,
+  forks,
+} from "./terrain.ts";
+import { landscape } from "./stream.ts";
 let seed = 875;
 function rand() {
   seed = (seed * 16807) % 2147483647;
@@ -7,7 +18,8 @@ function rand() {
 }
 export function land(
   scene: T.Scene,
-  obstacles: import("./obstacles.ts").Obstacles,worker?:Worker,
+  obstacles: import("./obstacles.ts").Obstacles,
+  worker?: Worker,
 ) {
   seed = 875;
   const sky = new T.Mesh(
@@ -17,8 +29,13 @@ export function land(
       depthWrite: false,
       vertexShader: `varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
       fragmentShader: `varying vec3 dir;
+ float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+ float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
  void main(){vec3 d=normalize(dir);float s=max(0.,dot(d,normalize(vec3(-.7,.38,-1.))));
  vec3 c=mix(vec3(.96,.87,.7),vec3(.12,.4,.69),smoothstep(-.06,.55,d.y));
+ vec2 q=d.xz/max(.07,d.y)*2.;
+ float cloud=noise(q)*.54+noise(q*2.1)*.26+noise(q*5.)*.13+noise(q*13.)*.07;
+ c=mix(c,vec3(.98,.955,.9),smoothstep(.48,.71,cloud)*smoothstep(.06,.32,d.y)*.84);
  gl_FragColor=vec4(c+vec3(1.,.79,.44)*(.5*pow(s,12.)+2.*pow(s,700.)),1.);
  #include <colorspace_fragment>
  }`,
@@ -37,44 +54,90 @@ export function land(
   }
   const map = new T.CanvasTexture(canvas);
   map.wrapS = map.wrapT = T.RepeatWrapping;
-  map.repeat.set(10,10);
+  map.repeat.set(10, 10);
   map.anisotropy = 8;
-  const update=landscape(scene,new T.MeshStandardMaterial({vertexColors:true,map,bumpMap:map,bumpScale:.048}),worker)
- const stream=new T.Mesh(new T.PlaneGeometry(121,12,100,12),new T.MeshStandardMaterial({color:0x328c97,transparent:true,opacity:.78,roughness:.18,metalness:.22,side:T.DoubleSide}))
- stream.geometry.rotateX(-Math.PI/2)
- const xyz=stream.geometry.attributes.position
- for(let i=0;i<xyz.count;i++)xyz.setY(i,.026*Math.sin(xyz.getX(i)*3+xyz.getZ(i)*4))
- for(let i=0;i<xyz.count;i++)xyz.setZ(i,xyz.getZ(i)-3*Math.sin(xyz.getX(i)*.048))
- stream.geometry.computeVertexNormals();stream.position.set(road(-1130),waterY,-1130);scene.add(stream)
- for(const id of [0,1,2])for (const side of [-1, 1]) {
-    const points = [],
-      idx = [];
-    for (let z = id?-forks[id-1].from:start-1; z > (id?-forks[id-1].to:end+1); z -= .4) {
-      const n = points.length / 3;
-      for (const offset of [0.67, 1.14]) {
-        const x = branch(z,id) + side * offset;
-        points.push(x, surface(x, z) + 0.024, z);
+  const update = landscape(
+    scene,
+    new T.MeshStandardMaterial({
+      vertexColors: true,
+      map,
+      bumpMap: map,
+      bumpScale: 0.048,
+    }),
+    worker,
+  );
+  const stream = new T.Mesh(
+    new T.PlaneGeometry(121, 12, 100, 12),
+    new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: T.DoubleSide,
+      uniforms: { time: { value: 0 } },
+      vertexShader: `varying vec3 pos;
+ void main(){pos=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);}`,
+      fragmentShader: `varying vec3 pos;uniform float time;
+ void main(){
+ vec2 q=pos.xz;
+ float wave=sin(11.*q.y+2.*sin(q.x*2.1-time)+time*1.6)+.54*sin(23.*q.y+q.x*4.-time*2.9)+.25*sin(42.*q.y-5.*q.x-time);
+ vec3 eye=normalize(cameraPosition-pos);
+ float f=pow(1.-clamp(eye.y+.088*wave,0.,1.),3.);
+ vec3 c=mix(vec3(.018,.137,.14),vec3(.52,.72,.83),f);
+ c+=.42*pow(max(0.,wave*.56),10.);
+ gl_FragColor=vec4(c,.52+.36*f);
+ #include <colorspace_fragment>
+ }`,
+    }),
+  );
+  stream.geometry.rotateX(-Math.PI / 2);
+  const xyz = stream.geometry.attributes.position;
+  for (let i = 0; i < xyz.count; i++)
+    xyz.setY(i, 0.026 * Math.sin(xyz.getX(i) * 3 + xyz.getZ(i) * 4));
+  for (let i = 0; i < xyz.count; i++)
+    xyz.setZ(i, xyz.getZ(i) - 3 * Math.sin(xyz.getX(i) * 0.048));
+  stream.geometry.computeVertexNormals();
+  stream.position.set(road(-1130), waterY, -1130);
+  scene.add(stream);
+  for (const id of [0, 1, 2])
+    for (const side of [-1, 1]) {
+      const points = [],
+        idx = [];
+      for (
+        let z = id ? -forks[id - 1].from : start - 1;
+        z > (id ? -forks[id - 1].to : end + 1);
+        z -= 0.4
+      ) {
+        const n = points.length / 3;
+        for (const offset of [0.67, 1.14]) {
+          const x = branch(z, id) + side * offset;
+          points.push(x, surface(x, z) + 0.024, z);
+        }
+        if (n) idx.push(n - 2, n - 1, n, n, n - 1, n + 1);
       }
-      if (n) idx.push(n - 2, n - 1, n, n, n - 1, n + 1);
+      const g = new T.BufferGeometry();
+      g.setAttribute("position", new T.Float32BufferAttribute(points, 3));
+      g.setIndex(idx);
+      scene.add(
+        new T.Mesh(
+          g,
+          new T.MeshBasicMaterial({
+            color: 0x382312,
+            transparent: true,
+            opacity: 0.16,
+            side: T.DoubleSide,
+            depthWrite: false,
+          }),
+        ),
+      );
     }
-    const g = new T.BufferGeometry();
-    g.setAttribute("position", new T.Float32BufferAttribute(points, 3));
-    g.setIndex(idx);
-    scene.add(
-      new T.Mesh(
-        g,
-        new T.MeshBasicMaterial({
-          color: 0x382312,
-          transparent: true,
-          opacity: 0.16,
-          side: T.DoubleSide,
-          depthWrite: false,
-        }),
-      ),
-    );
-  }
   // Fixed mountain skyline around the perimeter, independent of camera motion.
- const obj = new T.Object3D();
+  const clusters: {
+    mesh: T.InstancedMesh;
+    x: number;
+    z: number;
+    limit: number;
+  }[] = [];
+  const batches: T.InstancedMesh[] = [];
+  const obj = new T.Object3D();
   function batch(
     geo: T.BufferGeometry,
     count: number,
@@ -93,7 +156,7 @@ export function land(
     m.count = 0;
     m.castShadow = shadow;
     m.receiveShadow = true;
-    scene.add(m);
+    batches.push(m);
     return (
       x: number,
       y: number,
@@ -121,7 +184,7 @@ export function land(
     vertices.setXYZ(i, v.x, v.y, v.z);
   }
   stone.computeVertexNormals();
-  const rock = batch(stone, 13500);
+  const rock = batch(stone, 14200);
   const trunk = batch(new T.CylinderGeometry(0.65, 1, 1, 6), 7500);
   const pine = document.createElement("canvas");
   pine.width = 512;
@@ -143,24 +206,81 @@ export function land(
     }
     pen.stroke();
   }
+  // Add irregular drooping boughs along the silhouette with an isolated detail seed.
+  const saved = seed;
+  seed = 3671;
+  for (let layer = 0; layer < 40; layer++)
+    for (const sign of [-1, 1]) {
+      const base = 20 + layer * 20 + rand() * 25;
+      const length = (0.62 + 0.36 * rand()) * 239 * Math.pow(base / 840, 0.72);
+      const drop = 35 + rand() * 77;
+      for (let n = 0; n < 160; n++) {
+        const u = rand(),
+          x = 256 + sign * u * length,
+          y = base + drop * (u - 0.32 * u * u) + Math.sin(17 * u) * 6;
+        const shade = 70 + Math.floor((1 - u) * 50 + rand() * 130);
+        pen.strokeStyle = "rgb(" + shade + "," + shade + "," + shade + ")";
+        pen.lineWidth = 1 + rand() * 3;
+        pen.beginPath();
+        pen.moveTo(x, y);
+        pen.lineTo(x + sign * (rand() * 26), y + rand() * 58 - 21);
+        pen.stroke();
+      }
+    }
+  const blades = [];
+  for (let i = 0; i < 22; i++) {
+    const x = rand() - 0.5,
+      z = rand() - 0.5,
+      h = rand() * 0.6 + 0.4;
+    blades.push(
+      x - 0.024,
+      -0.5,
+      z,
+      x + 0.024,
+      -0.5,
+      z,
+      x * 1.46 + 0.09,
+      h - 0.5,
+      z * 1.46,
+    );
+  }
+  const tuft = new T.BufferGeometry();
+  tuft.setAttribute("position", new T.Float32BufferAttribute(blades, 3));
+  tuft.computeVertexNormals();
+  seed = saved;
   const needles = new T.CanvasTexture(pine);
   const foliage = batch(new T.PlaneGeometry(), 22500, true, needles);
-  const stalk = batch(new T.ConeGeometry(1, 1, 3), 75000, false);
+  const stalk = batch(tuft, 75000, false);
   const marker = batch(new T.BoxGeometry(), 1200);
-  for(let j=0;j<13500;j++){
- const z=start-rand()*(start-end)
- const route=forks.findIndex(f=>-z>f.from&&-z<f.to)+1
- const x=branch(z,rand()<.4?route:0)+(rand()>.5?1:-1)*(4.5+rand()**2*220)
- const {dist}=nearest(x,z)
- if(dist<4.5||Math.abs(z+1130)<8)continue
- const y=surface(x,z),r=.1+rand()**4*Math.min(4,(dist-3.2)*.26)
- const stoneHeight = r * (0.4 + rand()),
+  for (let j = 0; j < 13500; j++) {
+    const z = start - rand() * (start - end);
+    const route = forks.findIndex((f) => -z > f.from && -z < f.to) + 1;
+    const x =
+      branch(z, rand() < 0.4 ? route : 0) +
+      (rand() > 0.5 ? 1 : -1) * (4.5 + rand() ** 2 * 220);
+    const { dist } = nearest(x, z);
+    if (dist < 4.5 || Math.abs(z + 1130) < 8) continue;
+    const y = surface(x, z),
+      r = 0.1 + rand() ** 4 * Math.min(4, (dist - 3.2) * 0.26);
+    const stoneHeight = r * (0.4 + rand()),
       shade = 0.55 + rand() * 0.64,
       yaw = rand() * 6;
     obstacles.add("rock", x, y - 0.08, z, r, stoneHeight, yaw);
-    rock(x, y - 0.08, z, r, stoneHeight, r * 0.85, 0x857970, shade, yaw);
+    rock(
+      x,
+      y - 0.08,
+      z,
+      r,
+      stoneHeight,
+      r * 0.85,
+      y > 210 ? 0x818486 : 0x857970,
+      shade,
+      yaw,
+    );
     if (
-      j < 7500 && y<181+rand()*17 && dist>6 &&
+      j < 7500 &&
+      y < 181 + rand() * 17 &&
+      dist > 6 &&
       Math.abs(x - road(z)) > 7 &&
       Math.sin(x * 0.15 + z * 0.062) + rand() > 0.26
     ) {
@@ -172,7 +292,7 @@ export function land(
           x,
           y + h * 0.5,
           z,
-          h * 0.49,
+          h * 0.62,
           h,
           1,
           0x365639,
@@ -181,32 +301,151 @@ export function land(
         );
       }
     }
-    if (j < 12500 && y<204 && dist<36)
+    if (j < 12500 && y < 204 && dist < 36)
       for (let a = 0; a < 6; a++) {
         const xx = x + rand() * 3 - 1.5,
           zz = T.MathUtils.clamp(z + rand() * 3, end + 1, start - 1);
-        if (nearest(xx,zz).dist < 3.9) continue;
+        if (nearest(xx, zz).dist < 3.9) continue;
         const h = 0.12 + rand() * 0.45;
         stalk(
           xx,
           surface(xx, zz) + h * 0.4,
           zz,
-          0.06,
+          0.49,
           h,
-          0.06,
-          0xb49648,
+          0.49,
+          0xb2a355,
           0.5 + rand(),
           rand() * 6,
         );
       }
   }
-  for (const id of [0,1,2])for (let z = id?-forks[id-1].from-12:90; z > (id?-forks[id-1].to:end+5); z -= id?28:36)
-    for (const s of (id?[forks[id-1].side]:[-1,1])) {
-      const x = branch(z,id) + s * (id?2.9:3.65),
-        y = surface(x, z);
-      marker(x, y + 0.39, z, 0.13, 0.98, 0.13, 0xe4d9bc);
-      marker(x, y + 0.72, z, 0.14, 0.22, 0.14, 0x292a27);
-      marker(x, y + 0.72, z + 0.074, 0.09, 0.115, 0.02, id?0x35e5d3:0xef5821);
+  for (const id of [0, 1, 2])
+    for (
+      let z = id ? -forks[id - 1].from - 12 : 90;
+      z > (id ? -forks[id - 1].to : end + 5);
+      z -= id ? 28 : 36
+    )
+      for (const s of id ? [forks[id - 1].side] : [-1, 1]) {
+        const x = branch(z, id) + s * (id ? 2.9 : 3.65),
+          y = surface(x, z);
+        marker(x, y + 0.39, z, 0.13, 0.98, 0.13, 0xe4d9bc);
+        marker(x, y + 0.72, z, 0.14, 0.22, 0.14, 0x292a27);
+        marker(
+          x,
+          y + 0.72,
+          z + 0.074,
+          0.09,
+          0.115,
+          0.02,
+          id ? 0x35e5d3 : 0xef5821,
+        );
+      }
+
+  // Exposed river stones on either bank leave a clear lane for the crossing.
+  for (let i = 0; i < 580; i++) {
+    const offset = (rand() > 0.5 ? 1 : -1) * (5 + rand() * 47);
+    const x = road(-1130) + offset,
+      z =
+        -1130 -
+        3 * Math.sin(offset * 0.048) +
+        (rand() > 0.5 ? 1 : -1) * (3.7 + rand() * 4.8);
+    const r = 0.045 + rand() ** 4 * 0.69,
+      y = surface(x, z) - 0.05,
+      yaw = rand() * 6;
+    if (nearest(x, z).dist < 4.6) continue;
+    rock(x, y, z, r, r * 0.73, r * 0.85, 0x6d746f, 0.6 + rand() * 0.48, yaw);
+    obstacles.add("rock", x, y, z, r, r * 0.73, yaw);
+  }
+  // Patches of grass, scree and gravel collect near the shoulders.
+  const scree = batch(new T.DodecahedronGeometry(1, 0), 28000, false);
+  for (let i = 0; i < 28000; i++) {
+    const z = 90 - rand() * 3630,
+      id = forks.findIndex((f) => -z > f.from && -z < f.to) + 1;
+    const route = rand() < 0.42 ? id : 0;
+    const x =
+      branch(z, route) +
+      (rand() > 0.5 ? 1 : -1) * ((route ? 2.1 : 2.8) + rand() ** 2 * 4);
+    const y = surface(x, z),
+      r = 0.022 + rand() ** 3 * 0.135;
+    scree(
+      x,
+      y,
+      z,
+      r,
+      r * 0.45,
+      r * 0.74,
+      y > 210 ? 0x919699 : 0x8a745a,
+      0.45 + rand(),
+      rand() * 6,
+    );
+    if (y > 200 || Math.abs(z + 1130) < 7 || nearest(x, z).dist < 3.85)
+      continue;
+    for (let k = 0; k < 3; k++) {
+      const xx = x + rand() - 0.5,
+        zz = z + rand() - 0.5,
+        h = 0.15 + rand() * 0.35;
+      stalk(
+        xx,
+        surface(xx, zz) + h * 0.39,
+        zz,
+        0.4,
+        h,
+        0.4,
+        0xa5a14f,
+        0.52 + rand() * 0.7,
+        rand() * 6,
+      );
     }
-  return {sky,update};
+  }
+  // Split instancing by position so the GPU can skip whole valleys.
+  for (const batch of batches) {
+    const groups = new Map<string, number[]>();
+    const matrix = new T.Matrix4(),
+      color = new T.Color();
+    for (let i = 0; i < batch.count; i++) {
+      batch.getMatrixAt(i, matrix);
+      const key =
+        Math.floor(matrix.elements[12] / 128) +
+        "," +
+        Math.floor(matrix.elements[14] / 128);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key)!.push(i);
+    }
+    for (const [key, indices] of groups) {
+      const [a, b] = key.split(",").map(Number);
+      const mesh = new T.InstancedMesh(
+        batch.geometry,
+        batch.material,
+        indices.length,
+      );
+      mesh.castShadow = batch.castShadow;
+      mesh.receiveShadow = true;
+      indices.forEach((index, i) => {
+        batch.getMatrixAt(index, matrix);
+        batch.getColorAt(index, color);
+        mesh.setMatrixAt(i, matrix);
+        mesh.setColorAt(i, color);
+      });
+      scene.add(mesh);
+      clusters.push({
+        mesh,
+        x: a * 128 + 64,
+        z: b * 128 + 64,
+        limit: mesh.castShadow ? 430 : 172,
+      });
+    }
+    batch.dispose();
+  }
+  return {
+    sky,
+    update: (x: number, z: number) => {
+      update(x, z);
+      for (const cell of clusters)
+        cell.mesh.visible =
+          (cell.x - x) ** 2 + (cell.z - z) ** 2 < cell.limit ** 2;
+      stream.material.uniforms.time.value = performance.now() * 0.001;
+      stream.position.y = waterY + 0.014 * Math.sin(performance.now() * 0.002);
+    },
+  };
 }

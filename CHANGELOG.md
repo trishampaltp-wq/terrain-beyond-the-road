@@ -24,3 +24,4 @@
 - Added validation, automatic commits, private GitHub checks and atomic milestone pushes.
 ## Unreleased
 - Added mountain terrain, streamed heightfields and two branching trails.
+- Opened ridge slopes, corrected diagonal widths and tile normals, and added rippling water, scree and grass.
