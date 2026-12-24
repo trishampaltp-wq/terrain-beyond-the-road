@@ -1,22 +1,19 @@
 # Progress
 
-Current version v0.2.0. Latest tested gameplay commit e1b6621. Resolve the milestone with git rev-list -1 v0.2.0 and compare with git ls-remote origin refs/heads/main.
+Current version v0.3.0. Latest tested gameplay commit 8750933. Resolve the release with git rev-list -1 v0.3.0 and compare to git ls-remote origin refs/heads/main.
 
 ## Completed
 
-The original Karu Pass course, SUV, cameras and controls now use progressive bump stops, asymmetric damping, coupled suspension, speed-sensitive steering, wheel inertia, combined grip and terrain-dependent rolling resistance. Nearby trees and boulders collide. Press I for wheel telemetry.
+Driver and passenger views, live side mirrors, synchronized wheel, dashboard and moving gear lever. Fifteen camera modes including free flight. Adjustable keyboard steering, softer taps, quicker centering and countersteering. Two generated diesel loops mixed by RPM, throttle, shift and perspective. The original route, suspension and streamed obstacles remain in place.
 
-All 11 Node tests passed, including the populated 680 m route, single-wheel step, weight transfer, collisions and grip. TypeScript, production bundling and headless Chrome controls passed.
+All 15 automated tests passed, including camera transitions, obstruction, steering and the 680 m populated route. TypeScript and Vite passed. Headless Chrome verified driver, passenger, bonnet, free flight, chase, acceleration, audible signal, playback rate changes and mute.
 
-## Under development and known limitations
+## In development and known limitations
 
-No open implementation work on main. The next objective is v0.3.0 cockpit and camera work. Add a driver eye point and steering wheel driven by the current steering state, then check camera clearance near colliders.
+No unfinished code on main. Next objective is v0.4.0 procedural mountain terrain. Preserve the current route as a test fixture. Plan chunk boundaries, deterministic heights and collision continuity before expanding.
 
-Wheel contacts are rays, axle coupling is approximate and obstacle shapes are simplified. Small pebbles and guide posts remain decorative. The tyre model has no deformable carcass or soil. Hardware FPS and correspondence to a real vehicle remain unverified. Audio and world streaming are pending.
+Side mirrors alternate at reduced resolution. The rack ratio, fuel consumption and sound are approximations. No differential lock simulation or dedicated turbo, tyre or environmental sound layers yet. Hardware performance and real vehicle calibration remain unverified.
 
 ## Resume
 
-Read AGENTS.md, README.md and docs/DESIGN.md. Inspect git status and git log -5. Use Node 24 with npm ci, npm test, npm run build and npm run dev. Preserve the checkpoint and regression tests. Start major changes on a feature branch after a checkpoint.
-Steering and full route validated. Cockpit and sound in progress.
-Prepared engine audio and cabin filtering. Camera tests pass.
-All 15 automated tests and Chrome cockpit and audio smoke tests passed.
+Inspect git status and git log -5, then read AGENTS.md, docs/DESIGN.md and README.md. Use Node 24 with npm ci, npm test, npm run build and npm run dev. Checkpoint before major changes and use feature branches.

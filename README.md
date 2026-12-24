@@ -1,6 +1,6 @@
 # PROJECT TERRAIN — Beyond the Road
 
-Private browser-based off-road driving simulator. The [design brief](docs/DESIGN.md) describes the intended game. See [progress](PROGRESS.md) for implemented features. v0.2.0 includes a playable mountain route.
+Private browser-based off-road driving simulator. The [design brief](docs/DESIGN.md) describes the intended game. See [progress](PROGRESS.md) for implemented features. v0.3.0 includes a playable mountain route.
 
 Use Git, Git LFS and Node 24. Run `git lfs install --local` after cloning. Keep simulation and rendering in src, tests in tests and asset provenance in [assets](assets/README.md).
 
@@ -17,6 +17,12 @@ Run npm ci and npm run dev, then open the local URL. For offline play run npm ru
 Use W to accelerate, S to brake then reverse, A/D to steer and Space for the rear handbrake. T switches 4WD and rear drive. G selects low or high range. C cycles views. Drag to orbit. R recovers on the road. Escape opens controls, detail level and restart. Follow the markers to the 680 m goal.
 
 Press I to toggle live telemetry. Bars show compression over 290 mm. Loads are in kN. Signed longitudinal slip uses a 2 m/s denominator floor at low speed. Positive steering angles turn left.
+
+## Cockpit and audio
+
+Press 2 for the driver seat or 1 for chase. C and Shift+C cycle the 15 views. Escape opens the camera selector and steering response and engine volume sliders. Drag to look around. V toggles free flight with WASD, Q/E for height and Shift for speed. The handbrake engages during free flight.
+
+Press a key or click the game to start audio. M toggles mute. The original diesel loops blend with throttle and RPM and soften inside the cabin. The wheel uses a 15 to 1 ratio. Fuel is an estimated session gauge and does not disable the vehicle.
 
 ## Physics configuration
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.3.0
+- Added progressive keyboard steering and rapid countersteer.
+- Added original idle and loaded diesel loops with RPM and throttle mixing.
+- Added driver and passenger interiors, synchronized steering wheel, illuminated gauges, side mirrors, gear lever and 15 selectable camera modes.
+- Added chase obstruction checks, volume, mute and steering response controls.
+
 ## v0.2.0
 - Added damped springs, bump stops, axle coupling and load-sensitive combined tyre forces.
 - Stream nearby tree and boulder colliders from the rendered scenery.
@@ -16,7 +22,3 @@
 
 - Preserved the design brief and initialized the project layout, ignore rules and Git LFS.
 - Added validation, automatic commits, private GitHub checks and atomic milestone pushes.
-## Unreleased
-- Added progressive keyboard steering and rapid countersteer.
-- Added original idle and loaded diesel loops with RPM and throttle mixing.
-- Added driver and passenger interiors, synchronized steering wheel, illuminated gauges, side mirrors, gear lever and 15 selectable camera modes.
