@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.4.0
+
+- Added mountain terrain, streamed heightfields and two branching trails.
+- Opened ridge slopes, corrected diagonal widths and tile normals, and added rippling water, scree and grass.
+- Added a north-up trail map, five selectable starts, branch recovery and summit progress.
+
 ## v0.3.0
 - Added progressive keyboard steering and rapid countersteer.
 - Added original idle and loaded diesel loops with RPM and throttle mixing.
@@ -22,7 +28,3 @@
 
 - Preserved the design brief and initialized the project layout, ignore rules and Git LFS.
 - Added validation, automatic commits, private GitHub checks and atomic milestone pushes.
-## Unreleased
-- Added mountain terrain, streamed heightfields and two branching trails.
-- Opened ridge slopes, corrected diagonal widths and tile normals, and added rippling water, scree and grass.
-- Added a north-up trail map, five selectable starts, branch recovery and summit progress.

@@ -1,6 +1,6 @@
 # PROJECT TERRAIN — Beyond the Road
 
-Private browser-based off-road driving simulator. The [design brief](docs/DESIGN.md) describes the intended game. See [progress](PROGRESS.md) for implemented features. v0.3.0 includes a playable mountain route.
+Private browser-based off-road driving simulator. The [design brief](docs/DESIGN.md) describes the intended game. See [progress](PROGRESS.md) for implemented features. v0.4.0 includes a mountain road and two technical trails.
 
 Use Git, Git LFS and Node 24. Run `git lfs install --local` after cloning. Keep simulation and rendering in src, tests in tests and asset provenance in [assets](assets/README.md).
 
@@ -14,7 +14,13 @@ Inspect a milestone safely with `git worktree add --detach ../terrain-review v0.
 
 Run npm ci and npm run dev, then open the local URL. For offline play run npm run build and open dist/index.html in a WebGL2 browser. Run npm test for the fixed-step driving suite.
 
-Use W to accelerate, S to brake then reverse, A/D to steer and Space for the rear handbrake. T switches 4WD and rear drive. G selects low or high range. C cycles views. Drag to orbit. R recovers on the road. Escape opens controls, detail level and restart. Follow the markers to the 680 m goal.
+Use W to accelerate, S to brake then reverse, A/D to steer and Space for the rear handbrake. T switches 4WD and rear drive. G selects low or high range. C cycles views. Drag to orbit. R recovers on the road. Escape opens controls, detail level and restart. Follow the orange posts to the summit at the 3,500 m marker. Progress is northward displacement, not an odometer. The winding main road measures about 3.97 km along the centreline.
+
+## Explore the mountain
+
+Press B to toggle the north-up map. Teal trails branch left onto Ibex Ridge at 110 m and right onto Eagle Traverse at 1,280 m. Both rejoin the orange road. Use low range on steep sections. The ford is at 1,130 m. Escape opens Trail start. Select a location and press Go to trail to jump there. W or S releases the arrival brake.
+
+The seeded region spans 1,536 by 3,840 metres with a small recovery margin. Driving past the outer bounds returns the vehicle to Karu Pass. Terrain streams in 96 m tiles with 1, 4 and 12 m sampling. The inline worker builds distant tiles. A moving 97 by 97 collision grid uses the same height function and metre spacing as the nearest mesh. The original 680 m route remains covered by a regression test.
 
 Press I to toggle live telemetry. Bars show compression over 290 mm. Loads are in kN. Signed longitudinal slip uses a 2 m/s denominator floor at low speed. Positive steering angles turn left.
 
