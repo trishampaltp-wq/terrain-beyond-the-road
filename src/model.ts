@@ -583,6 +583,43 @@ export function vehicle() {
       m.envMapIntensity =
         (m === glass ? 1.65 : m === rubber ? 0.09 : 0.55) * (1 - 0.91 * dark);
   }
-  return { g, wheels, red, reflect, lights, selectBody };
+  // Position the running gear between each pair of simulated wheel hubs.
+  const runningGear = [0, 2].map((i) => {
+    const axle = new T.Group();
+    part(
+      axle,
+      new T.CylinderGeometry(0.062, 0.062, 1, 18),
+      trim,
+      0,
+      0,
+      0,
+    ).rotation.z = Math.PI / 2;
+    part(axle, new T.SphereGeometry(0.154, 20, 14), trim, 0, 0, 0).scale.set(
+      1.16,
+      0.91,
+      1.05,
+    );
+    disc(axle, rubber, 0, 0, 0.109, 0.104, 0.06);
+    for (const s of [-1, 1]) {
+      box(axle, trim, s * 0.346, 0, 0, 0.076, 0.19, 0.166, 0.029);
+      disc(axle, silver, s * 0.04, 0, 0.145, 0.009, 0.008);
+    }
+    bake(axle);
+    g.add(axle);
+    const left = new T.Vector3(),
+      right = new T.Vector3(),
+      across = new T.Vector3(1, 0, 0);
+    return () => {
+      g.worldToLocal(left.copy(wheels[i].position));
+      g.worldToLocal(right.copy(wheels[i + 1].position));
+      axle.position.lerpVectors(left, right, 0.5);
+      axle.scale.x = left.distanceTo(right);
+      axle.quaternion.setFromUnitVectors(across, right.sub(left).normalize());
+    };
+  });
+  function alignAxles() {
+    for (const update of runningGear) update();
+  }
+  return { g, wheels, red, reflect, lights, selectBody, alignAxles };
 }
 export { box, part, disc, bake, metal };

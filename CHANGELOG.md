@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.8.1
+
+- Add the original Summit V body with sculpted panels, glazed roof and wheel recesses. Keep Trail Classic selectable. Add articulated axle and differential visuals.
+- Add fine ground relief, mineral shading and verge vegetation. Sample ruts and relief across the tyre footprint.
+- Add click-to-lock mouse look with drag fallback. Lift low orbit over terrain, ease camera recovery and eliminate pitch dead travel.
+
 ## v0.8.0
 
 - Add a continuous 24-minute day, changing sunlight, twilight, moonlight, stars and a clock.
@@ -54,5 +60,3 @@
 
 - Preserved the design brief and initialized the project layout, ignore rules and Git LFS.
 - Added validation, automatic commits, private GitHub checks and atomic milestone pushes.
-## Unreleased
-- Add a selectable original Summit V exterior, wheel recesses, vegetation, terrain relief and a five-point tyre footprint.

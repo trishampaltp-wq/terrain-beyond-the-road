@@ -41,7 +41,7 @@ $("beam").onclick = () => {
 };
 const d = new Drive(),
   { sky, update } = land(scene, d.obstacles, d.car.soil, new WorkerTerrain()),
-  { g, wheels, red, reflect, lights, selectBody } = vehicle();
+  { g, wheels, red, reflect, lights, selectBody, alignAxles } = vehicle();
 const soil = d.car.soil,
   storageKey = "terrain.ruts.v1";
 let saved = 0;
@@ -142,6 +142,7 @@ function pause() {
   keys.clear();
   if (dialog.open) dialog.close();
   else {
+    if (document.pointerLockElement) document.exitPointerLock();
     engine.quiet();
     select.value = String(views.mode);
     syncControls();
@@ -247,11 +248,45 @@ window.onkeydown = (e) => {
   }
 };
 window.onkeyup = (e) => keys.delete(e.code);
-window.onpointermove = (e) => {
-  if (e.buttons === 1 && !dialog.open) {
-    views.drag(e.movementX, e.movementY);
+const canvas = renderer.domElement;
+let dragging = false,
+  travelled = 0;
+canvas.onpointerdown = (event) => {
+  if (event.button !== 0 || dialog.open || document.pointerLockElement) return;
+  dragging = true;
+  travelled = 0;
+};
+window.addEventListener("pointerup", () => {
+  dragging = false;
+});
+window.addEventListener("blur", () => {
+  dragging = false;
+});
+canvas.onclick = async (event) => {
+  if (
+    dialog.open ||
+    travelled > 4 ||
+    event.pointerType === "touch" ||
+    document.pointerLockElement
+  )
+    return;
+  try {
+    await canvas.requestPointerLock();
+  } catch {
+    /* Drag remains available in embedded browsers. */
   }
 };
+window.addEventListener("mousemove", (e) => {
+  if (dialog.open || (!dragging && document.pointerLockElement !== canvas))
+    return;
+  if (!e.movementX && !e.movementY) return;
+  travelled += Math.abs(e.movementX) + Math.abs(e.movementY);
+  views.drag(e.movementX, e.movementY);
+});
+document.addEventListener("pointerlockchange", () => {
+  dragging = false;
+  travelled = 0;
+});
 const axis = (a: string, b: string) =>
   Number(keys.has("Key" + a)) - Number(keys.has("Key" + b));
 
@@ -277,6 +312,7 @@ function frame(now: number) {
     w.quaternion.copy(t.quaternion);
   });
   red.emissive.setHex(d.braking ? 0xff1705 : 0x440000);
+  alignAxles();
   const p = g.position;
   const side = new T.Vector3(1, 0, 0).applyQuaternion(g.quaternion);
   chassisPose.set(p.x, p.z, side.x, side.z);

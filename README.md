@@ -1,6 +1,6 @@
 # PROJECT TERRAIN — Beyond the Road
 
-Private browser-based off-road driving simulator. The [design brief](docs/DESIGN.md) describes the intended game. See [progress](PROGRESS.md) for implemented features. v0.8.0 connects desert dunes, mountain trails and a snowy summit.
+Private browser-based off-road driving simulator. The [design brief](docs/DESIGN.md) describes the intended game. See [progress](PROGRESS.md) for implemented features. v0.8.1 connects desert dunes, mountain trails and a snowy summit.
 
 Use Git, Git LFS and Node 24. Run `git lfs install --local` after cloning. Keep simulation and rendering in src, tests in tests and asset provenance in [assets](assets/README.md).
 
@@ -13,6 +13,8 @@ Inspect a milestone safely with `git worktree add --detach ../terrain-review v0.
 ## Drive Karu Pass
 
 Run npm ci and npm run dev, then open the local URL. For offline play run npm run build and open dist/index.html in a WebGL2 browser. Run npm test for the fixed-step driving suite.
+
+Click the driving area once to lock the mouse. Move it to orbit, or look around in the cabin. Escape releases the pointer. Dragging works without pointer lock. Press 1 to return to chase. Escape > Vehicle switches between the ruby Summit V and copper Trail Classic. Both original models share the chassis, drivetrain and right-hand cockpit. The camera lifts over rising ground. Five contact samples per tyre follow the same fine relief rendered on the road.
 
 One full day takes 24 minutes of running simulation. Press L to skip to dusk, night, dawn or noon. H or the clock button cycles Auto, Low, High and Off. Auto selects low beams at twilight. High beams are narrower with greater reach. The game starts at 16:00 in Auto.
 

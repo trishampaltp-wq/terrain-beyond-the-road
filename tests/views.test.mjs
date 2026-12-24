@@ -58,3 +58,24 @@ test("a trunk behind the SUV shortens the chase camera boom", () => {
   update();
   assert(cam.position.z < 4 && cam.position.z > 2);
 });
+
+import { surface } from "../src/terrain.ts";
+test("low orbit clears terrain and reverses pitch without dead travel", () => {
+  const { d, cam, views, update, g } = rig();
+  for (const z of [0, -1320, 2100, -2725]) {
+    d.reset(z, z === -1320 ? 3 : 0);
+    views.set(9);
+    views.drag(0, 10000);
+    for (let i = 0; i < 72; i++) {
+      views.drag(17.45, 2);
+      update();
+      assert.ok(
+        cam.position.y >= surface(cam.position.x, cam.position.z) + 0.399,
+      );
+      assert.ok(cam.position.distanceTo(g.position) > 5);
+    }
+    const pitch = views.pitch;
+    views.drag(0, -2);
+    assert.ok(views.pitch > pitch);
+  }
+});

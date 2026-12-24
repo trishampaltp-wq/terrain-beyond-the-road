@@ -1,3 +1,4 @@
+import { surface } from "./terrain.ts";
 import * as T from "three";
 import { Vec3, RaycastResult } from "cannon-es";
 import { height, type Drive } from "./drive.ts";
@@ -24,6 +25,8 @@ export class Views {
   pitch = 0;
   fixed = false;
   time = 0;
+  private reach = 1;
+  private clearance = 0;
   get inside() {
     return this.mode === 1 || this.mode === 2;
   }
@@ -31,12 +34,18 @@ export class Views {
     this.mode = (i + names.length) % names.length;
     this.yaw = this.pitch = 0;
     this.fixed = false;
+    this.reach = 1;
+    this.clearance = 0;
   }
   drag(x: number, y: number) {
     if (!this.inside && this.mode !== 14 && this.mode !== 9) this.set(9);
     this.yaw -= x * 0.005;
     if (this.inside) this.yaw = T.MathUtils.clamp(this.yaw, -1.27, 1.27);
-    this.pitch = T.MathUtils.clamp(this.pitch - y * 0.005, -1.2, 1.2);
+    this.pitch = T.MathUtils.clamp(
+      this.pitch - y * 0.005,
+      this.mode === 9 ? -0.47 : -1.2,
+      this.mode === 9 ? 1.16 : 1.2,
+    );
   }
   update(
     cam: T.PerspectiveCamera,
@@ -132,6 +141,26 @@ export class Views {
       dir.applyAxisAngle(cam.up, angle);
       cam.position.copy(target).addScaledVector(dir, distance * Math.cos(lift));
       cam.position.y += distance * Math.sin(lift);
+      // Raise the full orbit over ridges before testing the boom against trees and rocks.
+      const end = cam.position;
+      let liftNeeded = 0;
+      for (let i = 1; i <= 14; i++) {
+        const t = i / 14;
+        const x = T.MathUtils.lerp(target.x, end.x, t),
+          z = T.MathUtils.lerp(target.z, end.z, t);
+        const floor = surface(x, z) + 0.41;
+        liftNeeded = Math.max(
+          liftNeeded,
+          (floor - T.MathUtils.lerp(target.y, end.y, t)) / t,
+        );
+      }
+      this.clearance = Math.max(
+        liftNeeded,
+        this.clearance * Math.exp(-dt * 10),
+      );
+      end.y += this.clearance;
+      const boom = target.distanceTo(end);
+      let allowed = 1;
       const hit = new RaycastResult();
       const v = (pt: T.Vector3) => new Vec3(pt.x, pt.y, pt.z);
       // Exclude the chassis, but keep the terrain and streamed scenery.
@@ -143,16 +172,19 @@ export class Views {
           hit,
         )
       ) {
-        cam.position.lerp(
-          target,
-          1 - Math.max(0.15, (hit.distance - 0.35) / distance),
-        );
+        allowed = T.MathUtils.clamp((hit.distance - 0.35) / boom, 0.15, 1);
       }
+      this.reach = Math.min(
+        allowed,
+        this.reach + (1 - this.reach) * (1 - Math.exp(-dt * 6)),
+      );
+      cam.position.lerp(target, 1 - this.reach);
       cam.position.y = Math.max(
         cam.position.y,
-        height(cam.position.x, cam.position.z) + 0.4,
+        surface(cam.position.x, cam.position.z) + 0.4,
       );
-      if (mode !== 11) target.y += 0.62;
+      if (mode !== 11)
+        target.y += 0.62 * T.MathUtils.smoothstep(lift, -0.16, 0.24);
     }
     cam.lookAt(target);
   }
