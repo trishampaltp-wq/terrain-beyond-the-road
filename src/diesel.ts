@@ -81,9 +81,9 @@ export class Diesel {
     const target = Math.max(0, shaft * sign * reduction);
     const rpm = this.rpm;
     this.cut = rpm > 4450 || (this.cut && rpm > 4150);
-    // Reduce injected fuel during Titan gear changes, then restore it with clutch take-up.
+    // Reduce injected fuel during gear changes, then restore it with clutch take-up.
     const titan = spec === fleet.monster;
-    if (titan) pedal *= 1 - 0.76 * sat(this.shift / 0.12);
+    pedal *= 1 - (titan ? 0.76 : 0.58) * sat(this.shift / 0.12);
     const exhaust = fuel && !this.cut ? pedal : 0;
     this.boost +=
       (sat((rpm - 800) / (titan ? 1440 : 1000)) * exhaust - this.boost) *
@@ -101,7 +101,14 @@ export class Diesel {
         ) *
         (titan ? 0.69 + 0.31 * this.boost : 0.81 + 0.19 * this.boost) +
         friction);
-    const net = combustion - friction;
+    // Pumping loss ramps in above idle on closed-throttle overrun.
+    const pumping =
+      scale *
+      10 *
+      sat((rpm - 1150) / 1650) *
+      (1 - sat(pedal * 4)) *
+      (park ? 0 : 1);
+    const net = combustion - friction - pumping;
     const inertia = spec.flywheel;
     const engagement = park
       ? 0

@@ -74,8 +74,9 @@ export class Chassis extends RaycastVehicle {
     // The tyre bridges narrow dips. Sample across its width and along the rolling direction.
     const axle = w.axleWorld;
     const bed = (x: number, z: number) => this.soil.depth(x, z, true);
-    const x = axle.x * 0.102,
-      z = axle.z * 0.102;
+    const patch = 0.102 * this.spec.footprint;
+    const x = axle.x * patch,
+      z = axle.z * patch;
     const depth =
       bed(p.x, p.z) * 0.44 +
       0.14 *
@@ -138,7 +139,12 @@ export class Chassis extends RaycastVehicle {
         travel - w.maxSuspensionTravel * (longTravel ? 0.59 : 0.6724),
       );
       const rate = w.suspensionRelativeVelocity;
-      const damping = rate < 0 ? w.dampingCompression : w.dampingRelaxation;
+      // Low-speed compression controls pitch. The valve opens on sharp ridges.
+      const lowSpeed = 1 / (1 + (rate / 0.62) ** 2);
+      const damping =
+        rate < 0
+          ? w.dampingCompression * (1 + 0.16 * lowSpeed)
+          : w.dampingRelaxation;
       const normal = Math.min(1.6, w.clippedInvContactDotSuspension);
       const force =
         (travel * w.suspensionStiffness +

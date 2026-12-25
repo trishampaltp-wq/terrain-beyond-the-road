@@ -132,3 +132,22 @@ for (const id of Object.keys(fleet))
       if (i === 180) assert.ok(remaining < 0.01);
     }
   });
+
+test("downhill overrun cuts fuel and low range multiplies braking at matched rpm", () => {
+  for (const id of Object.keys(fleet)) {
+    const probe = (low) => {
+      const d = rig();
+      d.configure(id);
+      const engine = d.engine;
+      engine.omega = 260;
+      const shaft = 280 / (15 * fleet[id].final * (low ? 2.3 : 1));
+      let force = 0;
+      for (let tick = 0; tick < 120; tick++)
+        force = engine.step(1 / 120, 0, shaft, false, low, false, true);
+      assert.equal(engine.fuelRate, 0);
+      assert.ok(force < 0);
+      return -force;
+    };
+    assert.ok(probe(true) > probe(false) * 1.9);
+  }
+});

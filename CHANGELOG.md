@@ -79,3 +79,7 @@ All four vehicles have slower, rate-limited shock extension, tapered bodywork an
 
 - Preserved the design brief and initialized the project layout, ignore rules and Git LFS.
 - Added validation, automatic commits, private GitHub checks and atomic milestone pushes.
+
+## In development v1.0.2
+
+Speed-sensitive compression, scaled rut sampling, reduced shift torque and downhill engine braking.
