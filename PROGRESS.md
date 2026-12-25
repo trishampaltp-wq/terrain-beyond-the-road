@@ -31,3 +31,5 @@ Inspect git status and git log -5, read AGENTS.md, README.md and docs/DESIGN.md,
 ## In development v1.0.1
 
 Titan long-travel damping, progressive stops, turbo response and shift fuel control.
+
+Meter rebound speed on all four vehicles and increase extension damping.

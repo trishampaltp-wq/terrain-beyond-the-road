@@ -79,3 +79,5 @@
 ## In development v1.0.1
 
 Titan long-travel damping, progressive stops, turbo response and shift fuel control.
+
+Meter rebound speed on all four vehicles and increase extension damping.

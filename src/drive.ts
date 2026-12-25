@@ -88,7 +88,7 @@ export class Drive {
           maxSuspensionTravel: 0.29,
           suspensionStiffness: z < 0 ? 38000 : 35500,
           dampingCompression: 3250,
-          dampingRelaxation: 4750,
+          dampingRelaxation: 3250 * 1.98,
 
           maxSuspensionForce: 32000,
         });
@@ -121,7 +121,7 @@ export class Drive {
         maxSuspensionTravel: s.travel,
         suspensionStiffness: s.spring * (i < 2 ? 1 : 35500 / 38000),
         dampingCompression: s.damper,
-        dampingRelaxation: (s.damper * 4750) / 3250,
+        dampingRelaxation: s.damper * (s === fleet.monster ? 1.76 : 1.98),
         maxSuspensionForce: (32000 * s.mass) / 1950,
       });
     });

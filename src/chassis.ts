@@ -41,7 +41,13 @@ export class Chassis extends RaycastVehicle {
       (this.spec.hub * Math.max(0, t.strokeRate) +
         h * k * (w.suspensionRestLength - old)) /
       (this.spec.hub + h * w.dampingRelaxation + h * h * k);
-    const limit = Math.min(w.suspensionRestLength, old + h * speed);
+    // Rebound valve limits oil flow on deep strokes. Compression stays free to follow impacts.
+    const maxExtension =
+      w.maxSuspensionTravel * (this.spec === fleet.monster ? 1.65 : 2);
+    const limit = Math.min(
+      w.suspensionRestLength,
+      old + h * Math.min(speed, maxExtension),
+    );
     if (!w.isInContact || w.suspensionLength > limit) {
       w.suspensionLength = limit;
       t.strokeRate = (limit - old) / h;

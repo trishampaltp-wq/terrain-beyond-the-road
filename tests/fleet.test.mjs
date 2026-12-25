@@ -110,3 +110,25 @@ test("Titan turbo loses boost when fuel runs out even at full pedal", () => {
   d.engine.step(1 / 120, 1, 0, false, false, true, false);
   assert.ok(d.engine.boost < 0.6);
 });
+
+for (const id of Object.keys(fleet))
+  test(id + " meters rebound from full compression over a ledge", () => {
+    const d = rig();
+    d.configure(id);
+    d.body.position.y += 50;
+    const w = d.car.wheelInfos[0],
+      travel = w.maxSuspensionTravel;
+    w.suspensionLength = w.suspensionRestLength - travel;
+    for (let i = 1; i <= 180; i++) {
+      const before = w.suspensionLength;
+      d.step(0, 0, true);
+      const remaining = (w.suspensionRestLength - w.suspensionLength) / travel;
+      assert.ok(
+        w.suspensionLength >= before &&
+          w.suspensionLength - before <= (travel * 2.01) / 120 &&
+          remaining >= 0,
+      );
+      if (i === 24) assert.ok(remaining > 0.55 && remaining < 0.8);
+      if (i === 180) assert.ok(remaining < 0.01);
+    }
+  });
