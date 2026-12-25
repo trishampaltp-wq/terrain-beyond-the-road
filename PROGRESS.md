@@ -1,8 +1,10 @@
 # Progress
 
-Current version v0.9.0. Latest optimization commit 0d8f1d9. Resolve the latest stable commit via git rev-list -1 v0.9.0 and compare with git ls-remote origin refs/heads/main.
+Current version v1.0.0. Latest truck physics commit 6ef9476. Resolve the release with git rev-list -1 v1.0.0 and compare against git ls-remote origin refs/heads/main.
 
 ## Completed
+
+v1.0.0 adds the Canyon pickup (6) and Titan monster truck (7), separate engine and chassis profiles, revised SUV rooflines, size-aware cameras, fuel recovery and terrain detail switching. All 51 automated tests passed, including a 100 m Falcon Peak climb for each truck. Chrome verified all four exteriors, truck shortcuts, acceleration, recovery, the night cockpit and low-angle mouse look. A 14-frame High preset comparison at 1120 × 630 in Chrome SwiftShader measured 2.37 FPS on v0.9.0 and 2.70 on v1.0.0. Triangles per frame fell from 587k to 495k. The short software benchmark does not predict GPU performance.
 
 v0.9.0 adds partial rut updates, simpler distant rocks, reduced reflection work, an FPS counter and optional automatic resolution control. Both vehicles accumulate surface deposits. Chrome verified mouse lock, driving, both vehicles, night cockpit and all three quality levels. In a short 14-frame 1120 × 630 High-detail Amber Dunes acceleration test after 9 warm-up frames, Chrome SwiftShader increased from 2.02 to 2.41 FPS and submitted about 587k triangles per frame versus 839k previously. This is software rendering and the test is too short to establish GPU performance.
 
@@ -18,11 +20,10 @@ Wheel loads and slip now change soft ground. Tracks affect suspension, grip and 
 
 ## In development and known limitations
 
-No unfinished code on main. Both bodies share vehicle physics and cockpit geometry. Mouse lock availability depends on browser permissions. Engine and clutch parameters are estimates. Headlights use spotlights without separate beam shadow maps. Reflections use a static panorama plus a reduced-rate tailgate camera. Shock response is an approximation without measured vehicle data. Wheel contact deforms locally while the rigid body floor stays fixed. Tracks render near the camera and browser storage limits apply. Snow and sand resistance, drivetrain constraints and diesel sounds are approximations. Off-route cliffs can be impassable. Real vehicle calibration and hardware FPS are unverified.
+No unfinished code on main. The SUVs share a chassis. All vehicles use the same cockpit layout and diesel source recordings. The trucks have distinct tuning. Mouse lock availability depends on browser permissions. Engine and clutch parameters are estimates. Headlights use spotlights without separate beam shadow maps. Reflections use a static panorama plus a reduced-rate tailgate camera. Shock response is an approximation without measured vehicle data. Wheel contact deforms locally while the rigid body floor stays fixed. Tracks render near the camera and browser storage limits apply. Snow and sand resistance, drivetrain constraints and diesel sounds are approximations. Off-route cliffs can be impassable. Real vehicle calibration and hardware FPS are unverified.
 
-Next objective is hardware testing before v1.0.0. Measure frame pacing in forest, snow and night scenes and tune the adaptive resolution thresholds.
+Next objective is v1.0.1 hardware testing. Profile frame pacing on a gaming GPU, then refine truck suspension and steering from driving feedback.
 
 ## Resume
 
 Inspect git status and git log -5, read AGENTS.md, README.md and docs/DESIGN.md, then use Node 24 with npm ci, npm test, npm run build and npm run dev. Checkpoint before major changes. Use feature branches and preserve the offline build.
-Truck engine, tyre, mass and travel profiles passed 48 tests. Bodywork pending on feature/release.

@@ -1,4 +1,5 @@
 import {
+  contactRadius,
   night,
   clock,
   dusk,
@@ -63,6 +64,7 @@ export function land(
  }`,
     }),
   );
+  sky.renderOrder = 100;
   scene.add(sky);
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 1024;
@@ -77,7 +79,7 @@ export function land(
   const map = new T.CanvasTexture(canvas);
   map.wrapS = map.wrapT = T.RepeatWrapping;
   map.repeat.set(10, 10);
-  map.anisotropy = 8;
+  map.anisotropy = 4;
   // Seamless fractal grain, generated once. Random stream is independent of obstacle placement.
   const side = 256,
     field = new Uint8Array(side * side);
@@ -118,6 +120,7 @@ export function land(
   const refine = detail(scene, ground, soil, bounds);
   ground.onBeforeCompile = (shader) => {
     shader.uniforms.geology = { value: strataMap };
+    shader.uniforms.wheelRadius = contactRadius;
     shader.uniforms.carPose = { value: chassisPose };
     shader.uniforms.wheels = { value: tyrePositions };
     shader.uniforms.wind = clock;
@@ -130,7 +133,7 @@ export function land(
         "#include <begin_vertex>\nrefined=step(1.5,climate.x);biome=climate;biome.x-=2.*refined;terrainPoint=position;",
       );
     shader.fragmentShader =
-      "uniform sampler2D geology;uniform vec4 carPose;uniform vec3 wheels[4];uniform float wind,night; uniform vec2 patchCenter;varying float refined;varying vec3 biome;varying vec3 terrainPoint;\n" +
+      "uniform float wheelRadius;uniform sampler2D geology;uniform vec4 carPose;uniform vec3 wheels[4];uniform float wind,night; uniform vec2 patchCenter;varying float refined;varying vec3 biome;varying vec3 terrainPoint;\n" +
       shader.fragmentShader
         .replace(
           "#include <color_fragment>",
@@ -143,7 +146,7 @@ export function land(
  diffuseColor.rgb*=1.-.47*(1.-smoothstep(.38,1.35,length(local*vec2(1.,.49))))*(1.-smoothstep(.65,1.9,separation));
  for(int i=0;i<4;i++){
  vec3 r=terrainPoint-wheels[i];
- diffuseColor.rgb*=1.-.65*(1.-smoothstep(.09,.53,length(r.xz)))*(1.-smoothstep(.45,.82,abs(r.y)));
+ diffuseColor.rgb*=1.-.65*(1.-smoothstep(.09,.53,length(r.xz)*.405/wheelRadius))*(1.-smoothstep(wheelRadius+.045,wheelRadius+.415,abs(r.y)));
  }
  }
  vec2 shadePos=terrainPoint.xz*.022+vec2(wind*.018,0.);
@@ -157,24 +160,28 @@ export function land(
  float channel=texture2D(geology,groundUV*.19+breakup*.095).r;
  float mottling=.89+.52*(breakup-.5)+.28*(channel-.5);
  float incline=1.-abs(normalize(cross(dFdx(terrainPoint),dFdy(terrainPoint))).y);
- float strata=sin(terrainPoint.y*4.7+sin(terrainPoint.x*.34)+breakup*8.+channel*3.);
+ float strata=sin(terrainPoint.y*2.74+sin(terrainPoint.x*.34)+breakup*12.+channel*5.);
+ float erosion=texture2D(geology,terrainPoint.xz*.014+terrainPoint.y*vec2(.009,.004)).r;
+ float crags=smoothstep(.22,.78,erosion*.65+channel*.35);
  float exposed=smoothstep(.09,.34,incline)*(1.-biome.y);
- diffuseColor.rgb*=1.+(stoneGrain-.88)*.69*closeUp+(mottling-.91)*.43+exposed*(.13*strata-.12);
+ diffuseColor.rgb*=1.+(stoneGrain-.88)*.69*closeUp+(mottling-.91)*.43+exposed*(.085*strata-.22+.19*crags);
  float patina=smoothstep(.28,.69,breakup*.64+channel*.36);
  diffuseColor.rgb*=mix(vec3(.94,.88,.81),vec3(1.05,1.045,1.04),patina);
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.24,.18,.135)*(.58+.8*channel+.22*strata),exposed*.62);
+ diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.114,.089,.071),vec3(.39,.318,.241),crags)*(.52+.82*channel+.16*strata),exposed*.7);
+ diffuseColor.rgb*=1.+(erosion-.5)*.24*(1.-biome.y);
+ diffuseColor.rgb+=biome.y*vec3(.035,.05,.085)*(1.-crags);
  float wet=(1.-smoothstep(4.,15.,abs(terrainPoint.z+1130.+sin(terrainPoint.x*.048)*3.)))*(1.-biome.y);
  diffuseColor.rgb*=1.-.32*wet;
- float ripple=sin(terrainPoint.x*19.+terrainPoint.z*6.+sin(terrainPoint.z*1.5)*1.8+sin(terrainPoint.x*.8)*2.+channel*5.+breakup*18.);
- diffuseColor.rgb*=1.+biome.x*closeUp*(ripple*.063-.032);
+ if(biome.x>.01&&closeUp>0.){ float ripple=sin(terrainPoint.x*19.+terrainPoint.z*6.+sin(terrainPoint.z*1.5)*1.8+sin(terrainPoint.x*.8)*2.+channel*5.+breakup*18.);
+ diffuseColor.rgb*=1.+biome.x*closeUp*(ripple*.063-.032);}
  float glazing=smoothstep(.12,.88,biome.z);
- float fissure=abs(sin(terrainPoint.x*1.8+terrainPoint.z*.53+sin(terrainPoint.z*2.1)*.47+sin(terrainPoint.x*9.)*.043));
+ if(glazing>.001){float fissure=abs(sin(terrainPoint.x*1.8+terrainPoint.z*.53+sin(terrainPoint.z*2.1)*.47+sin(terrainPoint.x*9.)*.043));
  float vein=(1.-smoothstep(.0,.046,fissure))*closeUp;
  diffuseColor.rgb*=1.-.4*glazing;
  diffuseColor.rgb+=vec3(.15,.22,.28)*vein*glazing;
 
  float shine=pow(1.-abs(eye.y),3.);
- diffuseColor.rgb+=vec3(.11,.21,.28)*shine*glazing;
+ diffuseColor.rgb+=vec3(.11,.21,.28)*shine*glazing;}
  `,
         )
         .replace(

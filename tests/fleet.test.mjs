@@ -52,3 +52,32 @@ test("switching body replaces one collider and retains ruts", () => {
     assert.equal(d.body.mass, fleet[id].mass);
   }
 });
+
+import { branch } from "../src/terrain.ts";
+for (const id of ["pickup", "monster"]) {
+  test(
+    id +
+      " handles a low-range climb and returns to the same truck after recovery",
+    () => {
+      const d = new Drive();
+      d.configure(id);
+      d.low = true;
+      d.locks = 1;
+      d.reset(-1320, 3);
+      for (let i = 0; i < 5400 && d.body.position.z > -1420; i++) {
+        const p = d.body.position,
+          aim = p.clone();
+        aim.set(branch(p.z - 5, 3), p.y, p.z - 5);
+        const local = d.body.pointToLocalFrame(aim);
+        d.step(
+          d.speed < 3.8 ? 1 : 0,
+          Math.max(-1, Math.min(1, -local.x * 0.45)),
+        );
+      }
+      assert.ok(d.body.position.z <= -1420);
+      d.reset();
+      assert.equal(d.vehicle, id);
+      assert.equal(d.engine.spec, fleet[id]);
+    },
+  );
+}

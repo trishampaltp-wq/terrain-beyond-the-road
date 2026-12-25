@@ -1,3 +1,4 @@
+import { fleet, type VehicleId } from "./fleet.ts";
 import { finishPaint } from "./finish.ts";
 import { reflections } from "./lighting.ts";
 import * as T from "three";
@@ -86,7 +87,8 @@ function bake(g: T.Group) {
     }
   groups.forEach((parts, m) => {
     const mesh = new T.Mesh(mergeGeometries(parts), m);
-    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.castShadow = m !== silver && m !== red && m !== amber;
+    mesh.receiveShadow = true;
     g.add(mesh);
   });
 }
@@ -157,7 +159,7 @@ function tyre() {
   return g;
 }
 // Horizontal superellipse sections define shoulder, waist and roof lines.
-function shell(g: T.Group, m: T.Material, sections: number[][]) {
+function shell(g: T.Group, m: T.Material, sections: number[][], hub = 1.18) {
   const positions: number[] = [],
     indices: number[] = [],
     uv: number[] = [];
@@ -172,7 +174,7 @@ function shell(g: T.Group, m: T.Material, sections: number[][]) {
         (Math.abs(sx) ** (2 / power) + Math.abs(sz) ** (2 / power)) **
         (power / 2);
       const z = (front + back) / 2 + ((back - front) * 0.5 * sz) / norm;
-      const wheel = Math.hypot(Math.abs(z) - 1.18, y + 0.26);
+      const wheel = Math.hypot(Math.abs(z) - hub, y + 0.26);
       const inset =
         y < 0.28 ? 0.32 * (1 - T.MathUtils.smoothstep(wheel, 0.47, 0.535)) : 0;
       const contour =
@@ -264,8 +266,8 @@ function summit(
     box(g, trim, x, 0.315, 2.014, 0.011, 0.332, 0.017, 0);
   box(g, trim, 0, 0.585, 2.018, 0.186, 0.049, 0.042);
   disc(g, glass, 0, 0.585, 2.045, 0.017, 0.023);
-  box(g, trim, 0, 1.369, 0.59, 1.09, 0.021, 1.23, 0.01);
-  box(g, glass, 0, 1.378, 0.59, 1.055, 0.013, 1.198);
+  box(g, trim, 0, 1.386, 0.59, 1.09, 0.021, 1.23, 0.01);
+  box(g, glass, 0, 1.397, 0.59, 1.055, 0.013, 1.198);
   box(g, trim, 0, 0.402, -2.009, 1.18, 0.386, 0.082, 0.06);
   for (let i = -7; i <= 7; i++)
     bar(
@@ -417,6 +419,181 @@ function summit(
   bake(g);
   return g;
 }
+function truck(
+  body: T.MeshPhysicalMaterial,
+  lens: T.Material,
+  monster: boolean,
+  plate: T.Material,
+) {
+  const g = new T.Group(),
+    base = monster ? 1.68 : 1.485,
+    tail = monster ? 2.51 : 2.39;
+  // Rounded bonnet and shoulder flowing into a short cab and an open, ribbed bed.
+  shell(
+    g,
+    body,
+    [
+      [-0.045, 0.86, -2.23, 0.56, 0.33],
+      [0.08, 0.948, -2.28, 0.61, 0.33],
+      [0.16, 0.976, -2.31, 0.612, 0.32],
+      [0.224, 0.99, -2.313, 0.62, 0.3],
+      [0.285, 0.996, -2.31, 0.62, 0.3],
+      [0.49, 1.01, -2.295, 0.62, 0.3],
+      [0.61, 0.98, -2.24, 0.61, 0.31],
+      [0.68, 0.915, -2.04, 0.59, 0.34],
+      [0.723, 0.78, -1.33, 0.55, 0.35],
+      [0.724, 0.01, -0.32, -0.28, 0.4],
+    ],
+    base,
+  );
+  shell(g, glass, [
+    [0.665, 0.934, -1.14, 0.569, 0.245],
+    [0.73, 0.905, -1.11, 0.568, 0.24],
+    [1.214, 0.79, -0.584, 0.461, 0.29],
+    [1.28, 0.738, -0.445, 0.412, 0.34],
+  ]);
+  shell(g, body, [
+    [1.206, 0.807, -0.607, 0.518, 0.27],
+    [1.28, 0.796, -0.525, 0.514, 0.31],
+    [1.335, 0.711, -0.415, 0.416, 0.35],
+    [1.35, 0.03, -0.03, 0.03, 0.35],
+  ]);
+  box(g, trim, 0, -0.095, 0, 1.32, 0.218, tail * 1.92, 0.072);
+  box(g, trim, 0, 0.204, (tail + 0.5) / 2, 1.89, 0.16, tail - 0.56, 0.05);
+  for (let j = -6; j <= 6; j++)
+    box(
+      g,
+      rubber,
+      j * 0.125,
+      0.298,
+      (tail + 0.5) / 2,
+      0.056,
+      0.039,
+      tail - 0.68,
+      0.012,
+    );
+  box(g, body, 0, 0.433, tail - 0.076, 1.94, 0.56, 0.15, 0.074);
+  box(g, trim, 0, 0.706, tail - 0.073, 1.91, 0.048, 0.15);
+  box(g, trim, 0, 0.525, tail, 0.32, 0.073, 0.03);
+  box(g, trim, 0, 0.055, tail - 0.04, 2.03, 0.183, 0.284, 0.052);
+  box(g, trim, 0, 0.271, tail, 0.496, 0.164, 0.025);
+  part(g, new T.PlaneGeometry(0.446, 0.132), plate, 0, 0.268, tail + 0.017);
+  box(g, trim, 0, 0.409, -2.305, 1.22, 0.446, 0.103, 0.05);
+  for (let j = 0; j < 5; j++)
+    box(g, silver, 0, 0.251 + j * 0.076, -2.361, 1.12, 0.018, 0.021);
+  box(g, trim, 0, 0.075, -2.283, 2.02, 0.214, 0.23, 0.063);
+  box(g, silver, 0, 0.003, -2.403, 0.866, 0.184, 0.036, 0.018);
+  box(g, red, 0, 1.225, 0.516, 0.345, 0.058, 0.023);
+  for (const s of [-1, 1]) {
+    box(
+      g,
+      body,
+      s * 0.919,
+      0.41,
+      (tail + 0.52) / 2,
+      0.177,
+      0.58,
+      tail - 0.53,
+      0.072,
+    );
+    box(
+      g,
+      trim,
+      s * 0.918,
+      0.707,
+      (tail + 0.52) / 2,
+      0.188,
+      0.046,
+      tail - 0.53,
+    );
+    box(
+      g,
+      body,
+      s * 0.779,
+      0.96,
+      -0.825,
+      0.088,
+      0.086,
+      0.77,
+      0.036,
+    ).rotation.x = -0.81;
+    box(g, body, s * 0.827, 0.977, 0.42, 0.127, 0.67, 0.192, 0.054).rotation.z =
+      s * 0.19;
+    box(g, trim, s * 0.984, 0.69, -0.801, 0.292, 0.064, 0.073);
+    box(g, trim, s * 1.11, 0.79, -0.804, 0.239, 0.181, 0.151, 0.042);
+    box(g, silver, s * 1.11, 0.79, -0.72, 0.201, 0.133, 0.023);
+    box(g, silver, s * 1.018, 0.538, 0.162, 0.046, 0.042, 0.19);
+    box(g, trim, s * 0.944, 0.004, -0.22, 0.207, 0.112, 1.66);
+    box(g, trim, s * 0.78, 0.464, -2.254, 0.372, 0.218, 0.141, 0.04);
+    for (const x of [0.699, 0.827])
+      disc(g, lens, s * x, 0.467, -2.33, 0.058, 0.019);
+    box(g, lens, s * 0.757, 0.567, -2.33, 0.322, 0.025, 0.025);
+    box(g, trim, s * 0.827, 0.434, tail, 0.211, 0.497, 0.068, 0.034);
+    box(g, red, s * 0.827, 0.487, tail + 0.039, 0.163, 0.318, 0.047, 0.022);
+    box(g, ivory, s * 0.827, 0.273, tail + 0.04, 0.149, 0.062, 0.047);
+    box(g, rubber, s * 0.883, -0.1, base + 0.469, 0.275, 0.32, 0.057);
+    for (const z of [-base, base]) {
+      const arch = part(
+        g,
+        new T.TorusGeometry(monster ? 0.69 : 0.549, 0.083, 8, 32, Math.PI),
+        trim,
+        s * 0.98,
+        -0.235,
+        z,
+      );
+      arch.rotation.y = Math.PI / 2;
+      arch.scale.z = 1.61;
+    }
+    if (monster) {
+      for (const sign of [-1, 1]) {
+        box(
+          g,
+          body,
+          s * 0.68,
+          -0.297,
+          sign * 0.786,
+          0.091,
+          0.09,
+          1.8,
+        ).rotation.x = sign * 0.224;
+        box(g, trim, s * 0.68, -0.496, sign * 0.786, 0.11, 0.091, 1.82);
+      }
+      box(g, trim, s * 0.751, 1.02, 0.719, 0.09, 0.811, 0.097).rotation.x = 0.2;
+      box(g, trim, s * 0.746, 0.936, 1.012, 0.088, 0.07, 1.13).rotation.x =
+        0.831;
+    }
+  }
+  if (monster) {
+    box(g, trim, 0, 1.407, 0.654, 1.64, 0.142, 0.146);
+    for (let j = -5; j <= 5; j++)
+      box(g, lens, j * 0.138, 1.411, 0.571, 0.106, 0.088, 0.039);
+    for (const z of [0.544, 1.158, 1.727])
+      box(g, trim, 0, -0.427, z, 1.533, 0.087, 0.084);
+  }
+  bake(g);
+  return g;
+}
+// Keep the running gear fixed while rolling the shoulders in toward the roof.
+function contour(group: T.Group, modern: boolean) {
+  for (const mesh of group.children) {
+    if (!(mesh instanceof T.Mesh)) continue;
+    const pos = mesh.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i),
+        y = pos.getY(i),
+        z = pos.getZ(i);
+      const roof = T.MathUtils.smoothstep(y, 0.63, 1.4);
+      const taper = modern ? 0.09 : 0.12;
+      pos.setXYZ(
+        i,
+        x * (1 - taper * roof),
+        y - 0.062 * roof * (x * x + 0.21 * z * z),
+        z - roof * (z - 0.49) * (modern ? 0.16 : 0.18),
+      );
+    }
+    pos.needsUpdate = true;
+  }
+}
 export function vehicle() {
   const lens = new T.MeshStandardMaterial({ color: 0xa7b4bc });
   const panorama = reflections();
@@ -426,10 +603,10 @@ export function vehicle() {
   }
   const g = new T.Group();
   box(g, trim, 0, -0.1, 0, 1.48, 0.29, 3.66, 0.08);
-  box(g, paint, 0, 0.33, 0, 1.82, 0.57, 3.81, 0.11);
+  box(g, paint, 0, 0.33, 0, 1.82, 0.57, 3.81, 0.184);
   box(g, paint, 0, 0.048, 0, 1.8, 0.29, 1.42, 0.045);
   box(g, paint, 0, 0.62, -1.28, 1.73, 0.16, 1.24, 0.068);
-  box(g, paint, 0, 0.925, 0.585, 1.77, 0.83, 2.62, 0.09);
+  box(g, paint, 0, 0.925, 0.585, 1.77, 0.83, 2.62, 0.168);
   box(g, ivory, 0, 1.368, 0.59, 1.87, 0.124, 2.76, 0.052);
   box(g, glass, 0, 0.978, -0.744, 1.58, 0.623, 0.06, 0.03);
   box(g, trim, 0, 0.98, 1.9, 1.65, 0.64, 0.068, 0.032);
@@ -542,16 +719,29 @@ export function vehicle() {
   classic.add(...g.children.slice());
   const pearl = paint.clone();
   pearl.color.setHex(0x9d1426);
-  const rubyCoat = finishPaint([pearl]),
-    classicCoat = finishPaint([paint]);
-  const coat: typeof rubyCoat = (d, dt) =>
-    (classic.visible ? classicCoat : rubyCoat)(d, dt);
+  const blue = paint.clone(),
+    gold = paint.clone();
+  blue.color.setHex(0x197994);
+  gold.color.setHex(0xffac15);
+  const coatings = {
+    summit: finishPaint([pearl]),
+    classic: finishPaint([paint]),
+    pickup: finishPaint([blue]),
+    monster: finishPaint([gold]),
+  };
+  const coat: typeof coatings.summit = (d, dt) => coatings[d.vehicle](d, dt);
   const sport = summit(
     pearl,
     lens,
     new T.MeshBasicMaterial({ map: new T.CanvasTexture(plate) }),
   );
-  g.add(classic, sport);
+  contour(sport, true);
+  contour(classic, false);
+  const tag = new T.MeshBasicMaterial({ map: new T.CanvasTexture(plate) });
+  const pickup = truck(blue, lens, false, tag),
+    monster = truck(gold, lens, true, tag);
+  const bodies = { summit: sport, classic, pickup, monster };
+  g.add(classic, sport, pickup, monster);
   // A tinted, reduced-rate view behind the SUV for the flat tailgate glass.
   const target = new T.WebGLRenderTarget(320, 112);
   target.texture.repeat.x = -1;
@@ -571,14 +761,21 @@ export function vehicle() {
     0.98,
     1.949,
   );
-  function selectBody(modern: boolean) {
-    classic.visible = !modern;
-    sport.visible = modern;
-    pane.position.set(0, modern ? 0.974 : 0.98, modern ? 1.847 : 1.949);
-    pane.rotation.x = modern ? -0.452 : 0;
-    pane.scale.set(modern ? 0.87 : 1, modern ? 0.96 : 1, 1);
+  let truckMode = false;
+  function selectBody(id: VehicleId) {
+    for (const [name, body] of Object.entries(bodies))
+      body.visible = name === id;
+    const spec = fleet[id],
+      modern = id === "summit";
+    truckMode = id === "pickup" || id === "monster";
+    const r = spec.radius / 0.405;
+    for (const w of wheels)
+      w.children[0].scale.set(r, r, id === "monster" ? 2.98 : r);
+    pane.position.set(0, modern ? 0.927 : 0.945, modern ? 1.733 : 1.835);
+    pane.rotation.x = modern ? -0.88 : -0.45;
+    pane.scale.set(modern ? 0.82 : 0.88, modern ? 1.22 : 1.03, 1);
   }
-  selectBody(true);
+  selectBody("summit");
   let stamp = -Infinity,
     frames = 4;
   function reflect(
@@ -590,7 +787,7 @@ export function vehicle() {
   ) {
     frames++;
     const eye = g.worldToLocal(camera.position.clone());
-    pane.visible = enabled && eye.z > 2.5;
+    pane.visible = !truckMode && enabled && eye.z > 2.5;
     if (!pane.visible || frames < 4 || time - stamp < 100) return;
     stamp = time;
     frames = 0;
@@ -611,11 +808,62 @@ export function vehicle() {
   function lights(beam: number, dark: number) {
     lens.emissive.setHex(beam === 2 ? 0xc4eaff : 0xffdda6);
     lens.emissiveIntensity = beam === 2 ? 3 : beam ? 1.5 : 0;
-    for (const m of [paint, pearl, silver, glass, ivory, trim, rubber])
+    for (const m of [
+      paint,
+      pearl,
+      blue,
+      gold,
+      silver,
+      glass,
+      ivory,
+      trim,
+      rubber,
+    ])
       m.envMapIntensity =
         (m === glass ? 1.65 : m === rubber ? 0.09 : 0.55) * (1 - 0.91 * dark);
   }
   // Position the running gear between each pair of simulated wheel hubs.
+  // Coil-over units track both ends of each live axle.
+  const shocks = wheels.map((w, i) => {
+    const damper = new T.Group(),
+      turns = [];
+    for (let j = 0; j <= 96; j++) {
+      const phase = (j * Math.PI) / 6;
+      turns.push(
+        new T.Vector3(
+          0.072 * Math.sin(phase),
+          j / 96 - 0.5,
+          0.072 * Math.cos(phase),
+        ),
+      );
+    }
+    part(
+      damper,
+      new T.TubeGeometry(new T.CatmullRomCurve3(turns), 96, 0.013, 5, false),
+      gold,
+      0,
+      0,
+      0,
+    );
+    part(damper, new T.CylinderGeometry(0.038, 0.038, 1, 10), silver, 0, 0, 0);
+    bake(damper);
+    g.add(damper);
+    const axis = new T.Vector3(0, 1, 0),
+      a = new T.Vector3(),
+      b = new T.Vector3();
+    return () => {
+      damper.visible = monster.visible;
+      if (!monster.visible) return;
+      const sign = i % 2 ? 1 : -1;
+      b.copy(w.position);
+      g.worldToLocal(b);
+      b.x = sign * 1.04;
+      a.set(sign * 0.85, 0.135, b.z * 0.83);
+      damper.position.lerpVectors(a, b, 0.5);
+      damper.scale.y = a.distanceTo(b);
+      damper.quaternion.setFromUnitVectors(axis, a.sub(b).normalize());
+    };
+  });
   const runningGear = [0, 2].map((i) => {
     const axle = new T.Group();
     part(
@@ -651,6 +899,7 @@ export function vehicle() {
   });
   function alignAxles() {
     for (const update of runningGear) update();
+    for (const update of shocks) update();
   }
   return { g, wheels, red, reflect, lights, selectBody, alignAxles, coat };
 }

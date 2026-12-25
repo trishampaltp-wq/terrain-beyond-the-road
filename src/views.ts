@@ -95,7 +95,8 @@ export class Views {
       return;
     }
     const target = p.clone();
-    target.y += 0.55;
+    target.y +=
+      d.vehicle === "monster" ? 0.06 : d.vehicle === "pickup" ? 0.37 : 0.55;
     if (mode >= 3 && mode <= 7) {
       if (mode === 3) {
         cam.position.copy(local(0, 1.04, -0.91));
@@ -103,13 +104,21 @@ export class Views {
       }
       if (mode === 4 || mode === 5) {
         const sign = mode === 4 ? -1 : 1;
-        cam.position.copy(local(0, 0.2, sign * 2.15));
+        cam.position.copy(local(0, 0.2, sign * (d.car.spec.length + 0.24)));
         target.copy(local(0, 0.14, sign * 10));
       }
       if (mode === 6 || mode === 7) {
-        const z = mode === 6 ? -1.18 : 1.18;
-        cam.position.copy(local(-1.31, 0.16, z + 0.78));
-        target.copy(local(-0.9, -0.26, z - 0.3));
+        const z = ((mode === 6 ? -1 : 1) * d.car.spec.base) / 2;
+        cam.position.copy(
+          local(
+            -d.car.spec.halfTrack - 0.47 * d.car.spec.footprint,
+            0.16,
+            z + (0.78 * d.car.spec.radius) / 0.405,
+          ),
+        );
+        target.copy(
+          local(-d.car.spec.halfTrack, -d.car.spec.rest * 0.68, z - 0.3),
+        );
       }
       cam.up.applyQuaternion(g.quaternion);
     } else if (mode === 13) {
@@ -137,7 +146,15 @@ export class Views {
                   1.47,
                 );
       const distance =
-        mode === 10 ? 21 : mode === 11 ? 27 : mode === 12 ? 10 : 7.05;
+        mode === 10
+          ? 21
+          : mode === 11
+            ? 27
+            : mode === 12
+              ? 10
+              : 7.05 +
+                (d.car.spec.length - 1.93) * 1.5 +
+                (d.car.spec.radius - 0.405) * 2;
       dir.applyAxisAngle(cam.up, angle);
       cam.position.copy(target).addScaledVector(dir, distance * Math.cos(lift));
       cam.position.y += distance * Math.sin(lift);
@@ -184,7 +201,9 @@ export class Views {
         surface(cam.position.x, cam.position.z) + 0.4,
       );
       if (mode !== 11)
-        target.y += 0.62 * T.MathUtils.smoothstep(lift, -0.16, 0.24);
+        target.y +=
+          (d.vehicle === "monster" ? 0.28 : 0.62) *
+          T.MathUtils.smoothstep(lift, -0.16, 0.24);
     }
     cam.lookAt(target);
   }

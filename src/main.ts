@@ -1,3 +1,4 @@
+import type { VehicleId } from "./fleet.ts";
 import { Cycle, daylight, chassisPose, tyrePositions } from "./lighting.ts";
 import { weather } from "./weather.ts";
 import { navigation } from "./navigation.ts";
@@ -98,9 +99,21 @@ locks.onchange = () => {
 };
 const bodyChoice = $("bodyChoice") as HTMLSelectElement;
 function pickBody() {
-  const modern = bodyChoice.value === "summit";
-  selectBody(modern);
-  cockpit.paint.color.setHex(modern ? 0x9d1426 : 0xe2601a);
+  const id = bodyChoice.value as VehicleId;
+  if (id !== d.vehicle) {
+    d.configure(id);
+    hold = true;
+    finished = false;
+  }
+  selectBody(id);
+  cockpit.paint.color.setHex(
+    {
+      summit: 0x9d1426,
+      classic: 0xe2601a,
+      pickup: 0x197994,
+      monster: 0xffac15,
+    }[id],
+  );
 }
 bodyChoice.onchange = pickBody;
 pickBody();
@@ -170,8 +183,9 @@ const navigate = navigation(d, (s, id) => {
 dialog.oncancel = (e) => e.preventDefault();
 $("pause").onclick = $("resume").onclick = pause;
 $("restart").onclick = () => {
+  d.fuel = 0.86;
   d.reset(2100, 0);
-  hold = false;
+  hold = true;
   views.set(0);
   finished = false;
   pause();
@@ -207,6 +221,12 @@ window.onkeydown = (e) => {
     case "KeyH":
       changeBeam();
       break;
+    case "Digit6":
+    case "Digit7":
+      bodyChoice.value = e.code === "Digit6" ? "pickup" : "monster";
+      pickBody();
+      views.set(0);
+      break;
     case "KeyI":
       $("telemetry").hidden = !$("telemetry").hidden;
       break;
@@ -224,6 +244,7 @@ window.onkeydown = (e) => {
       finished = false;
       break;
     case "KeyR":
+      if (finished || !d.fuel) d.fuel = 0.86;
       d.reset(finished ? 2100 : undefined);
       hold = true;
       finished = false;
@@ -347,7 +368,7 @@ function frame(now: number) {
   sky.position.copy(cam.position);
   effects(cam, now * 0.001, elapsed);
   cycle.advance(elapsed);
-  illuminate(now * 0.001, cycle, g);
+  illuminate(now * 0.001, cycle, g, d.car.spec.length, d.car.spec.radius);
   coat(d, elapsed);
   lights(cycle.beam, cycle.darkness);
   if (!d.braking && cycle.beam) red.emissive.setHex(0x690500);
@@ -362,9 +383,14 @@ function frame(now: number) {
   navigate();
   if (-p.z >= finish && Math.abs(p.x - road(p.z)) < 5) finished = true;
   $("distance").textContent = finished
-    ? "Summit reached"
+    ? "5,600 m"
     : Math.max(0, Math.floor(2100 - p.z)) + " m";
   $("camera").textContent = finished ? "R · Restart" : names[views.mode];
+  $("progress").textContent = finished
+    ? "SUMMIT REACHED"
+    : !d.fuel
+      ? "R · REFUEL"
+      : "OF 5,600 M";
   $("speed").textContent = String(Math.round(Math.abs(d.speed) * 3.6)).padStart(
     3,
     "0",

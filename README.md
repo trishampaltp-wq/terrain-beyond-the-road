@@ -1,6 +1,6 @@
 # PROJECT TERRAIN — Beyond the Road
 
-Private browser-based off-road driving simulator. The [design brief](docs/DESIGN.md) describes the intended game. See [progress](PROGRESS.md) for implemented features. v0.9.0 connects desert dunes, mountain trails and a snowy summit.
+Private browser-based off-road driving simulator. The [design brief](docs/DESIGN.md) describes the intended game. See [progress](PROGRESS.md) for implemented features. v1.0.0 connects desert dunes, mountain trails and a snowy summit.
 
 Use Git, Git LFS and Node 24. Run `git lfs install --local` after cloning. Keep simulation and rendering in src, tests in tests and asset provenance in [assets](assets/README.md).
 
@@ -14,11 +14,21 @@ Inspect a milestone safely with `git worktree add --detach ../terrain-review v0.
 
 Run npm ci and npm run dev, then open the local URL. For offline play run npm run build and open dist/index.html in a WebGL2 browser. Run npm test for the fixed-step driving suite.
 
-Click the driving area once to lock the mouse. Move it to orbit, or look around in the cabin. Escape releases the pointer. Dragging works without pointer lock. Press 1 to return to chase. Escape > Vehicle switches between the ruby Summit V and copper Trail Classic. Both original models share the chassis, drivetrain and right-hand cockpit. The camera lifts over rising ground. Five contact samples per tyre follow the same fine relief rendered on the road.
+Click the driving area once to lock the mouse. Move it to orbit, or look around in the cabin. Escape releases the pointer. Dragging works without pointer lock. Press 1 to return to chase. Press 6 for the Canyon pickup or 7 for the Titan monster truck. Escape > Vehicle selects any of the four models. Changing model recovers the vehicle on the current trail and applies the arrival brake. Press W to move. All four share the right-hand cockpit layout. The SUVs use the same chassis.
+
+| Vehicle | Mass | Peak torque target | Tyre diameter | Wheelbase |
+| --- | --- | --- | --- | --- |
+| Summit V / Trail Classic | 1,950 kg | 365 Nm | 810 mm | 2.36 m |
+| Canyon pickup | 2,480 kg | 530 Nm | 904 mm | 2.97 m |
+| Titan monster truck | 4,370 kg | 1,420 Nm | 1,710 mm | 3.36 m |
+
+These are fictional diesel calibrations. The trucks have different turbo response, reduction ratios, suspension travel, braking and wheel inertia. All geometry is generated locally. Engine audio uses pitch and load variants of the existing three recordings.
+
+Follow the orange markers north for 5.6 km from Amber Dunes to the summit. Press R to restart after finishing.  The camera lifts over rising ground. Five contact samples per tyre follow the same fine relief rendered on the road.
 
 One full day takes 24 minutes of running simulation. Press L to skip to dusk, night, dawn or noon. H or the clock button cycles Auto, Low, High and Off. Auto selects low beams at twilight. High beams are narrower with greater reach. The game starts at 16:00 in Auto.
 
-Lift off W while moving in gear to feel engine braking. The HUD indicates substantial overrun torque. The automatic clutch releases near idle. Use G at low speed for stronger downhill control. S applies the service brakes and then selects reverse near standstill. Space applies the rear parking brake. The simulated diesel has a torque curve, flywheel inertia, idle governor, delayed boost, a rev limiter, four forward ratios and reverse. Parameters are estimates. The fuel gauge tracks simulated combustion. Reload to start a fresh tank. Press 2 for the right-hand driving position. For loose gravel, select Karu Pass in the Escape menu. Watch from Rear wheel or Top-down as you accelerate. Snow and sand throw lighter particles while gravel bounces. Press I to watch the suspension travel. Free extension uses a 54 kg equivalent unsprung mass per wheel.
+Lift off W while moving in gear to feel engine braking. The HUD indicates substantial overrun torque. The automatic clutch releases near idle. Use G at low speed for stronger downhill control. S applies the service brakes and then selects reverse near standstill. Space applies the rear parking brake. The simulated diesel has a torque curve, flywheel inertia, idle governor, delayed boost, a rev limiter, four forward ratios and reverse. Parameters are estimates. The fuel gauge tracks simulated combustion. Restart restores starting fuel. Press R to refuel if empty. Press 2 for the right-hand driving position. For loose gravel, select Karu Pass in the Escape menu. Watch from Rear wheel or Top-down as you accelerate. Snow and sand throw lighter particles while gravel bounces. Press I to watch the suspension travel. Free extension uses 54, 74 or 235 kg equivalent unsprung mass per wheel depending on chassis.
 
 The lower-right counter shows rendered frames per second. In Escape, click Detail to cycle High, Auto and Low. Auto adjusts pixel ratio in response to sustained frame rate. Low uses a fixed 0.7 pixel ratio. Simulated tyre contacts, lighting controls and route physics stay active. Lower panels pick up dust or snow per vehicle during the session. Driving through the ford washes the paint.
 
@@ -44,12 +54,12 @@ Press I to toggle live telemetry. Bars show compression over 290 mm. Loads are i
 
 Press 2 for the driver seat or 1 for chase. C and Shift+C cycle the 15 views. Escape opens the camera selector and steering response and engine volume sliders. Drag to look around. V toggles free flight with WASD, Q/E for height and Shift for speed. The handbrake engages during free flight.
 
-Press a key or click the game to start audio. M toggles mute. The original diesel loops blend with throttle, RPM, incline and slip and soften inside the cabin. The wheel uses a 15 to 1 ratio. Fuel is an estimated session gauge and does not disable the vehicle.
+Press a key or click the game to start audio. M toggles mute. The original diesel loops blend with throttle, RPM, incline and slip and soften inside the cabin. The wheel uses a 15 to 1 ratio. Fuel consumption is estimated. An empty tank cuts combustion.
 
 ## Physics configuration
 
-Cannon ES resolves rigid contacts at 120 Hz. src/chassis.ts replaces the default spring and friction calculations. src/drive.ts configures the 1,950 kg chassis, 2.36 m wheelbase, 1.68 m track and 405 mm tyre radius. Springs have 460 mm free length and 38/35.5 kN/m front/rear stiffness. Progressive stops engage after 195 mm. Compression and rebound start at 3,250 and 4,750 N s/m. Anti-roll coupling is 8.5/5.2 kN/m front/rear.
+Cannon ES resolves rigid contacts at 120 Hz. src/chassis.ts replaces the default spring and friction calculations. The default SUV in src/drive.ts uses a 1,950 kg chassis, 2.36 m wheelbase, 1.68 m track and 405 mm tyre radius. Springs have 460 mm free length and 38/35.5 kN/m front/rear stiffness. Progressive stops engage after 195 mm. Compression and rebound start at 3,250 and 4,750 N s/m. Anti-roll coupling is 8.5/5.2 kN/m front/rear.
 
-Wheel inertia is 3.1 kg m² with 12 substeps per tick. Longitudinal slip and lateral slip angle compete for a load-dependent friction budget. Each contact samples src/surfaces.ts for grip, rolling resistance, slip stiffness and post-peak sliding. AWD apportions torque according to estimated axle grip and slip. 4WD couples the axle averages and each lock synchronizes its axle during wheel substeps. The engine peaks at 350 Nm. Low range multiplies gearing by 2.3. These parameters are prototype estimates.
+Default SUV wheel inertia is 3.1 kg m² with 12 substeps per tick. Longitudinal slip and lateral slip angle compete for a load-dependent friction budget. Each contact samples src/surfaces.ts for grip, rolling resistance, slip stiffness and post-peak sliding. AWD apportions torque according to estimated axle grip and slip. 4WD couples the axle averages and each lock synchronizes its axle during wheel substeps. The SUV engine targets 365 Nm. Low range multiplies gearing by 2.3. These parameters are prototype estimates.
 
 Generated trees and rocks share placement with src/obstacles.ts. A moving 3 by 3 neighbourhood of 12 m cells activates tapered trunks and convex rock proxies. Rocks with vertical radius under 18 cm and guide posts are decorative. No asset downloads are required.

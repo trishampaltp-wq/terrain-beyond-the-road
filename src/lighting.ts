@@ -3,6 +3,7 @@ export const sunVector = new T.Vector3(-39, 34, -31);
 export const dusk = { value: 0 },
   clock = { value: 0 };
 export const chassisPose = new T.Vector4();
+export const contactRadius = { value: 0.405 };
 export const tyrePositions = Array.from(
   { length: 4 },
   () => new T.Vector3(0, -999, 0),
@@ -62,8 +63,15 @@ export function daylight(scene: T.Scene, sun: T.DirectionalLight) {
     blue = new T.Color(0x112138),
     warm = new T.Color(0xffa463),
     moon = new T.Color(0x96bbff);
-  return (time: number, cycle: Cycle, car: T.Group) => {
+  return (
+    time: number,
+    cycle: Cycle,
+    car: T.Group,
+    length = 1.93,
+    radius = 0.405,
+  ) => {
     clock.value = time;
+    contactRadius.value = radius;
     const e = cycle.elevation,
       n = cycle.darkness,
       twilight = 1 - T.MathUtils.smoothstep(Math.abs(e), 0.02, 0.39);
@@ -87,7 +95,7 @@ export function daylight(scene: T.Scene, sun: T.DirectionalLight) {
     const high = cycle.beam === 2;
     for (const { s, light } of lamps) {
       light.position
-        .set(0.73 * s, 0.405, -2.04)
+        .set(0.73 * s, 0.405, -length - 0.11)
         .applyQuaternion(car.quaternion)
         .add(car.position);
       light.target.position

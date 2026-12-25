@@ -6,7 +6,36 @@ export function landscape(
   material: T.Material,
   worker?: Worker,
 ) {
-  const active = new Map<string, { mesh: T.Mesh; step: number }>();
+  // Keep all terrain samples for seamless promotion as the camera approaches.
+  // Reuse a coarse triangle list beyond the tyre and shadow region.
+  const active = new Map<
+    string,
+    {
+      mesh: T.Mesh;
+      step: number;
+      x: number;
+      z: number;
+      full?: Uint16Array;
+      coarse?: boolean;
+    }
+  >();
+  const far: number[] = [];
+  const stride = span + 3;
+  const rows = [
+    0,
+    1,
+    ...Array.from({ length: span / 2 }, (_, i) => 3 + i * 2),
+    span + 2,
+  ];
+  for (let j = 1; j < rows.length; j++)
+    for (let i = 1; i < rows.length; i++) {
+      const a = rows[j - 1] * stride + rows[i - 1],
+        b = rows[j] * stride + rows[i - 1],
+        c = rows[j] * stride + rows[i],
+        d = rows[j - 1] * stride + rows[i];
+      far.push(b, a, d, c, b, d);
+    }
+  const distant = new Uint16Array(far);
   const wanted = new Map<string, number>();
   let previous = "",
     busy = false;
@@ -50,7 +79,13 @@ export function landscape(
     mesh.castShadow = mesh.receiveShadow = step === 1;
     remove(key);
     scene.add(mesh);
-    active.set(key, { step, mesh });
+    active.set(key, {
+      step,
+      mesh,
+      x: (x + 0.5) * span,
+      z: (z - 0.5) * span,
+      full: step === 1 ? new Uint16Array(geo.index!.array) : undefined,
+    });
   }
   function remove(key: string) {
     const item = active.get(key);
@@ -94,6 +129,18 @@ export function landscape(
             else queue.push([a, b, step]);
           }
       for (const key of active.keys()) if (!wanted.has(key)) remove(key);
+    }
+    for (const tile of active.values()) {
+      if (tile.step !== 1) continue;
+      const far =
+        Math.max(Math.abs(tile.x - x), Math.abs(tile.z - z)) > span / 2 + 44;
+      const geo = tile.mesh.geometry;
+      if (far === !!tile.coarse) continue;
+      const indices = far ? distant : tile.full!;
+      geo.index!.array.set(indices);
+      geo.index!.needsUpdate = true;
+      geo.setDrawRange(0, indices.length);
+      tile.coarse = far;
     }
     if (worker) pump();
     else

@@ -12,8 +12,7 @@ export function navigation(d: Drive, jump: (s: number, id: number) => void) {
     const p = stops[+select.value];
     jump(p.s, p.id);
   };
-  const location = document.getElementById("place")!,
-    progress = document.getElementById("progress")!;
+  const location = document.getElementById("place")!;
   let last = "",
     painted = -1;
   return () => {
@@ -65,7 +64,7 @@ export function navigation(d: Drive, jump: (s: number, id: number) => void) {
       location.innerHTML = label;
       last = label;
     }
-    progress.textContent = "OF 5,600 M";
+
     if (canvas.hidden || performance.now() - painted < 110) return;
     painted = performance.now();
     ctx.clearRect(0, 0, 400, 400);

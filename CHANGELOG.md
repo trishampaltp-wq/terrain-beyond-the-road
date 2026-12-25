@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.0.0
+
+- Release the offline game with four selectable vehicles, a 5.6 km summit drive and three mountain branches.
+- Add Canyon and Titan with individual diesel curves, throttle and boost response, gearing, chassis, tyres, audio tuning and suspension. Add shortcuts 6 and 7.
+- Reshape both SUV rooflines and adjust wheel cameras, headlights and contact shadows for different sizes.
+- Reduce distant terrain triangle counts, avoid extra shadow draws, add erosion shading and refine snow colour.
+- Restore fuel on restart, allow recovery from an empty tank and fix the arrival brake after restarting.
+
 ## v0.9.0
 
 - Recompute rut geometry, lighting normals and upload ranges only where soil changed. Simplify distant rocks and small fasteners, reuse stationary shadows and limit secondary camera passes.
@@ -67,5 +75,3 @@
 
 - Preserved the design brief and initialized the project layout, ignore rules and Git LFS.
 - Added validation, automatic commits, private GitHub checks and atomic milestone pushes.
-## Unreleased
-- Model two additional truck chassis, turbo diesel calibrations, tyre footprints and wheel inertia.
