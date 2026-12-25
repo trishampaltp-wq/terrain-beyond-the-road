@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.0.1
+
+All four vehicles have slower, rate-limited shock extension, tapered bodywork and lower-cost wheel details. Titan gets progressive stops, revised turbo response and reduced fuelling during shifts. Added swept truck bed braces, sand drifts, rock seams and snow shading. Simplified rock meshes.
+
 ## v1.0.0
 
 - Release the offline game with four selectable vehicles, a 5.6 km summit drive and three mountain branches.
@@ -75,9 +79,3 @@
 
 - Preserved the design brief and initialized the project layout, ignore rules and Git LFS.
 - Added validation, automatic commits, private GitHub checks and atomic milestone pushes.
-
-## In development v1.0.1
-
-Titan long-travel damping, progressive stops, turbo response and shift fuel control.
-
-Meter rebound speed on all four vehicles and increase extension damping.

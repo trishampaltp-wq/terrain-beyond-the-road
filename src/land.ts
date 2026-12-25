@@ -155,7 +155,7 @@ export function land(
  float closeUp=1.-smoothstep(7.,50.,length(cameraPosition-terrainPoint));
  // Small mineral flecks, stratified exposed faces and wind-scoured sand.
  vec2 groundUV=terrainPoint.xz+terrainPoint.y*vec2(.35,.18);
- float stoneGrain=texture2D(map,groundUV*.165).r;
+ float stoneGrain=closeUp>0.?texture2D(map,groundUV*.165).r:.88;
  float breakup=texture2D(geology,groundUV*.033).r;
  float channel=texture2D(geology,groundUV*.19+breakup*.095).r;
  float mottling=.89+.52*(breakup-.5)+.28*(channel-.5);
@@ -173,7 +173,13 @@ export function land(
  float wet=(1.-smoothstep(4.,15.,abs(terrainPoint.z+1130.+sin(terrainPoint.x*.048)*3.)))*(1.-biome.y);
  diffuseColor.rgb*=1.-.32*wet;
  if(biome.x>.01&&closeUp>0.){ float ripple=sin(terrainPoint.x*19.+terrainPoint.z*6.+sin(terrainPoint.z*1.5)*1.8+sin(terrainPoint.x*.8)*2.+channel*5.+breakup*18.);
- diffuseColor.rgb*=1.+biome.x*closeUp*(ripple*.063-.032);}
+ // Windward sand picks up highlights while leeward pockets collect dark grains.
+ float drift=smoothstep(.22,.73,breakup*.6+erosion*.4);
+ diffuseColor.rgb*=mix(vec3(1.),mix(vec3(1.08,1.04,.98),vec3(.88,.80,.73),drift),biome.x*closeUp);
+ diffuseColor.rgb*=1.+biome.x*closeUp*(ripple*.104-.032);}
+ float seam=1.-smoothstep(.0,.18,abs(strata+.65));
+ diffuseColor.rgb*=1.-.23*seam*exposed*(1.-crags);
+ diffuseColor.rgb+=biome.y*(.5-channel)*vec3(.095,.08,.05);
  float glazing=smoothstep(.12,.88,biome.z);
  if(glazing>.001){float fissure=abs(sin(terrainPoint.x*1.8+terrainPoint.z*.53+sin(terrainPoint.z*2.1)*.47+sin(terrainPoint.x*9.)*.043));
  float vein=(1.-smoothstep(.0,.046,fissure))*closeUp;
@@ -296,7 +302,7 @@ export function land(
       m.setColorAt(m.count++, new T.Color(color).multiplyScalar(f));
     };
   }
-  const stone = new T.DodecahedronGeometry(1, 2),
+  const stone = new T.IcosahedronGeometry(1, 2),
     vertices = stone.attributes.position;
   for (let i = 0; i < vertices.count; i++) {
     const v = new T.Vector3().fromBufferAttribute(vertices, i);

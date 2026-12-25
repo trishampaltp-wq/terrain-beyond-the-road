@@ -46,8 +46,8 @@ function box(
 ) {
   return part(
     g,
-    r
-      ? new RoundedBoxGeometry(w, h, d, r < 0.035 ? 1 : 2, r)
+    r && Math.min(w, h, d) > 0.026
+      ? new RoundedBoxGeometry(w, h, d, r < 0.055 ? 1 : 2, r)
       : new T.BoxGeometry(w, h, d),
     m,
     x,
@@ -113,12 +113,12 @@ function tyre() {
     }
   }
   for (const s of [-1, 1]) {
-    part(g, new T.TorusGeometry(0.308, 0.061, 12, 40), rubber, 0, 0, s * 0.089);
+    part(g, new T.TorusGeometry(0.308, 0.061, 8, 36), rubber, 0, 0, s * 0.089);
     disc(g, silver, 0, 0, s * 0.125, 0.231, 0.018);
     disc(g, trim, 0, 0, s * 0.137, 0.205, 0.018);
     disc(g, silver, 0, 0, s * 0.149, 0.085, 0.032);
     disc(g, trim, 0, 0, s * 0.17, 0.055, 0.018);
-    part(g, new T.TorusGeometry(0.22, 0.009, 6, 40), silver, 0, 0, s * 0.154);
+    part(g, new T.TorusGeometry(0.22, 0.009, 5, 32), silver, 0, 0, s * 0.154);
     for (let j = 0; j < 10; j++) {
       const a = ((j + 0.5) * Math.PI) / 5;
       box(
@@ -528,6 +528,23 @@ function truck(
     for (const x of [0.699, 0.827])
       disc(g, lens, s * x, 0.467, -2.33, 0.058, 0.019);
     box(g, lens, s * 0.757, 0.567, -2.33, 0.322, 0.025, 0.025);
+    // Swept bed braces and a stepped inset tailgate.
+    box(
+      g,
+      trim,
+      s * 0.84,
+      0.922,
+      0.916,
+      0.115,
+      0.108,
+      0.913,
+      0.047,
+    ).rotation.x = 0.58;
+    box(g, silver, s * 0.84, 0.923, 0.916, 0.122, 0.04, 0.871).rotation.x =
+      0.58;
+    box(g, trim, s * 0.49, 0.41, tail, 0.439, 0.042, 0.042).rotation.z =
+      s * 0.18;
+    box(g, silver, s * 0.69, 0.047, tail + 0.105, 0.448, 0.054, 0.042);
     box(g, trim, s * 0.827, 0.434, tail, 0.211, 0.497, 0.068, 0.034);
     box(g, red, s * 0.827, 0.487, tail + 0.039, 0.163, 0.318, 0.047, 0.022);
     box(g, ivory, s * 0.827, 0.273, tail + 0.04, 0.149, 0.062, 0.047);
@@ -571,10 +588,11 @@ function truck(
       box(g, trim, 0, -0.427, z, 1.533, 0.087, 0.084);
   }
   bake(g);
+  contour(g, false, true);
   return g;
 }
 // Keep the running gear fixed while rolling the shoulders in toward the roof.
-function contour(group: T.Group, modern: boolean) {
+function contour(group: T.Group, modern: boolean, truck = false) {
   for (const mesh of group.children) {
     if (!(mesh instanceof T.Mesh)) continue;
     const pos = mesh.geometry.attributes.position;
@@ -583,12 +601,24 @@ function contour(group: T.Group, modern: boolean) {
         y = pos.getY(i),
         z = pos.getZ(i);
       const roof = T.MathUtils.smoothstep(y, 0.63, 1.4);
-      const taper = modern ? 0.09 : 0.12;
+      const taper = truck ? 0.055 : modern ? 0.12 : 0.155;
       pos.setXYZ(
         i,
-        x * (1 - taper * roof),
-        y - 0.062 * roof * (x * x + 0.21 * z * z),
-        z - roof * (z - 0.49) * (modern ? 0.16 : 0.18),
+        x *
+          (1 -
+            taper * roof -
+            0.055 * T.MathUtils.smoothstep(Math.abs(z), 1.65, 2.45) +
+            0.034 * Math.exp(-((y - 0.39) ** 2) / 0.034)),
+        y - (truck ? 0.04 : 0.082) * roof * (x * x + 0.21 * z * z),
+        z -
+          roof *
+            (z - (truck ? 0 : 0.49)) *
+            (truck ? 0.12 : modern ? 0.19 : 0.22) -
+          0.095 *
+            x *
+            x *
+            Math.sign(z) *
+            T.MathUtils.smoothstep(Math.abs(z), 1.55, 2.2),
       );
     }
     pos.needsUpdate = true;
