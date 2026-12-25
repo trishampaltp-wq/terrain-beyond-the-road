@@ -151,3 +151,25 @@ test("downhill overrun cuts fuel and low range multiplies braking at matched rpm
     assert.ok(probe(true) > probe(false) * 1.9);
   }
 });
+
+for (const id of Object.keys(fleet))
+  test(
+    id + " decouples the crank on downshift and progressively reconnects",
+    () => {
+      const d = rig();
+      d.configure(id);
+      const e = d.engine;
+      e.gear = 2;
+      e.omega = 145;
+      const tick = () =>
+        e.step(1 / 120, 0.4, 16 / fleet[id].final, false, false, false, true);
+      tick();
+      assert.equal(e.gear, 1);
+      assert.equal(Math.abs(e.coupling), 0);
+      tick();
+      assert.ok(Math.abs(e.coupling) < fleet[id].torque * 0.04);
+      for (let i = 0; i < 24; i++) tick();
+      assert.equal(e.shift, 0);
+      assert.ok(Math.abs(e.coupling) > 5);
+    },
+  );

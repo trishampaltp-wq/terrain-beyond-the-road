@@ -33,6 +33,7 @@ export class Diesel {
   gear = 1;
   boost = 0;
   shift = 0;
+  private shiftDuration = 0.16;
   lockout = 0;
   cut = false;
   drag = 0;
@@ -49,6 +50,7 @@ export class Diesel {
   ) {
     const spec = this.spec,
       scale = spec.torque / 365;
+    const titan = spec === fleet.monster;
     const range = (low ? 2.3 : 1) * spec.final;
     this.lockout = Math.max(0, this.lockout - dt);
     this.shift = Math.max(0, this.shift - dt);
@@ -64,7 +66,7 @@ export class Diesel {
       const down = 1300 + pedal * 470;
       if (speed > up && this.gear < 4 && this.rpm > up - 350) {
         this.gear++;
-        this.shift = 0.16;
+        this.shift = this.shiftDuration = titan ? 0.21 : 0.16;
         this.lockout = 0.62;
       } else if (
         this.gear > 1 &&
@@ -72,7 +74,7 @@ export class Diesel {
         input * ratios[this.gear - 1] < 3700
       ) {
         this.gear--;
-        this.shift = 0.12;
+        this.shift = this.shiftDuration = titan ? 0.16 : 0.12;
         this.lockout = 0.43;
       }
     }
@@ -82,8 +84,11 @@ export class Diesel {
     const rpm = this.rpm;
     this.cut = rpm > 4450 || (this.cut && rpm > 4150);
     // Reduce injected fuel during gear changes, then restore it with clutch take-up.
-    const titan = spec === fleet.monster;
-    pedal *= 1 - (titan ? 0.76 : 0.58) * sat(this.shift / 0.12);
+
+    // Smooth clutch take-up at both ends of each gear change.
+    const phase = sat(1 - this.shift / this.shiftDuration);
+    const takeUp = phase * phase * (3 - 2 * phase);
+    pedal *= 1 - (titan ? 0.76 : 0.58) * (1 - takeUp);
     const exhaust = fuel && !this.cut ? pedal : 0;
     this.boost +=
       (sat((rpm - 800) / (titan ? 1440 : 1000)) * exhaust - this.boost) *
@@ -112,7 +117,7 @@ export class Diesel {
     const inertia = spec.flywheel;
     const engagement = park
       ? 0
-      : Math.min(1, 1 - this.shift / 0.16) *
+      : takeUp *
         Math.max(
           sat((target * unit - 820) / 380),
           pedal * sat((rpm - 740) / 720),

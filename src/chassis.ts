@@ -158,8 +158,14 @@ export class Chassis extends RaycastVehicle {
         b = wheels[i + 1];
       if (!a.isInContact || !b.isInContact) continue;
       // Couple the two sides without creating net vertical force or pulling on the ground.
+      // Scale roll stiffness to spring rate and allow cross-axle articulation at crawl speed.
+      const speed = this.chassisBody.velocity.length();
+      const road = (speed * speed) / (speed * speed + 25);
+      const stiffness = this.spec.spring * (i === 0 ? 0.232 : 0.145);
       const diff =
-        (b.suspensionLength - a.suspensionLength) * (i === 0 ? 8500 : 5200);
+        (b.suspensionLength - a.suspensionLength) *
+        stiffness *
+        (0.55 + 0.45 * road);
       const transfer = Math.max(
         -a.suspensionForce,
         Math.min(b.suspensionForce, diff),
