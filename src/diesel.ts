@@ -81,9 +81,13 @@ export class Diesel {
     const target = Math.max(0, shaft * sign * reduction);
     const rpm = this.rpm;
     this.cut = rpm > 4450 || (this.cut && rpm > 4150);
+    // Reduce injected fuel during Titan gear changes, then restore it with clutch take-up.
+    const titan = spec === fleet.monster;
+    if (titan) pedal *= 1 - 0.76 * sat(this.shift / 0.12);
+    const exhaust = fuel && !this.cut ? pedal : 0;
     this.boost +=
-      (sat((rpm - 800) / 1000) * pedal - this.boost) *
-      (1 - Math.exp(-dt / (pedal > 0.2 ? spec.spool : 0.19)));
+      (sat((rpm - 800) / (titan ? 1440 : 1000)) * exhaust - this.boost) *
+      (1 - Math.exp(-dt / (exhaust > 0.2 ? spec.spool : 0.19)));
     const friction = scale * (14 + 0.009 * rpm + 0.000002 * rpm * rpm);
     const idle = sat((875 - rpm) / 190);
     const demand = fuel && !this.cut ? Math.max(idle, pedal) : 0;
@@ -95,7 +99,7 @@ export class Diesel {
             ? (rpm * 2050) / spec.peak
             : 2050 + ((rpm - spec.peak) * 2400) / (4450 - spec.peak),
         ) *
-        (0.81 + 0.19 * this.boost) +
+        (titan ? 0.69 + 0.31 * this.boost : 0.81 + 0.19 * this.boost) +
         friction);
     const net = combustion - friction;
     const inertia = spec.flywheel;

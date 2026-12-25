@@ -126,13 +126,19 @@ export class Chassis extends RaycastVehicle {
       if (!w.isInContact) continue;
       const travel = w.suspensionRestLength - w.suspensionLength;
       // Rising-rate elastomer end stop; digressive dampers bleed off sharp impacts.
-      const bump = Math.max(0, travel - w.maxSuspensionTravel * 0.6724);
+      const longTravel = w.maxSuspensionTravel > 0.5;
+      const bump = Math.max(
+        0,
+        travel - w.maxSuspensionTravel * (longTravel ? 0.59 : 0.6724),
+      );
       const rate = w.suspensionRelativeVelocity;
       const damping = rate < 0 ? w.dampingCompression : w.dampingRelaxation;
       const normal = Math.min(1.6, w.clippedInvContactDotSuspension);
       const force =
-        (travel * w.suspensionStiffness + bump * bump * 1800000) * normal -
-        (damping * rate) / (1 + 0.22 * Math.abs(rate));
+        (travel * w.suspensionStiffness +
+          bump * bump * (longTravel ? 550000 : 1800000)) *
+          normal -
+        (damping * rate) / (1 + (longTravel ? 0.115 : 0.22) * Math.abs(rate));
       w.suspensionForce = Math.max(0, Math.min(w.maxSuspensionForce, force));
     }
     for (const i of [0, 2]) {

@@ -27,3 +27,7 @@ Next objective is v1.0.1 hardware testing. Profile frame pacing on a gaming GPU,
 ## Resume
 
 Inspect git status and git log -5, read AGENTS.md, README.md and docs/DESIGN.md, then use Node 24 with npm ci, npm test, npm run build and npm run dev. Checkpoint before major changes. Use feature branches and preserve the offline build.
+
+## In development v1.0.1
+
+Titan long-travel damping, progressive stops, turbo response and shift fuel control.

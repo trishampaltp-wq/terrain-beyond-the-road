@@ -81,3 +81,32 @@ for (const id of ["pickup", "monster"]) {
     },
   );
 }
+
+test("Titan absorbs a metre drop and settles without a second bounce", () => {
+  const d = rig();
+  d.configure("monster");
+  const step = () => d.step(0, 0, true);
+  for (let i = 0; i < 400; i++) step();
+  const rest = d.body.position.y;
+  d.body.position.y += 1;
+  let peak = 0,
+    bottom = 0,
+    rebound = 0;
+  for (let i = 0; i < 480; i++) {
+    step();
+    const displacement = d.body.position.y - rest;
+    bottom = Math.min(bottom, displacement);
+    if (bottom < -0.05) rebound = Math.max(rebound, displacement);
+    peak = Math.max(peak, ...d.car.tyres.map((t) => t.load));
+    if (i >= 130) assert.ok(Math.abs(displacement) < 0.02);
+  }
+  assert.ok(bottom < -0.2 && bottom > -0.3 && rebound < 0.012 && peak < 39000);
+});
+test("Titan turbo loses boost when fuel runs out even at full pedal", () => {
+  const d = rig();
+  d.configure("monster");
+  d.engine.omega = 240;
+  d.engine.boost = 0.6;
+  d.engine.step(1 / 120, 1, 0, false, false, true, false);
+  assert.ok(d.engine.boost < 0.6);
+});

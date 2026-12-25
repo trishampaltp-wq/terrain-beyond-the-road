@@ -75,3 +75,7 @@
 
 - Preserved the design brief and initialized the project layout, ignore rules and Git LFS.
 - Added validation, automatic commits, private GitHub checks and atomic milestone pushes.
+
+## In development v1.0.1
+
+Titan long-travel damping, progressive stops, turbo response and shift fuel control.
