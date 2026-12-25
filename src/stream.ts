@@ -36,6 +36,8 @@ export function landscape(
       far.push(b, a, d, c, b, d);
     }
   const distant = new Uint16Array(far);
+  // Beyond the midground, use baked biome colour and vertex lighting.
+  const horizon = new T.MeshLambertMaterial({ vertexColors: true });
   const wanted = new Map<string, number>();
   let previous = "",
     busy = false;
@@ -75,7 +77,7 @@ export function landscape(
         ).normalize();
         normal.setXYZ(index, v.x, v.y, v.z);
       }
-    const mesh = new T.Mesh(geo, material);
+    const mesh = new T.Mesh(geo, step >= 12 ? horizon : material);
     mesh.castShadow = mesh.receiveShadow = step === 1;
     remove(key);
     scene.add(mesh);
@@ -114,13 +116,17 @@ export function landscape(
       previous = center;
       wanted.clear();
       queue.length = 0;
-      for (let r = 0; r <= 8; r++)
+      for (let r = 0; r <= 12; r++)
         for (let i = -r; i <= r; i++)
           for (let j = -r; j <= r; j++) {
-            if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue;
+            if (
+              Math.max(Math.abs(i), Math.abs(j)) !== r ||
+              i * i + j * j > 13 * 13
+            )
+              continue;
             const a = cx + i,
               b = cz + j,
-              step = r <= 1 ? 1 : r <= 3 ? 4 : 12;
+              step = r <= 1 ? 1 : r <= 3 ? 4 : r <= 7 ? 12 : 24;
             const key = a + "," + b;
             wanted.set(key, step);
             if (active.get(key)?.step === step) continue;

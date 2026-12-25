@@ -58,7 +58,7 @@ export function weather(scene: T.Scene, sun: T.DirectionalLight, d: Drive) {
       .setHex(0xd3dce0)
       .lerp(new T.Color(0xffd69e), warm)
       .lerp(new T.Color(0xb5cadc), cold);
-    fog.density = 0.00285 + cold * 0.0019 - warm * 0.00065;
+    fog.density = 0.00194 + cold * 0.0024 - warm * 0.00041;
     sun.color
       .setHex(0xffe1b2)
       .lerp(new T.Color(0xffcd97), warm)

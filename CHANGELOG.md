@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.0.3
+
+Extended terrain streaming from 8 to 12 rings, lowered daytime haze and increased main rock and tree cluster range from 430 to 620 m. Added simpler horizon lighting, lighter wheel shadows, paired wheel paths, wind-sculpted sand, shaped truck bed arches and a curved Classic roof. Reduced low-speed anti-roll stiffness and smoothed clutch take-up on every vehicle.
+
 ## v1.0.2
 
 Revised low-speed compression damping, rut sampling by tyre width, shift torque and downhill engine braking. Added fuller fenders, brake rotors, swept spokes, sidewall rings, sediment shading and debris at desert boulders. Reduced the full-resolution rut region from 32 m to 24 m and shadow maps from 1536 to 1280 pixels per side. Distant terrain switches detail earlier.
@@ -83,7 +87,3 @@ All four vehicles have slower, rate-limited shock extension, tapered bodywork an
 
 - Preserved the design brief and initialized the project layout, ignore rules and Git LFS.
 - Added validation, automatic commits, private GitHub checks and atomic milestone pushes.
-
-## In development v1.0.3
-
-Reduced low-speed axle coupling and progressive clutch engagement with longer Titan shifts.

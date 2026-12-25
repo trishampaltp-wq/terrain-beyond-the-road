@@ -17,7 +17,7 @@ document.body.append(renderer.domElement);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
 const scene = new T.Scene(),
-  cam = new T.PerspectiveCamera(55, 1, 0.055, 1450);
+  cam = new T.PerspectiveCamera(55, 1, 0.055, 1650);
 scene.fog = new T.FogExp2(0xd3dce0, 0.00285);
 const sun = new T.DirectionalLight(0xffe1b2, 2.65);
 sun.castShadow = true;

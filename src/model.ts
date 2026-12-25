@@ -168,6 +168,9 @@ function tyre() {
     }
   }
   bake(g);
+  // Only the rubber envelope contributes to the shadow silhouette.
+  for (const child of g.children) child.castShadow = false;
+  disc(g, rubber, 0, 0, 0, 0.39, 0.24).castShadow = true;
   return g;
 }
 // Horizontal superellipse sections define shoulder, waist and roof lines.
@@ -497,17 +500,28 @@ function truck(
   box(g, silver, 0, 0.003, -2.403, 0.866, 0.184, 0.036, 0.018);
   box(g, red, 0, 1.225, 0.516, 0.345, 0.058, 0.023);
   for (const s of [-1, 1]) {
-    box(
-      g,
-      body,
-      s * 0.919,
-      0.41,
-      (tail + 0.52) / 2,
-      0.177,
-      0.58,
-      tail - 0.53,
-      0.072,
-    );
+    // Loft the bed shoulder over the rear axle with an actual wheel opening.
+    const side = new T.BoxGeometry(0.185, 0.58, tail - 0.53, 3, 12, 40);
+    const points = side.attributes.position;
+    for (let i = 0; i < points.count; i++) {
+      const z = points.getZ(i) + (tail + 0.52) / 2;
+      const t = (points.getY(i) + 0.29) / 0.58;
+      const arch = Math.sqrt(
+        Math.max(0, (monster ? 0.68 : 0.54) ** 2 - (z - base) ** 2),
+      );
+      const bottom = Math.max(0.12, arch - 0.235);
+      const width = 0.823 + 0.167 * (points.getX(i) / 0.185 + 0.5);
+      const swell =
+        0.079 * Math.sin(t * Math.PI) * Math.exp(-((z - base) ** 2) / 0.38);
+      points.setXYZ(i, s * (width + swell), bottom + (0.7 - bottom) * t, z);
+    }
+    if (s < 0) {
+      const faces = side.index!.array;
+      for (let i = 0; i < faces.length; i += 3)
+        [faces[i], faces[i + 1]] = [faces[i + 1], faces[i]];
+    }
+    side.computeVertexNormals();
+    part(g, side, body, 0, 0, 0);
     box(
       g,
       trim,
@@ -613,7 +627,7 @@ function contour(group: T.Group, modern: boolean, truck = false) {
         y = pos.getY(i),
         z = pos.getZ(i);
       const roof = T.MathUtils.smoothstep(y, 0.63, 1.4);
-      const taper = truck ? 0.055 : modern ? 0.12 : 0.155;
+      const taper = truck ? 0.088 : modern ? 0.145 : 0.16;
       pos.setXYZ(
         i,
         x *
@@ -625,7 +639,7 @@ function contour(group: T.Group, modern: boolean, truck = false) {
         z -
           roof *
             (z - (truck ? 0 : 0.49)) *
-            (truck ? 0.12 : modern ? 0.19 : 0.22) -
+            (truck ? 0.19 : modern ? 0.23 : 0.25) -
           0.095 *
             x *
             x *
@@ -649,7 +663,13 @@ export function vehicle() {
   box(g, paint, 0, 0.048, 0, 1.8, 0.29, 1.42, 0.045);
   box(g, paint, 0, 0.62, -1.28, 1.73, 0.16, 1.24, 0.068);
   box(g, paint, 0, 0.925, 0.585, 1.77, 0.83, 2.62, 0.168);
-  box(g, ivory, 0, 1.368, 0.59, 1.87, 0.124, 2.76, 0.052);
+  shell(g, ivory, [
+    [1.298, 0.88, -0.77, 1.94, 0.23],
+    [1.34, 0.933, -0.79, 1.966, 0.24],
+    [1.395, 0.89, -0.74, 1.917, 0.28],
+    [1.44, 0.74, -0.55, 1.74, 0.33],
+    [1.465, 0.001, 0.59, 0.591, 0.45],
+  ]);
   box(g, glass, 0, 0.978, -0.744, 1.58, 0.623, 0.06, 0.03);
   box(g, trim, 0, 0.98, 1.9, 1.65, 0.64, 0.068, 0.032);
   box(g, glass, 0, 0.98, 1.932, 1.55, 0.552, 0.032);

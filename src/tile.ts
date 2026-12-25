@@ -19,6 +19,10 @@ export function sampleTile(tx: number, tz: number, step: number, width = span) {
         seed = hash(x, z);
       const slope =
         Math.hypot(height(x + step, z) - y, height(x, z + step) - y) / step;
+      // Paired compacted wheel paths follow each route, with a raised grassy centre.
+      const wheelPath = Math.exp(-(((dist - 0.87) / 0.53) ** 2));
+      const trackTone =
+        1 - 0.19 * wheelPath + 0.07 * Math.exp(-dist * dist * 4);
       const mottling =
         0.79 +
         0.32 * seed +
@@ -59,7 +63,9 @@ export function sampleTile(tx: number, tz: number, step: number, width = span) {
         const icyColor = [0.125, 0.245, 0.34][c] * (0.82 + seed * 0.24);
         const alpine =
           (base * (1 - road) +
-            (gravel * (1 - snow) + [0.47, 0.58, 0.69][c] * snow) * road) *
+            (gravel * (1 - snow) + [0.47, 0.58, 0.69][c] * snow) *
+              road *
+              trackTone) *
           (mottling * (1 - snow * 0.78) + snow * 0.78);
         const canyon = Math.min(1, Math.max(0, (slope - 0.36) * 2.4));
         const wash = Math.max(
@@ -73,7 +79,8 @@ export function sampleTile(tx: number, tz: number, step: number, width = span) {
             0.04 * seed +
             0.046 * Math.sin(y * 1.3) +
             canyon * 0.095 * Math.sin(y * 5.1)) *
-          (1 - road * 0.23) *
+          (1 - road * 0.18) *
+          trackTone *
           (1 - wash * 0.26);
         colors[k + c] =
           id === 3 && dist < 3.75 && y < 244

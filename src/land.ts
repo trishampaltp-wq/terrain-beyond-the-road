@@ -35,7 +35,7 @@ export function land(
 ) {
   seed = 875;
   const sky = new T.Mesh(
-    new T.SphereGeometry(1200, 48, 32),
+    new T.SphereGeometry(1510, 48, 32),
     new T.ShaderMaterial({
       uniforms: { solar: { value: sunVector }, time: clock, dusk, night },
       side: T.BackSide,
@@ -172,7 +172,8 @@ export function land(
  diffuseColor.rgb+=biome.y*vec3(.035,.05,.085)*(1.-crags);
  float wet=(1.-smoothstep(4.,15.,abs(terrainPoint.z+1130.+sin(terrainPoint.x*.048)*3.)))*(1.-biome.y);
  diffuseColor.rgb*=1.-.32*wet;
- if(biome.x>.01&&closeUp>0.){ float ripple=sin(terrainPoint.x*19.+terrainPoint.z*6.+sin(terrainPoint.z*1.5)*1.8+sin(terrainPoint.x*.8)*2.+channel*5.+breakup*18.);
+ if(biome.x>.01&&closeUp>0.){ float windPhase=dot(terrainPoint.xz,vec2(17.,5.))+breakup*14.+channel*4.;
+ float ripple=sin(windPhase+sin(terrainPoint.z*1.3)*2.)*.74+sin(windPhase*.48+erosion*16.)*.26;
  // Windward sand picks up highlights while leeward pockets collect dark grains.
  float drift=smoothstep(.22,.73,breakup*.6+erosion*.4);
  diffuseColor.rgb*=mix(vec3(1.),mix(vec3(1.08,1.04,.98),vec3(.88,.80,.73),drift),biome.x*closeUp);
@@ -235,7 +236,7 @@ export function land(
   stream.position.set(road(-1130), waterY, -1130);
   scene.add(stream);
   // Fixed mountain skyline around the perimeter, independent of camera motion.
-  const distantRock = new T.DodecahedronGeometry(1, 0);
+  const distantRock = new T.IcosahedronGeometry(1, 0);
   const clusters: {
     mesh: T.InstancedMesh;
     x: number;
@@ -562,7 +563,7 @@ export function land(
     obstacles.add("rock", x, y, z, r, r * 0.73, yaw);
   }
   // Patches of grass, scree and gravel collect near the shoulders.
-  const scree = batch(new T.DodecahedronGeometry(1, 0), 28000, false);
+  const scree = batch(new T.IcosahedronGeometry(1, 0), 28000, false);
   for (let i = 0; i < 28000; i++) {
     const z = 90 - rand() * 3630,
       id = forks.findIndex((f) => -z > f.from && -z < f.to) + 1;
@@ -741,7 +742,7 @@ export function land(
         x: a * 128 + 64,
         z: b * 128 + 64,
         rock: mesh.geometry === stone,
-        limit: mesh.geometry === boughs ? 205 : mesh.castShadow ? 430 : 172,
+        limit: mesh.geometry === boughs ? 265 : mesh.castShadow ? 620 : 172,
       });
     }
     batch.dispose();

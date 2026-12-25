@@ -1,8 +1,10 @@
 # Progress
 
-Current version v1.0.2. Latest tested physics commit bdb94af. Resolve the release with git rev-list -1 v1.0.2 and compare against git ls-remote origin refs/heads/main.
+Current version v1.0.3. Latest tested physics commit efb88b3. Resolve the release with git rev-list -1 v1.0.3 and compare against git ls-remote origin refs/heads/main.
 
 ## Completed
+
+v1.0.3. Extended terrain streaming from 8 to 12 rings, lowered daytime haze and increased main rock and tree cluster range from 430 to 620 m. Added simpler horizon lighting, lighter wheel shadows, paired wheel paths, wind-sculpted sand, shaped truck bed arches and a curved Classic roof. Reduced low-speed anti-roll stiffness and smoothed clutch take-up on every vehicle. Chrome checked all four vehicles, both truck drives, high beams, snow and pointer lock. The 14-frame Amber Dunes High run at 1120 x 630 measured 3.01 FPS for v1.0.2 and 3.60 FPS here in Chrome SwiftShader. Triangles fell from 422k to 397k, draw calls rose from 186 to 255. Software results vary. Next, profile distant tile batching and frame pacing on hardware.
 
 v1.0.2. Revised low-speed compression damping, rut sampling by tyre width, shift torque and downhill engine braking. Added fuller fenders, brake rotors, swept spokes, sidewall rings, sediment shading and debris at desert boulders. Reduced the full-resolution rut region from 32 m to 24 m and shadow maps from 1536 to 1280 pixels per side. Distant terrain switches detail earlier. In a paired 14-frame Amber Dunes High run at 1120 x 630, Chrome SwiftShader measured 2.68 FPS for v1.0.1 and 3.09 FPS here. Triangles fell from 445k to 413k per frame. The software test is short and does not establish hardware FPS. Check shadow sharpness and distant track transitions during GPU testing.
 
@@ -31,7 +33,3 @@ Next objective is hardware testing and rebound calibration. Profile frame pacing
 ## Resume
 
 Inspect git status and git log -5, read AGENTS.md, README.md and docs/DESIGN.md, then use Node 24 with npm ci, npm test, npm run build and npm run dev. Checkpoint before major changes. Use feature branches and preserve the offline build.
-
-## In development v1.0.3
-
-Reduced low-speed axle coupling and progressive clutch engagement with longer Titan shifts.

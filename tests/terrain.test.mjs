@@ -11,7 +11,8 @@ import {
   nearest,
 } from "../src/terrain.ts";
 import { land } from "../src/land.ts";
-import { Scene } from "three";
+import { landscape } from "../src/stream.ts";
+import { Scene, MeshStandardMaterial } from "three";
 test("overlapping tiles and streamed collision grid agree at negative coordinates", () => {
   const d = new Drive();
   for (const [tx, tz] of [
@@ -108,4 +109,21 @@ test("ice tile mask and live contacts match on Ice Shelf", () => {
     ],
     1,
   );
+});
+
+test("outer terrain streams twelve tiles ahead and releases stale meshes", () => {
+  const scene = new Scene();
+  const update = landscape(scene, new MeshStandardMaterial());
+  for (let i = 0; i < 100; i++) update(0, 0);
+  const far = scene.children.find(
+    (m) =>
+      m.geometry.attributes.position.getX(0) === 12 * span &&
+      m.geometry.attributes.position.getZ(0) === 0,
+  );
+  assert.ok(far);
+  assert.equal(far.geometry.parameters.widthSegments, 6);
+  let disposed = false;
+  far.geometry.addEventListener("dispose", () => (disposed = true));
+  update(-span * 3, 0);
+  assert.ok(disposed && !scene.children.includes(far));
 });
