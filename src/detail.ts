@@ -2,6 +2,8 @@ import * as T from "three";
 import { density, grit, type Soil } from "./soil.ts";
 import { sampleTile, span } from "./tile.ts";
 
+export const detailWidth = 24;
+
 // Refine the metre grid near the camera, preserving the original triangle diagonals.
 export function detail(
   scene: T.Scene,
@@ -9,7 +11,7 @@ export function detail(
   soil: Soil,
   bounds: T.Vector2,
 ) {
-  const width = 32,
+  const width = detailWidth,
     n = width * density,
     count = (n + 1) ** 2;
   const geo = new T.PlaneGeometry(width, width, n, n);
@@ -35,8 +37,8 @@ export function detail(
     top = Infinity;
   return (x: number, z: number) => {
     if (
-      Math.abs(x - left - width / 2) > 4 ||
-      Math.abs(z - top + width / 2) > 4
+      Math.abs(x - left - width / 2) > 3 ||
+      Math.abs(z - top + width / 2) > 3
     ) {
       left = Math.round(x) - width / 2;
       top = Math.round(z) + width / 2;

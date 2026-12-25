@@ -116,6 +116,18 @@ function tyre() {
     part(g, new T.TorusGeometry(0.308, 0.061, 8, 36), rubber, 0, 0, s * 0.089);
     disc(g, silver, 0, 0, s * 0.125, 0.231, 0.018);
     disc(g, trim, 0, 0, s * 0.137, 0.205, 0.018);
+    // Recessed brake rotor, dark hub and raised sidewall mouldings.
+    disc(g, silver, 0, 0, s * 0.147, 0.156, 0.005);
+    disc(g, trim, 0, 0, s * 0.15, 0.117, 0.006);
+    for (const radius of [0.262, 0.345])
+      part(
+        g,
+        new T.TorusGeometry(radius, 0.004, 4, 36),
+        rubber,
+        0,
+        0,
+        s * 0.139,
+      );
     disc(g, silver, 0, 0, s * 0.149, 0.085, 0.032);
     disc(g, trim, 0, 0, s * 0.17, 0.055, 0.018);
     part(g, new T.TorusGeometry(0.22, 0.009, 5, 32), silver, 0, 0, s * 0.154);
@@ -127,21 +139,21 @@ function tyre() {
         0.139 * Math.sin(a),
         0.139 * Math.cos(a),
         s * 0.157,
-        0.025,
+        0.021,
         0.159,
         0.015,
         0.005,
-      ).rotation.z = -a + 0.12;
+      ).rotation.z = -a + 0.23;
     }
     for (let i = 0; i < 8; i++) {
       const a = (i * Math.PI) / 4;
       disc(
         g,
         rubber,
-        0.157 * Math.sin(a),
-        0.157 * Math.cos(a),
-        s * 0.147,
-        0.034,
+        0.134 * Math.sin(a),
+        0.134 * Math.cos(a),
+        s * 0.15,
+        0.009,
         0.01,
       );
       disc(
@@ -163,7 +175,7 @@ function shell(g: T.Group, m: T.Material, sections: number[][], hub = 1.18) {
   const positions: number[] = [],
     indices: number[] = [],
     uv: number[] = [];
-  const sides = 192;
+  const sides = sections[0][0] > 0.6 ? 80 : 160;
   sections.forEach(([y, width, front, back, power], row) => {
     for (let j = 0; j < sides; j++) {
       // Uniform samples around the perimeter keep long flanks and the wheel cutouts smooth.
@@ -178,7 +190,7 @@ function shell(g: T.Group, m: T.Material, sections: number[][], hub = 1.18) {
       const inset =
         y < 0.28 ? 0.32 * (1 - T.MathUtils.smoothstep(wheel, 0.47, 0.535)) : 0;
       const contour =
-        y < 0.67 ? 0.031 * Math.cos(2.7 * (Math.abs(z) - 1.18)) : 0;
+        y < 0.67 ? 0.048 * Math.cos(2.7 * (Math.abs(z) - hub)) : 0;
       positions.push(((width - inset + contour) * sx) / norm, y, z);
       uv.push(j / sides, row / sections.length);
       if (!row) continue;
@@ -608,7 +620,7 @@ function contour(group: T.Group, modern: boolean, truck = false) {
           (1 -
             taper * roof -
             0.055 * T.MathUtils.smoothstep(Math.abs(z), 1.65, 2.45) +
-            0.034 * Math.exp(-((y - 0.39) ** 2) / 0.034)),
+            0.05 * Math.exp(-((y - 0.39) ** 2) / 0.034)),
         y - (truck ? 0.04 : 0.082) * roof * (x * x + 0.21 * z * z),
         z -
           roof *

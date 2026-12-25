@@ -21,7 +21,7 @@ const scene = new T.Scene(),
 scene.fog = new T.FogExp2(0xd3dce0, 0.00285);
 const sun = new T.DirectionalLight(0xffe1b2, 2.65);
 sun.castShadow = true;
-sun.shadow.mapSize.set(1536, 1536);
+sun.shadow.mapSize.set(1280, 1280);
 Object.assign(sun.shadow.camera, {
   left: -20,
   right: 20,

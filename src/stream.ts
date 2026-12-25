@@ -133,7 +133,7 @@ export function landscape(
     for (const tile of active.values()) {
       if (tile.step !== 1) continue;
       const far =
-        Math.max(Math.abs(tile.x - x), Math.abs(tile.z - z)) > span / 2 + 44;
+        Math.max(Math.abs(tile.x - x), Math.abs(tile.z - z)) > span / 2 + 30;
       const geo = tile.mesh.geometry;
       if (far === !!tile.coarse) continue;
       const indices = far ? distant : tile.full!;

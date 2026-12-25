@@ -7,7 +7,7 @@ import {
   chassisPose,
   tyrePositions,
 } from "./lighting.ts";
-import { detail } from "./detail.ts";
+import { detail, detailWidth } from "./detail.ts";
 import * as T from "three";
 import {
   hash,
@@ -138,7 +138,7 @@ export function land(
         .replace(
           "#include <color_fragment>",
           `#include <color_fragment>
- if(refined<.5&&all(lessThan(abs(terrainPoint.xz-patchCenter),vec2(15.90)))) discard;
+ if(refined<.5&&all(lessThan(abs(terrainPoint.xz-patchCenter),vec2(${(detailWidth / 2 - 0.1).toFixed(2)})))) discard;
  vec2 delta=terrainPoint.xz-carPose.xy;
  if(dot(delta,delta)<12.){
  vec2 local=vec2(dot(delta,carPose.zw),dot(delta,vec2(-carPose.w,carPose.z)));
@@ -177,6 +177,9 @@ export function land(
  float drift=smoothstep(.22,.73,breakup*.6+erosion*.4);
  diffuseColor.rgb*=mix(vec3(1.),mix(vec3(1.08,1.04,.98),vec3(.88,.80,.73),drift),biome.x*closeUp);
  diffuseColor.rgb*=1.+biome.x*closeUp*(ripple*.104-.032);}
+ // Fine windblown deposits break up the hard boundary between bedrock and soil.
+ float sediment=smoothstep(.48,.75,.5*erosion+.35*breakup+.15*channel)*(1.-exposed);
+ diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.87,.82,.74),vec3(1.16,1.12,1.04),biome.x),sediment*(1.-biome.y));
  float seam=1.-smoothstep(.0,.18,abs(strata+.65));
  diffuseColor.rgb*=1.-.23*seam*exposed*(1.-crags);
  diffuseColor.rgb+=biome.y*(.5-channel)*vec3(.095,.08,.05);
@@ -260,20 +263,21 @@ export function land(
     if (geo === stone) {
       m.material.onBeforeCompile = (shader) => {
         shader.vertexShader =
-          "varying vec3 rockPoint;\n" +
+          "varying vec3 rockPoint; varying float rockHeight;\n" +
           shader.vertexShader.replace(
             "#include <begin_vertex>",
-            "#include <begin_vertex>\nrockPoint=(instanceMatrix*vec4(position,1.)).xyz;",
+            "#include <begin_vertex>\nrockHeight=position.y;rockPoint=(instanceMatrix*vec4(position,1.)).xyz;",
           );
         shader.fragmentShader =
-          "varying vec3 rockPoint;\n" +
+          "varying vec3 rockPoint; varying float rockHeight;\n" +
           shader.fragmentShader.replace(
             "#include <color_fragment>",
             `#include <color_fragment>
  vec3 r=rockPoint;
  float grain=texture2D(map,r.xz*.11+r.y*.08).r;
  float layer=r.y+.09*sin(r.x*2.+r.z)+.08*r.x+grain*.12;
- float seam=smoothstep(.78,1.,sin(layer*21.));
+ float seam=smoothstep(.78,1.,sin(layer*21.+grain*3.));
+ diffuseColor.rgb*=mix(vec3(.46,.39,.35),vec3(1.05,1.02,.98),smoothstep(-.24,.58,rockHeight));
  diffuseColor.rgb*=(.76+grain*.41)*(.94+.12*sin(layer*6.)-.27*seam);
  `,
           );
@@ -599,6 +603,7 @@ export function land(
     }
   }
   // Tawny scrub and eroded boulders in the southern basin.
+  const talus = batch(new T.IcosahedronGeometry(1, 0), 13200, false);
   const rust = batch(stone, 3400, true, map),
     scrub = batch(tuft, 15000, false);
   for (let j = 0; j < 3300; j++) {
@@ -611,6 +616,26 @@ export function land(
     const h = r * (0.35 + rand() * 0.7),
       yaw = rand() * 6;
     obstacles.add("rock", x, y - 0.045, z, r, h, yaw);
+    // Scatter small fragments without advancing the obstacle random stream.
+    if (r > 0.44)
+      for (let i = 0; i < 4; i++) {
+        const a = hash(j, i) * 6.28,
+          radius = r * (1 + hash(i + 5, j) * 0.52),
+          size = 0.048 + 0.125 * hash(j + 12, i);
+        const px = x + Math.sin(a) * radius,
+          pz = z + Math.cos(a) * radius;
+        talus(
+          px,
+          surface(px, pz),
+          pz,
+          size,
+          size * 0.63,
+          size * 0.83,
+          0x995b42,
+          0.6 + hash(j, i + 6) * 0.53,
+          a,
+        );
+      }
     rust(x, y - 0.045, z, r, h, r * 0.85, 0xad5935, 0.55 + rand() * 0.46, yaw);
     for (let k = 0; k < 5; k++) {
       const xx = x + rand() * 4 - 2,

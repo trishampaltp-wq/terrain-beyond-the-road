@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.0.2
+
+Revised low-speed compression damping, rut sampling by tyre width, shift torque and downhill engine braking. Added fuller fenders, brake rotors, swept spokes, sidewall rings, sediment shading and debris at desert boulders. Reduced the full-resolution rut region from 32 m to 24 m and shadow maps from 1536 to 1280 pixels per side. Distant terrain switches detail earlier.
+
 ## v1.0.1
 
 All four vehicles have slower, rate-limited shock extension, tapered bodywork and lower-cost wheel details. Titan gets progressive stops, revised turbo response and reduced fuelling during shifts. Added swept truck bed braces, sand drifts, rock seams and snow shading. Simplified rock meshes.
@@ -79,7 +83,3 @@ All four vehicles have slower, rate-limited shock extension, tapered bodywork an
 
 - Preserved the design brief and initialized the project layout, ignore rules and Git LFS.
 - Added validation, automatic commits, private GitHub checks and atomic milestone pushes.
-
-## In development v1.0.2
-
-Speed-sensitive compression, scaled rut sampling, reduced shift torque and downhill engine braking.

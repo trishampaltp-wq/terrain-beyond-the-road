@@ -59,7 +59,7 @@ test("near field mesh follows wheel depths across streaming, reload and clear", 
   );
   const y = () =>
     scene.children[0].geometry.attributes.position.getY(
-      16 * density * (32 * density + 2),
+      Math.floor(scene.children[0].geometry.attributes.position.count / 2),
     );
   update(0, -2000);
   update(-2, 2010);
@@ -79,7 +79,8 @@ test("small terrain relief reaches wheel contacts and the rendered ground", () =
     new T.Vector2(),
   );
   update(0, 0);
-  const index = 16 * density * (32 * density + 2) + 1;
+  const index =
+    Math.floor(scene.children[0].geometry.attributes.position.count / 2) + 1;
   const y = scene.children[0].geometry.attributes.position.getY(index);
   const x = 1 / density;
   assert.ok(Math.abs(soil.depth(x, 0, true)) > 1e-6);
