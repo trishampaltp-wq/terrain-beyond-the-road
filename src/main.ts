@@ -45,7 +45,7 @@ $("beam").onclick = () => {
 };
 const pass = await passAssets(scene);
 const d = new Drive(),
-  { sky, update } = land(
+  { sky, update, brush } = land(
     scene,
     d.obstacles,
     d.car.soil,
@@ -385,6 +385,7 @@ function frame(now: number) {
   const p = g.position;
   const side = new T.Vector3(1, 0, 0).applyQuaternion(g.quaternion);
   chassisPose.set(p.x, p.z, side.x, side.z);
+  brush.step(d, elapsed);
   g.visible = !views.inside;
   cockpit.root.visible = views.inside;
   document.body.classList.toggle("inside", views.inside);

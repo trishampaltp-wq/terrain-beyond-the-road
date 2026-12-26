@@ -1,3 +1,4 @@
+import { Brush, foliageMaterial } from "./brush.ts";
 import { sites } from "./sites.ts";
 import {
   contactRadius,
@@ -806,7 +807,13 @@ vec3 projected(sampler2D atlas,vec3 p,vec3 weights,vec2 tile){
     }
   }
   // Split instancing by position so the GPU can skip whole valleys.
+  const brush = new Brush();
   for (const batch of batches) {
+    if (
+      batch.geometry === tuft ||
+      (batch.material as T.MeshStandardMaterial).map === needles
+    )
+      foliageMaterial(batch.material as T.MeshStandardMaterial);
     const groups = new Map<string, number[]>();
     const matrix = new T.Matrix4(),
       color = new T.Color();
@@ -835,6 +842,11 @@ vec3 projected(sampler2D atlas,vec3 p,vec3 weights,vec2 tile){
         mesh.setColorAt(i, color);
       });
       scene.add(mesh);
+      if (
+        mesh.geometry === tuft ||
+        (mesh.geometry instanceof T.IcosahedronGeometry && !mesh.castShadow)
+      )
+        brush.register(mesh, mesh.geometry !== tuft);
       clusters.push({
         mesh,
         x: a * 128 + 64,
@@ -847,6 +859,7 @@ vec3 projected(sampler2D atlas,vec3 p,vec3 weights,vec2 tile){
   }
   return {
     sky,
+    brush,
     update: (x: number, z: number) => {
       update(x, z);
       refine(x, z);

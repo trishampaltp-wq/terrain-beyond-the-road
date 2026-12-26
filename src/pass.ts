@@ -1,3 +1,4 @@
+import { foliageMaterial } from "./brush.ts";
 import * as T from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clock, night } from "./lighting.ts";
@@ -116,6 +117,7 @@ export async function passAssets(scene: T.Scene) {
         };
       }
       mat.customProgramCacheKey = () => "pass" + k;
+      if (k !== 2) foliageMaterial(mat);
       const groups = new Map<number, typeof sites>();
       for (const p of sites)
         if (p.kind === k) {

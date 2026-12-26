@@ -1,8 +1,12 @@
 # Progress
 
+### Web preview · vegetation and gravel
+
+Vehicle envelopes deflect foliage. Wheel contact flattens grass before a gradual recovery and rolls loose stones with downhill acceleration. These reactions are session-local. Large rocks and trunks retain Cannon collision. Private remote verified at e8a46d1.
+
 ## Web v2.0 in development
 
-Stable Web v1.0.3 remains on main. Worktree terrain-web-v2 uses feature/visual-overhaul. Last validated fleet commit 7e9728f. Resolve the current preview with git log -1. The GitHub visibility check reported public. Do not push until private status is confirmed. No release tag.
+Stable Web v1.0.3 remains on main. Worktree terrain-web-v2 uses feature/visual-overhaul. Last validated fleet commit 7e9728f. Resolve the current preview with git log -1. Repository privacy restored and verified. No release tag.
 
 Timberline Pass includes the Canyon spawn, shared rutted height grid, an optional rock line, instanced trees, shrubs, ground cover and rocks, PBR atlases, HDR reflections and distance fog. In Chrome on the RTX 5060 Ti at 1920 × 1080 High, 180 frames averaged 120 FPS at Timberline. A 600-frame Amber Dunes run averaged 118 FPS on Web v1.0.3 and 119 FPS here. Short runs do not establish sustained frame pacing. All 64 tests passed. Smoke checks covered all camera selections, vehicle switching, presets and travel.
 

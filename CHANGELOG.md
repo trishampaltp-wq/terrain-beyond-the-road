@@ -1,5 +1,9 @@
 # Changelog
 
+### Web preview · vegetation and gravel
+
+Vehicle envelopes deflect foliage. Wheel contact flattens grass before a gradual recovery and rolls loose stones with downhill acceleration. These reactions are session-local. Large rocks and trunks retain Cannon collision. Private remote verified at e8a46d1.
+
 ## Web v2.0 in development
 
 Replaced the four body shells and tyres with rigged CC0 GLBs. Preserved physics, running gear, soil deposits and driver controls. Exterior glass is baked, lights are texture masked and the RHD cabin remains shared. The flat rear camera reflection was retired with the old tailgate.
