@@ -1,4 +1,8 @@
 # Progress
+## v1.1.0 Alpine release
+
+Stable web release v1.1.0 combines the verified terrain fix 8b7bcf4, Trail Classic 653c3a3 and alpine landscape cd8ed36. Resolve the release commit with git rev-list -1 v1.1.0. Resume on a new feature branch from main after reading the latest log. The next priority is stable native 60 FPS, followed by richer cliff faces and conifer silhouettes.
+
 ## v1.1.0 Alpine - Pine Basin Vista
 
 After checkpoint 653c3a3, added a perimeter mountain range, distant rock texturing, clustered fir and spruce stands, meadow flowers, trail wear and a Pine Basin start. Improved reflection culling and replaced multisampled HDR targets with directional edge filtering. Preserved the 120 Hz driving model and playable elevations. Captures at stations 960 and 1020 exposed excessive snow spires in the first pass. Broader ridges and less snow improved the skyline. Cliffs and vegetation remain more uniform than the reference. Two 600-frame Chrome runs on RTX 5060 Ti High measured 56.7 FPS native 1080p (31 ms p95) and 58.1 FPS adaptive (28.7 ms p95). These short straight throttle tests included leaving the road. Next refine distant geology and frame pacing. Check git log -1, run git lfs pull and npm ci, then npm test and npm run build.
