@@ -13,6 +13,7 @@ import { detail, detailWidth } from "./detail.ts";
 import * as T from "three";
 import {
   hash,
+  noise,
   start,
   end,
   road,
@@ -141,13 +142,13 @@ export function land(
     shader.uniforms.night = night;
     shader.uniforms.patchCenter = { value: bounds };
     shader.vertexShader =
-      "attribute vec3 climate; varying float refined;varying vec3 biome;varying vec3 terrainPoint;\n" +
+      "attribute vec3 climate,field; varying float refined;varying vec3 biome;varying vec3 terrainPoint,landField;\n" +
       shader.vertexShader.replace(
         "#include <begin_vertex>",
-        "#include <begin_vertex>\nrefined=step(1.5,climate.x);biome=climate;biome.x-=2.*refined;terrainPoint=position;",
+        "#include <begin_vertex>\nrefined=step(1.5,climate.x);biome=climate;biome.x-=2.*refined;terrainPoint=position;landField=field;",
       );
     shader.fragmentShader =
-      "uniform float wheelRadius;uniform sampler2D geology;uniform vec4 carPose;uniform vec3 wheels[4];uniform float wind,night,caustics,materials; uniform vec2 patchCenter;varying float refined;varying vec3 biome;varying vec3 terrainPoint;\n" +
+      "uniform float wheelRadius;uniform sampler2D geology;uniform vec4 carPose;uniform vec3 wheels[4];uniform float wind,night,caustics,materials; uniform vec2 patchCenter;varying float refined;varying vec3 biome;varying vec3 terrainPoint,landField;\n" +
       shader.fragmentShader
         .replace(
           "#include <color_fragment>",
@@ -173,7 +174,7 @@ export function land(
  float breakup=texture2D(geology,groundUV*.033).r;
  float channel=texture2D(geology,groundUV*.19+breakup*.095).r;
  float mottling=.89+.52*(breakup-.5)+.28*(channel-.5);
- float incline=1.-abs(normalize(cross(dFdx(terrainPoint),dFdy(terrainPoint))).y);
+ vec3 hillNormal=normalize(vec3(landField.x,1.,landField.y));float incline=1.-hillNormal.y;
  float strata=sin(terrainPoint.y*2.74+sin(terrainPoint.x*.34)+breakup*12.+channel*5.);
  float erosion=texture2D(geology,terrainPoint.xz*.014+terrainPoint.y*vec2(.009,.004)).r;
  float crags=smoothstep(.22,.78,erosion*.65+channel*.35);
@@ -227,14 +228,17 @@ export function land(
       shader.uniforms.soilARM = { value: maps[2] };
       shader.fragmentShader =
         `
-uniform sampler2D sandDetail;uniform sampler2D soilColor,soilNormal,soilARM;
-vec3 layer(sampler2D atlas, vec2 uv, vec2 tile){
- return textureGrad(atlas,(tile+.006+.988*fract(uv))*.5,dFdx(uv)*.494,dFdy(uv)*.494).rgb;
+uniform sampler2D sandDetail;
+uniform highp sampler2DArray soilColor,soilNormal,soilARM;
+vec3 projected(highp sampler2DArray tex,vec3 p,vec3 w,float slice){
+ vec3 ground=texture(tex,vec3(p.xz,slice)).rgb;
+ return ground*w.y+texture(tex,vec3(p.zy,slice)).rgb*w.x+texture(tex,vec3(p.xy,slice)).rgb*w.z;
 }
-vec3 projected(sampler2D atlas,vec3 p,vec3 weights,vec2 tile){
- vec3 ground=layer(atlas,p.xz,tile);
- if(weights.y>.995)return ground;
- return ground*weights.y+layer(atlas,p.zy,tile)*weights.x+layer(atlas,p.xy,tile)*weights.z;
+vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
+ return projected(tex,p*.83,w,0.)*coverage.x+
+ projected(tex,p,w,1.)*coverage.y+
+ projected(tex,p,w,2.)*coverage.z+
+ projected(tex,p,w,3.)*coverage.w;
 }
 ` + shader.fragmentShader;
       shader.fragmentShader = shader.fragmentShader
@@ -246,21 +250,21 @@ vec3 projected(sampler2D atlas,vec3 p,vec3 weights,vec2 tile){
  float soilRough=.94;
  if(localDetail>.001){
   vec3 p=terrainPoint*.338+breakup*.053+vec3(erosion,channel,breakup)*.12;
-  vec3 weights=pow(abs(normalize(cross(dFdx(terrainPoint),dFdy(terrainPoint)))),vec3(5.));
+  vec3 weights=pow(abs(hillNormal),vec3(5.));
   weights/=max(.001,weights.x+weights.y+weights.z);
-  float leaf=smoothstep(-.06,.022,vColor.g-vColor.r+.056*(channel-.5));
-  float stoneMix=smoothstep(.03,.23,incline+.084*(erosion-.5));
-  vec2 baseTile=wet>.18?vec2(1.,1.):vec2(1.,0.);
-  vec3 baseTex=layer(soilColor,p.xz,baseTile);
-  vec3 cover=layer(soilColor,p.xz*.83,vec2(0.));
-  vec3 granite=projected(soilColor,p,weights,vec2(0.,1.));
-  vec3 earth=mix(baseTex*vec3(1.52,1.3,1.12),cover*vec3(.83,1.02,.74),leaf);
-  vec3 detailColor=mix(earth,granite,stoneMix);
-  vec2 tile=stoneMix>.52?vec2(0.,1.):leaf>.52?vec2(0.):baseTile;
-  vec3 channels=projected(soilARM,p,weights,tile);
+  float moisture=.52+.22*sin(terrainPoint.x*.24+terrainPoint.z*.37)+.17*cos(terrainPoint.z*.63-terrainPoint.x*.21)+.44*(breakup-.5)+.27*(channel-.5);
+  float verge=smoothstep(-.72,1.14,landField.z+1.25*(channel-.5)+.91*(breakup-.5));
+  float leaf=verge*smoothstep(.04,.48,moisture)*(1.-smoothstep(140.,218.,terrainPoint.y));
+  float stoneMix=smoothstep(.073,.32,incline+.105*(erosion-.5)+.09*(channel-.5))*verge;
+  float mud=smoothstep(.04,.85,wet);
+  vec4 coverage=vec4(leaf,(1.-leaf)*(1.-mud),0.,(1.-leaf)*mud)*(1.-stoneMix);
+  coverage.z=stoneMix;
+  vec3 detailColor=blendGround(soilColor,p,weights,coverage)*mix(vec3(1.36,1.23,1.09),vec3(.86,1.,.79),coverage.x);
+  vec3 channels=blendGround(soilARM,p,weights,coverage);
   soilRough=mix(channels.g,.76+.22*channel,biome.x);
-  soilBump=projected(soilNormal,p,weights,tile)*2.-1.;
-  if(biome.x>.01)soilBump=mix(soilBump,texture2D(sandDetail,groundUV*.29+breakup*.09).xyz*2.-1.,biome.x);
+  soilBump=blendGround(soilNormal,p,weights,coverage)*2.-1.;
+  soilBump=vec3(soilBump.x*(weights.y+weights.z),soilBump.y*(weights.x+weights.z),soilBump.y*weights.y+soilBump.x*weights.x);
+  if(biome.x>.01)soilBump=mix(soilBump,(texture2D(sandDetail,groundUV*.29+breakup*.09).xyz*2.-1.).xzy*vec3(1.,0.,1.),biome.x);
   vec3 tint=clamp(diffuseColor.rgb/max(vColor.rgb,vec3(.025)),vec3(.1),vec3(1.42));
   diffuseColor.rgb=mix(diffuseColor.rgb,detailColor*tint*(.55+.45*channels.r),.89*localDetail*(1.-biome.x));
  }
@@ -271,7 +275,7 @@ vec3 projected(sampler2D atlas,vec3 p,vec3 weights,vec2 tile){
         .replace(
           "#include <normal_fragment_maps>",
           `#include <normal_fragment_maps>
- vec3 grainWorld=vec3(soilBump.x,0.,soilBump.y);
+ vec3 grainWorld=soilBump-hillNormal*dot(hillNormal,soilBump);
  normal=normalize(normal+mat3(viewMatrix)*grainWorld*localDetail*.65);
  `,
         );
@@ -793,12 +797,38 @@ vec3 projected(sampler2D atlas,vec3 p,vec3 weights,vec2 tile){
       batch.geometry === tuft ||
       (batch.material as T.MeshStandardMaterial).map === needles
     )
-      foliageMaterial(batch.material as T.MeshStandardMaterial);
+      foliageMaterial(
+        batch.material as T.MeshStandardMaterial,
+        batch.geometry === tuft,
+      );
     const groups = new Map<string, number[]>();
     const matrix = new T.Matrix4(),
       color = new T.Color();
     for (let i = 0; i < batch.count; i++) {
       batch.getMatrixAt(i, matrix);
+      if (batch.geometry === tuft) {
+        const x = matrix.elements[12],
+          z = matrix.elements[14];
+        if (z < 90) {
+          const moisture =
+            0.52 +
+            0.22 * Math.sin(x * 0.24 + z * 0.37) +
+            0.17 * Math.cos(z * 0.63 - x * 0.21);
+          const slope =
+            Math.hypot(
+              height(x + 1, z) - height(x - 1, z),
+              height(x, z + 1) - height(x, z - 1),
+            ) * 0.5;
+          const chance =
+            T.MathUtils.smoothstep(moisture, 0.02, 0.45) *
+            (1 - T.MathUtils.smoothstep(slope, 0.39, 0.88)) *
+            (1 - T.MathUtils.smoothstep(matrix.elements[13], 145, 210));
+          if (hash(Math.floor(x * 20), Math.floor(z * 20)) > chance) continue;
+          batch.getColorAt(i, color);
+          color.lerp(new T.Color(0x596529), 0.18 + 0.42 * noise(x, z, 5));
+          batch.setColorAt(i, color);
+        }
+      }
       const key =
         Math.floor(matrix.elements[12] / 128) +
         "," +

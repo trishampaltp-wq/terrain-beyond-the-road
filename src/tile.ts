@@ -1,9 +1,10 @@
 import { icy, desert } from "./surfaces.ts";
-import { height, nearest, hash } from "./terrain.ts";
+import { height, nearest, noise } from "./terrain.ts";
 export const span = 96;
 export function sampleTile(tx: number, tz: number, step: number, width = span) {
   const n = width / step;
   const pos = new Float32Array((n + 3) ** 2 * 3),
+    field = new Float32Array(pos.length),
     colors = new Float32Array(pos.length),
     climate = new Float32Array(pos.length);
   for (let j = -1, k = 0; j <= n + 1; j++)
@@ -16,9 +17,14 @@ export function sampleTile(tx: number, tz: number, step: number, width = span) {
       pos[k + 1] = y - (skirt ? step * 4 : 0);
       pos[k + 2] = z;
       const { id, dist } = nearest(x, z),
-        seed = hash(x, z);
-      const slope =
-        Math.hypot(height(x + step, z) - y, height(x, z + step) - y) / step;
+        seed = noise(x, z, 6);
+      // Use a fixed world-space stencil for every mesh resolution.
+      const dx = (height(x - 1, z) - height(x + 1, z)) * 0.5,
+        dz = (height(x, z - 1) - height(x, z + 1)) * 0.5,
+        slope = Math.hypot(dx, dz);
+      field[k] = dx;
+      field[k + 1] = dz;
+      field[k + 2] = Math.min(12, dist) - (id ? 2.6 : 3.7);
       // Paired compacted wheel paths follow each route, with a raised grassy centre.
       const wheelPath = Math.exp(-(((dist - 0.87) / 0.53) ** 2));
       const trackTone =
@@ -90,5 +96,5 @@ export function sampleTile(tx: number, tz: number, step: number, width = span) {
               : alpine * (1 - sand) + sand * dune;
       }
     }
-  return { pos, colors, climate };
+  return { pos, colors, climate, field };
 }

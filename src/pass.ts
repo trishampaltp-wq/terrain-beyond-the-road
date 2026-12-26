@@ -12,6 +12,30 @@ import albedo from "../assets/pass/Diffuse.webp";
 import normal from "../assets/pass/nor_gl.webp";
 import arm from "../assets/pass/arm.webp";
 
+// Independent wrap and mip chains prevent neighbouring atlas tiles bleeding at grazing angles.
+function layers(source: T.Texture) {
+  const image = source.image as HTMLImageElement;
+  const w = image.width / 2,
+    h = image.height / 2,
+    canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+  const pixels = new Uint8Array(w * h * 16);
+  for (let i = 0; i < 4; i++) {
+    ctx.setTransform(1, 0, 0, -1, 0, h);
+    ctx.drawImage(image, (i % 2) * w, i < 2 ? h : 0, w, h, 0, 0, w, h);
+    pixels.set(ctx.getImageData(0, 0, w, h).data, i * w * h * 4);
+  }
+  const out = new T.DataArrayTexture(pixels, w, h, 4);
+  out.wrapS = out.wrapT = T.RepeatWrapping;
+  out.minFilter = T.LinearMipmapLinearFilter;
+  out.magFilter = T.LinearFilter;
+  out.generateMipmaps = true;
+  out.colorSpace = source.colorSpace;
+  out.needsUpdate = true;
+  return out;
+}
 export async function passAssets(scene: T.Scene) {
   const loader = new GLTFLoader(),
     images = new T.TextureLoader();
@@ -151,7 +175,7 @@ export async function passAssets(scene: T.Scene) {
     }),
   );
   return {
-    maps,
+    maps: maps.map((t, i) => (i === 3 ? t : layers(t))),
     refresh(x: number, z: number, factor: number) {
       for (const c of cells)
         c.m.visible = (x - c.x) ** 2 + (z - c.z) ** 2 < (c.range * factor) ** 2;

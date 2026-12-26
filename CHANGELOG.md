@@ -1,4 +1,8 @@
 # Changelog
+## Web v2.0 preview - continuous hillsides
+
+Replaced per-face slopes and hard PBR switches with shared world-space gradients, soft triplanar weights and independent repeating mip layers. Instanced grass now follows moisture, elevation and slope and fades with distance. After checkpoint bc112bc, Chrome High at 1080p on the RTX 5060 Ti crossed 96 and 192 metres from Karu Pass in a 215 m run at 119.8 FPS (8.35 ms mean, 8.4 ms p95). Check git log -1 for the latest commit. Next continue Trail Classic on feature/visual-overhaul. Remaining coverage includes distant snow transitions.
+
 ## Web v2.0 preview · lighting and water
 
 Added depth-based ambient occlusion, six-sample valley mist, HDR bloom, shadow cascades, surface variation, dynamic ford reflections, caustics, wakes, exposure and per-effect controls. See README.md for presets. The latest verified contact update was ddc5d93. Resolve the current work with git log -1 on feature/visual-overhaul. Stable main remains v1.0.3.

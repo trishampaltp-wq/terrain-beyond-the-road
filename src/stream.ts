@@ -1,4 +1,3 @@
-import { height } from "./terrain.ts";
 import * as T from "three";
 import { sampleTile, span } from "./tile.ts";
 export function landscape(
@@ -61,22 +60,17 @@ export function landscape(
       index[i] = index[i + 1];
       index[i + 1] = tmp;
     }
-    geo.computeVertexNormals();
-    // Skirts cover LOD gaps. Exclude skirt faces from lighting on the shared edge.
-    const normal = geo.attributes.normal;
-    for (let j = 1; j < n; j++)
-      for (let i = 1; i < n; i++) {
-        if (i !== 1 && j !== 1 && i !== n - 1 && j !== n - 1) continue;
-        const index = j * (n + 1) + i,
-          ax = data.pos[index * 3],
-          az = data.pos[index * 3 + 2];
-        const v = new T.Vector3(
-          height(ax - 1, az) - height(ax + 1, az),
-          2,
-          height(ax, az - 1) - height(ax, az + 1),
-        ).normalize();
-        normal.setXYZ(index, v.x, v.y, v.z);
-      }
+    geo.setAttribute("field", new T.BufferAttribute(data.field, 3));
+    const v = new T.Vector3();
+    for (let i = 0; i < data.pos.length; i += 3) {
+      v.set(data.field[i], 1, data.field[i + 1]).normalize();
+      geo.attributes.normal.setXYZ(i / 3, v.x, v.y, v.z);
+      geo.attributes.uv.setXY(
+        i / 3,
+        data.pos[i] / span,
+        data.pos[i + 2] / span,
+      );
+    }
     const mesh = new T.Mesh(geo, step >= 12 ? horizon : material);
     mesh.castShadow = mesh.receiveShadow = step === 1;
     remove(key);

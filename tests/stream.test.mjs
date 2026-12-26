@@ -27,3 +27,17 @@ test("tile detail switches without resampling, losing edge coverage or replacing
   update(80, 48);
   assert.deepEqual(indices.array, full);
 });
+
+import { sampleTile, span } from "../src/tile.ts";
+test("shared edge samples agree across terrain resolutions", () => {
+  const a = sampleTile(-1, 0, 1);
+  for (const step of [1, 4, 12, 24]) {
+    const b = sampleTile(0, 0, step);
+    for (let j = 0; j <= span; j += step) {
+      const i = 3 * ((j + 1) * (span + 3) + span + 1);
+      const k = 3 * ((j / step + 1) * (span / step + 3) + 1);
+      for (const key of ["pos", "field", "climate", "colors"])
+        assert.deepEqual(a[key].slice(i, i + 3), b[key].slice(k, k + 3));
+    }
+  }
+});

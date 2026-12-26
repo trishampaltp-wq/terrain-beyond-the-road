@@ -31,7 +31,7 @@ export function hash(x: number, z: number) {
   n = Math.imul(n ^ (n >>> 13), 1274126177);
   return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
 }
-function noise(x: number, z: number, scale: number) {
+export function noise(x: number, z: number, scale: number) {
   x /= scale;
   z /= scale;
   const i = Math.floor(x),

@@ -12,10 +12,10 @@ import type { Drive } from "./drive.ts";
 const hull = new T.Vector4(),
   forward = new T.Vector3();
 export const transmission = { value: 1 };
-export function foliageMaterial(mat: T.MeshStandardMaterial) {
+export function foliageMaterial(mat: T.MeshStandardMaterial, grass = false) {
   const before = mat.onBeforeCompile,
     key = mat.customProgramCacheKey();
-  mat.customProgramCacheKey = () => key + "-foliage";
+  mat.customProgramCacheKey = () => key + "-foliage" + grass;
   mat.onBeforeCompile = (s, r) => {
     before.call(mat, s, r);
     Object.assign(s.uniforms, {
@@ -31,6 +31,7 @@ export function foliageMaterial(mat: T.MeshStandardMaterial) {
       s.vertexShader.replace(
         "#include <project_vertex>",
         `
+ ${grass ? "transformed.y=mix(transformed.y,-.53,smoothstep(48.,79.,distance(cameraPosition,instanceMatrix[3].xyz)));" : ""}
  vec3 leaf=(instanceMatrix*vec4(transformed,1.)).xyz;
  vec2 delta=leaf.xz-truck.xy;
  vec2 side=truck.zw;

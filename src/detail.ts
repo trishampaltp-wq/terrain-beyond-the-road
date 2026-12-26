@@ -24,6 +24,8 @@ export function detail(
   const pos = geo.attributes.position;
   const base = new Float32Array(count),
     rgb = new Float32Array(count * 3);
+  const field = new T.BufferAttribute(new Float32Array(count * 3), 3);
+  geo.setAttribute("field", field);
   const color = new T.BufferAttribute(new Float32Array(count * 3), 3);
   const climate = new T.BufferAttribute(new Float32Array(count * 3), 3);
   geo.setAttribute("color", color);
@@ -78,12 +80,16 @@ export function detail(
             );
           base[k] = sample(tile.pos, 1) + grain;
           for (let c = 0; c < 3; c++) {
+            field.array[k * 3 + c] = sample(tile.field, c);
             rgb[k * 3 + c] = sample(tile.colors, c) * (1 + grain * 9);
             climate.array[k * 3 + c] =
               sample(tile.climate, c) + (c === 0 ? 2 : 0);
           }
         }
-      geo.attributes.uv.needsUpdate = climate.needsUpdate = true;
+      field.needsUpdate =
+        geo.attributes.uv.needsUpdate =
+        climate.needsUpdate =
+          true;
     }
     if (revision === soil.revision) return;
     const dirty = soil.takeChanges(),
@@ -122,13 +128,16 @@ export function detail(
     for (let j = first; j <= last; j++)
       for (let i = Math.max(0, x0 - 1); i <= Math.min(n, x1 + 1); i++) {
         const k = j * (n + 1) + i;
+        // Add only rut gradients to the interpolated world-space slope.
+        const stride = n + 1;
+        const rut = (q: number) => base[q] - pos.getY(q);
+        const inner = i > 0 && j > 0 && i < n && j < n;
         const dx =
-          ((pos.getY(i ? k - 1 : k) - pos.getY(i < n ? k + 1 : k)) * density) /
-          (i && i < n ? 2 : 1);
+          field.getX(k) +
+          (inner ? (rut(k + 1) - rut(k - 1)) * density * 0.5 : 0);
         const dz =
-          ((pos.getY(j < n ? k + n + 1 : k) - pos.getY(j ? k - n - 1 : k)) *
-            density) /
-          (j && j < n ? 2 : 1);
+          field.getY(k) +
+          (inner ? (rut(k - stride) - rut(k + stride)) * density * 0.5 : 0);
         const len = Math.sqrt(dx * dx + 1 + dz * dz);
         normal.setXYZ(k, dx / len, 1 / len, dz / len);
       }
