@@ -1,4 +1,4 @@
-import { branch, surface, hash } from "./terrain.ts";
+import { nearest, road, branch, surface, hash } from "./terrain.ts";
 export const sites: {
   kind: number;
   x: number;
@@ -49,4 +49,26 @@ for (let i = 0; i < 4; i++) {
     h: 0.59 + 0.09 * Math.sin(i),
     yaw: 0.22 * i,
   });
+}
+
+// Spruce, fir, ferns and mossy rock pockets flank the Pine Basin crossing.
+for (let i = 0; i < 410; i++) {
+  const z = -875 - hash(i, 201) * 219,
+    kind = i < 76 ? (i % 5 === 0 ? 0 : 1) : i < 130 ? 2 : 3;
+  const w =
+    kind === 3
+      ? 0.45 + hash(i, 203) * 0.85
+      : kind === 2
+        ? 0.77 + hash(i, 204) * 2.22
+        : 3 + hash(i, 205) * 3.7;
+  const x =
+    road(z) +
+    (hash(i, 206) > 0.5 ? 1 : -1) *
+      ((kind === 3 ? 4.3 : kind === 2 ? 6.9 : 11) +
+        hash(i, 207) ** 2 * (kind < 2 ? 28 : 8));
+  if (nearest(x, z).dist < 3.3 + w * 0.5) continue;
+  const h = w * (kind === 3 ? 0.61 : kind === 2 ? 0.78 : 2.1 + hash(i, 208));
+  const y =
+    surface(x, z) + h * (kind === 3 ? 0.12 : kind === 2 ? 0.035 : 0.405);
+  sites.push({ kind, x, y, z, w, h, yaw: hash(i, 209) * 6.28 });
 }

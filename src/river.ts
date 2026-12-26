@@ -64,7 +64,7 @@ export function river(scene: T.Scene) {
  vec3 v=normalize(cameraPosition-wp);
  float fresnel=.025+.975*pow(1.-clamp(dot(v,n),0.,1.),5.);
  vec3 env=vec3(.34,.52,.65)*(1.-night*.91);
- if(mirror>.5)env=texture2D(tDiffuse,clamp(uvMirror.xy/uvMirror.w+n.xz*.045,.002,.998)).rgb;
+ if(mirror>0.)env=mix(env,texture2D(tDiffuse,clamp(uvMirror.xy/uvMirror.w+n.xz*.045,.002,.998)).rgb,mirror);
  vec3 bed=mix(vec3(.105,.16,.106),vec3(.013,.086,.076),smoothstep(.02,.42,depthM))*(1.-night*.89);
  float glint=pow(max(dot(reflect(-v,n),normalize(sunVector)),0.),340.);
  gl_FragColor=vec4(mix(bed,env,fresnel)+vec3(3.1,2.8,2.2)*glint*(1.-night),
@@ -73,12 +73,24 @@ export function river(scene: T.Scene) {
  #include <colorspace_fragment>
  }`;
   const render = plane.onBeforeRender.bind(plane);
+  let lastReflection = -1;
   plane.onBeforeRender = (...args) => {
-    mirror.value =
-      settings.reflect && args[2].position.distanceTo(plane.position) < 120
-        ? 1
-        : 0;
-    if (mirror.value) render(...args);
+    const eye = args[2].position;
+    const distance = Math.hypot(
+      Math.max(0, Math.abs(eye.x - center) - 60),
+      eye.z + 1130,
+      eye.y - waterY,
+    );
+    mirror.value = settings.reflect
+      ? 1 - T.MathUtils.smoothstep(distance, 26, 55)
+      : 0;
+    if (
+      mirror.value &&
+      (distance < 16 || clock.value - lastReflection >= 1 / 30)
+    ) {
+      render(...args);
+      lastReflection = clock.value;
+    }
   };
   scene.add(plane);
   let next = 0,

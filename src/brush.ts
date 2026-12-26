@@ -12,7 +12,10 @@ import type { Drive } from "./drive.ts";
 const hull = new T.Vector4(),
   forward = new T.Vector3();
 export const transmission = { value: 1 };
-export function foliageMaterial(mat: T.MeshStandardMaterial, grass = false) {
+export function foliageMaterial(
+  mat: T.MeshStandardMaterial | T.MeshLambertMaterial,
+  grass = false,
+) {
   const before = mat.onBeforeCompile,
     key = mat.customProgramCacheKey();
   mat.customProgramCacheKey = () => key + "-foliage" + grass;

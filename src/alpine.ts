@@ -1,0 +1,109 @@
+import * as T from "three";
+import { noise, size, start, end } from "./terrain.ts";
+import { sunVector, night, dusk } from "./lighting.ts";
+
+// A world-fixed apron outside the driveable rectangle, with a steep inner escarpment
+// and a second, higher watershed. Never displace the collision height field.
+export function alpine(scene: T.Scene, geology: T.Texture, rock: T.Texture) {
+  const material = new T.ShaderMaterial({
+    side: T.DoubleSide,
+    uniforms: {
+      solar: { value: sunVector },
+      night,
+      dusk,
+      geology: { value: geology },
+      rock: { value: rock },
+    },
+    vertexShader: `varying vec3 point,face;
+ void main(){
+ point=position;face=normal;
+ gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+ // Compress only the backdrop depth into the space just in front of the skydome.
+ float z=gl_Position.w;
+ if(z>980.){float depth=980.+490.*(1.-980./z);
+ gl_Position.z=z*(-projectionMatrix[2][2]+projectionMatrix[3][2]/depth);}
+ }`,
+    fragmentShader: `
+ uniform sampler2D geology;
+ uniform highp sampler2DArray rock;
+ uniform vec3 solar;
+ uniform float night,dusk;
+ varying vec3 point,face;
+ void main(){
+ vec3 n=normalize(face); if(n.y<0.)n=-n;
+ vec3 ray=point-cameraPosition;
+ float dist=length(ray);
+ vec2 uv=vec2(point.x+point.z,point.y+.17*point.x+.08*point.z);
+ float folds=texture2D(geology,uv*vec2(.0014,.00042)).r;
+ float split=texture2D(geology,uv*vec2(.007,.002)+folds*.073).r;
+ vec3 stone=texture(rock,vec3(uv*vec2(.006,.004)+split*.036,2.)).rgb;
+ float strata=texture2D(geology,uv*vec2(.004,.017)+folds*.12).r;
+ float gullies=texture2D(geology,uv*vec2(.014,.003)+strata*.042).r;
+ float fracture=smoothstep(.26,.68,stone.r*.55+gullies*.5+strata*.24);
+ n=normalize(n+vec3(.53*(fracture-.5),.29*(strata-.5),.28*(gullies-.5)));
+ float ice=smoothstep(805.,1010.,point.y+270.*(folds-.5)+120.*(split-.5));
+ float snow=ice*smoothstep(.65,.94,n.y+.36*(fracture-.5)+.36*(folds-.5)+.38*(split-.5));
+ vec3 base=mix(vec3(.047,.051,.055),vec3(.218,.207,.19),folds)*(.48+split*.52+stone*.71);
+ base*=.48+.97*smoothstep(.22,.68,split*.43+folds*.57);base=mix(base,vec3(.12,.153,.083)*(.57+folds),smoothstep(.68,.92,n.y)*(1.-ice));
+ base=mix(base*(.42+.81*fracture),vec3(.71,.79,.85),snow);
+ float light=max(0.,dot(n,normalize(solar))+.27*(split-.52));
+ vec3 color=base*(vec3(.28,.36,.47)+light*mix(vec3(1.31,1.11,.89),vec3(1.57,.87,.46),dusk));
+ float haze=clamp(.025+dist*.000037+.25*exp(-max(0.,point.y-165.)*.004),.07,.73);
+ vec3 air=mix(vec3(.421,.525,.61),vec3(.87,.59,.41),dusk);
+ color=mix(color,air,haze);
+ gl_FragColor=vec4(mix(color,color*vec3(.021,.034,.066),night),1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+ }`,
+  });
+  const edges = [
+    [-size, end],
+    [size, end],
+    [size, start],
+    [-size, start],
+    [-size, end],
+  ];
+  const center = (end + start) / 2;
+  for (let edge = 0; edge < 4; edge++) {
+    const [x0, z0] = edges[edge],
+      [x1, z1] = edges[edge + 1];
+    const count = edge % 2 ? 420 : 240;
+    const grid = new T.PlaneGeometry(1, 1, count, 74);
+    const pos = grid.attributes.position;
+    for (let j = 0, i = 0; j <= 74; j++)
+      for (let k = 0; k <= count; k++, i++) {
+        const u = k / count,
+          r = j < 29 ? j * 12 : 348 + (j - 29) * 47;
+        const x = (x0 + (x1 - x0) * u) * (1 + r / size);
+        const z =
+          center +
+          (z0 + (z1 - z0) * u - center) * (1 + (2 * r) / (start - end));
+        const a = x + 122 * noise(x, z, 303),
+          b = z + 155 * noise(z, x, 374);
+        const ridge = (scale: number) =>
+          1 - Math.abs(2 * noise(a, b, scale) - 1);
+        const relief =
+          0.64 * ridge(1450) +
+          0.22 * ridge(580) +
+          0.095 * ridge(240) +
+          0.036 * ridge(104) +
+          0.009 * ridge(47);
+        const wall = T.MathUtils.smoothstep(
+          r + 106 * (noise(x, z, 172) - 0.5),
+          5,
+          180,
+        );
+        const summit = T.MathUtils.smoothstep(r, 390, 1600);
+        const y =
+          -45 +
+          wall * (175 + relief * 454) +
+          summit * (70 + relief * 764) +
+          48 * (noise(x, z, 98) - 0.5);
+        pos.setXYZ(i, x, y, z);
+      }
+    grid.computeVertexNormals();
+    const m = new T.Mesh(grid, material);
+    m.renderOrder = 95;
+    scene.add(m);
+  }
+}

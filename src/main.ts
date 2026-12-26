@@ -282,12 +282,12 @@ if (location.hash !== "#desert") {
   bodyChoice.value = "classic";
   pickBody();
   cycle.hour = 15.8;
-  d.reset(-354, 1);
+  d.reset(-1020, 0);
 }
 syncControls();
 const navigate = navigation(d, (s, id) => {
-  if (s === 354) {
-    bodyChoice.value = "pickup";
+  if (s === 354 || s === 1020) {
+    bodyChoice.value = s === 354 ? "pickup" : "classic";
     pickBody();
   }
   d.reset(-s, id);

@@ -55,18 +55,18 @@ export function weather(scene: T.Scene, sun: T.DirectionalLight, d: Drive) {
       warm = desert(p.z);
     const fog = scene.fog as T.FogExp2;
     fog.color
-      .setHex(0xd3dce0)
+      .setHex(0xacbfc9)
       .lerp(new T.Color(0xffd69e), warm)
       .lerp(new T.Color(0xb5cadc), cold);
-    fog.density = 0.00194 + cold * 0.0024 - warm * 0.00041;
+    fog.density = 0.00087 + cold * 0.003 + warm * 0.00066;
     const woods =
       T.MathUtils.smoothstep(-p.z, 280, 340) *
       (1 - T.MathUtils.smoothstep(-p.z, 510, 600)) *
       T.MathUtils.smoothstep(-p.x, 60, 100);
-    fog.density += woods * 0.0038;
+    fog.density += woods * 0.00084;
     fog.color.lerp(new T.Color(0xb0bdb3), woods * 0.78);
     sun.color
-      .setHex(0xffe1b2)
+      .setHex(0xffd7a2)
       .lerp(new T.Color(0xffcd97), warm)
       .lerp(new T.Color(0xdaebff), cold);
     sun.intensity = 2.65 - 0.62 * cold;

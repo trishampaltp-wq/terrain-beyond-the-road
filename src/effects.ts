@@ -7,7 +7,7 @@ export function pipeline(
 ) {
   const hdr = renderer.extensions.has("EXT_color_buffer_float");
   const target = new T.WebGLRenderTarget(1, 1, {
-    samples: hdr ? 2 : 0,
+    samples: 0,
     type: hdr ? T.HalfFloatType : T.UnsignedByteType,
     depthTexture: new T.DepthTexture(1, 1),
   });
@@ -42,6 +42,18 @@ export function pipeline(
  }
  void main(){
  vec3 c=texture2D(image,coord).rgb;
+ // Filter luminance edges after resolving HDR, without multisampling every render target.
+ vec3 nw=texture2D(image,coord-pixel*.5).rgb;
+ vec3 se=texture2D(image,coord+pixel*.5).rgb;
+ vec3 sw=texture2D(image,coord+pixel*vec2(-.5,.5)).rgb;
+ vec3 ne=texture2D(image,coord+pixel*vec2(.5,-.5)).rgb;
+ vec3 lum=vec3(.299,.587,.114);
+ vec2 slope=vec2(dot(se+sw-nw-ne,lum),dot(nw+sw-ne-se,lum));
+ float contrast=length(slope);
+ if(contrast>max(.045,dot(c,lum)*.17)){
+ vec2 dir=.65*pixel*slope/contrast;
+ c=mix(c,.5*(texture2D(image,coord-dir).rgb+texture2D(image,coord+dir).rgb),.63);
+ }
  vec3 p=pointAt(coord);
  vec3 normal=normalize(cross(dFdx(p),dFdy(p)));
  float dist=max(.05,-p.z);
@@ -70,12 +82,12 @@ export function pipeline(
  }
  if(flags.z>.5){
  vec3 glow=vec3(0.);vec2 dir=vec2(1.,0.);
- for(int i=0;i<16;i++){
+ for(int i=0;i<10;i++){
  dir=mat2(-.737,.676,-.676,-.737)*dir;
- vec3 bright=texture2D(image,coord+dir*pixel*(1.+float(i)*.91)).rgb;
- glow+=max(bright-vec3(1.25),vec3(0.))*(1.-.05*float(i));
+ vec3 bright=texture2D(image,coord+dir*pixel*(1.+float(i)*1.42)).rgb;
+ glow+=max(bright-vec3(1.25),vec3(0.))*(1.-.08*float(i));
  }
- c+=glow*.012;
+ c+=glow*.019;
  }
  gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>

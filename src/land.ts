@@ -1,3 +1,4 @@
+import { alpine } from "./alpine.ts";
 import { Brush, foliageMaterial } from "./brush.ts";
 import { sites } from "./sites.ts";
 import {
@@ -55,7 +56,7 @@ export function land(
  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
  void main(){vec3 d=normalize(dir);float s=max(0.,dot(d,normalize(solar)));
- vec3 c=mix(vec3(.96,.87,.7),vec3(.12,.4,.69),smoothstep(-.06,.55,d.y));
+ vec3 c=mix(vec3(.695,.743,.764),vec3(.124,.298,.462),smoothstep(-.06,.55,d.y));
  c=mix(c,mix(vec3(1.,.44,.19),vec3(.053,.11,.24),smoothstep(.0,.52,d.y)),dusk);
  vec2 q=d.xz/max(.07,d.y)*2.+vec2(time*.009,0.);
  float cloud=noise(q)*.54+noise(q*2.1)*.26+noise(q*5.)*.13+noise(q*13.)*.07;
@@ -120,6 +121,7 @@ export function land(
   strataMap.minFilter = T.LinearMipmapLinearFilter;
   strataMap.generateMipmaps = true;
   strataMap.needsUpdate = true;
+  if (maps) alpine(scene, strataMap, maps[0]);
   const ground = new T.MeshStandardMaterial({
     vertexColors: true,
     map,
@@ -230,15 +232,17 @@ export function land(
         `
 uniform sampler2D sandDetail;
 uniform highp sampler2DArray soilColor,soilNormal,soilARM;
-vec3 projected(highp sampler2DArray tex,vec3 p,vec3 w,float slice){
- vec3 ground=texture(tex,vec3(p.xz,slice)).rgb;
- return ground*w.y+texture(tex,vec3(p.zy,slice)).rgb*w.x+texture(tex,vec3(p.xy,slice)).rgb*w.z;
+vec3 projected(highp sampler2DArray tex,vec3 p,vec3 w,float slice,vec3 dx,vec3 dy){
+ vec3 ground=textureGrad(tex,vec3(p.xz,slice),dx.xz,dy.xz).rgb;
+ if(w.y>.994)return ground;return ground*w.y+textureGrad(tex,vec3(p.zy,slice),dx.zy,dy.zy).rgb*w.x+textureGrad(tex,vec3(p.xy,slice),dx.xy,dy.xy).rgb*w.z;
 }
 vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
- return projected(tex,p*.83,w,0.)*coverage.x+
- projected(tex,p,w,1.)*coverage.y+
- projected(tex,p,w,2.)*coverage.z+
- projected(tex,p,w,3.)*coverage.w;
+ vec3 result=vec3(0.),dx=dFdx(p),dy=dFdy(p);
+ if(coverage.x>.001)result+=projected(tex,p*.83,w,0.,dx*.83,dy*.83)*coverage.x;
+ if(coverage.y>.001)result+=projected(tex,p,w,1.,dx,dy)*coverage.y;
+ if(coverage.z>.001)result+=projected(tex,p,w,2.,dx,dy)*coverage.z;
+ if(coverage.w>.001)result+=projected(tex,p,w,3.,dx,dy)*coverage.w;
+ return result;
 }
 ` + shader.fragmentShader;
       shader.fragmentShader = shader.fragmentShader
@@ -259,14 +263,14 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
   float mud=smoothstep(.04,.85,wet);
   vec4 coverage=vec4(leaf,(1.-leaf)*(1.-mud),0.,(1.-leaf)*mud)*(1.-stoneMix);
   coverage.z=stoneMix;
-  vec3 detailColor=blendGround(soilColor,p,weights,coverage)*mix(vec3(1.36,1.23,1.09),vec3(.86,1.,.79),coverage.x);
+  vec3 detailColor=blendGround(soilColor,p,weights,coverage)*mix(vec3(1.23,1.14,1.08),vec3(.72,.87,.68),coverage.x);
   vec3 channels=blendGround(soilARM,p,weights,coverage);
   soilRough=mix(channels.g,.76+.22*channel,biome.x);
   soilBump=blendGround(soilNormal,p,weights,coverage)*2.-1.;
   soilBump=vec3(soilBump.x*(weights.y+weights.z),soilBump.y*(weights.x+weights.z),soilBump.y*weights.y+soilBump.x*weights.x);
   if(biome.x>.01)soilBump=mix(soilBump,(texture2D(sandDetail,groundUV*.29+breakup*.09).xyz*2.-1.).xzy*vec3(1.,0.,1.),biome.x);
   vec3 tint=clamp(diffuseColor.rgb/max(vColor.rgb,vec3(.025)),vec3(.1),vec3(1.42));
-  diffuseColor.rgb=mix(diffuseColor.rgb,detailColor*tint*(.55+.45*channels.r),.89*localDetail*(1.-biome.x));
+  float path=exp(-pow(abs(abs(landField.z+3.55)-.87)/.42,2.));detailColor*=1.-.23*path*(1.-verge);diffuseColor.rgb=mix(diffuseColor.rgb,detailColor*tint*(.55+.45*channels.r),.89*localDetail*(1.-biome.x));
  }
  #include <roughnessmap_fragment>
  roughnessFactor=mix(roughnessFactor,clamp(soilRough,.35,.97),localDetail);
@@ -281,7 +285,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
         );
     }
   };
-  const update = landscape(scene, ground, worker);
+  const update = landscape(scene, ground, worker, maps?.[0]);
   // Fixed mountain skyline around the perimeter, independent of camera motion.
   const distantRock = new T.IcosahedronGeometry(1, 0);
   const clusters: {
@@ -293,15 +297,20 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
   }[] = [];
   const batches: T.InstancedMesh[] = [];
   const obj = new T.Object3D();
+  const tuft = new T.BufferGeometry();
   function batch(
     geo: T.BufferGeometry,
     count: number,
     shadow = true,
     texture: T.Texture | null = null,
   ) {
+    const Surface =
+      !shadow && (texture || geo === tuft)
+        ? T.MeshLambertMaterial
+        : T.MeshStandardMaterial;
     const m = new T.InstancedMesh(
       geo,
-      new T.MeshStandardMaterial({
+      new Surface({
         side: T.DoubleSide,
         map: texture,
         alphaTest: texture ? 0.42 : 0,
@@ -310,6 +319,10 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
     );
     if (geo === stone) {
       m.material.onBeforeCompile = (shader) => {
+        if (maps) {
+          shader.uniforms.boulderColor = { value: maps[0] };
+          shader.uniforms.boulderNormal = { value: maps[1] };
+        }
         shader.vertexShader =
           "varying vec3 rockPoint; varying float rockHeight;\n" +
           shader.vertexShader.replace(
@@ -317,7 +330,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
             "#include <begin_vertex>\nrockHeight=position.y;rockPoint=(instanceMatrix*vec4(position,1.)).xyz;",
           );
         shader.fragmentShader =
-          "varying vec3 rockPoint; varying float rockHeight;\n" +
+          "uniform highp sampler2DArray boulderColor,boulderNormal;varying vec3 rockPoint; varying float rockHeight;\n" +
           shader.fragmentShader.replace(
             "#include <color_fragment>",
             `#include <color_fragment>
@@ -326,9 +339,24 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
  float layer=r.y+.09*sin(r.x*2.+r.z)+.08*r.x+grain*.12;
  float seam=smoothstep(.78,1.,sin(layer*21.+grain*3.));
  diffuseColor.rgb*=mix(vec3(.46,.39,.35),vec3(1.05,1.02,.98),smoothstep(-.24,.58,rockHeight));
- diffuseColor.rgb*=(.76+grain*.41)*(.94+.12*sin(layer*6.)-.27*seam);
+ diffuseColor.rgb*=(.76+grain*.41)*(.94+.12*sin(layer*6.)-.12*seam);
+ vec2 cliffUV=vec2(r.x*.28+r.z*.22,r.y*.38-r.z*.18+r.x*.16);
+ vec3 graniteColor=texture(boulderColor,vec3(cliffUV,2.)).rgb;
+ diffuseColor.rgb=mix(diffuseColor.rgb,graniteColor*vec3(.77,.85,.89)*(.58+.51*grain),.83);
+ diffuseColor.rgb*=mix(vec3(1.),vec3(.48,.61,.275),smoothstep(.42,.85,grain*.44+rockHeight*.6)*smoothstep(.0,.82,sin(r.x+r.z)));
  `,
           );
+      };
+    }
+    if (geo === stone && maps) {
+      const hook = m.material.onBeforeCompile;
+      m.material.customProgramCacheKey = () => "cliff";
+      m.material.onBeforeCompile = (s, r) => {
+        hook.call(m.material, s, r);
+        s.fragmentShader = s.fragmentShader.replace(
+          "#include <normal_fragment_maps>",
+          "#include <normal_fragment_maps>\n vec2 cracks=texture(boulderNormal,vec3(cliffUV,2.)).xy-.5; normal=normalize(normal+mat3(viewMatrix)*vec3(cracks.x,cracks.y,.6*cracks.x));",
+        );
       };
     }
     m.count = 0;
@@ -354,11 +382,15 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
       m.setColorAt(m.count++, new T.Color(color).multiplyScalar(f));
     };
   }
-  const stone = new T.IcosahedronGeometry(1, 2),
+  const stone = new T.IcosahedronGeometry(1, 3),
     vertices = stone.attributes.position;
   for (let i = 0; i < vertices.count; i++) {
     const v = new T.Vector3().fromBufferAttribute(vertices, i);
-    v.multiplyScalar(0.95 + 0.13 * Math.sin(11 * v.x + 8 * v.y - 3 * v.z));
+    v.multiplyScalar(
+      0.95 +
+        0.085 * Math.sin(7 * v.x + 5 * v.y - 3 * v.z) +
+        0.047 * Math.cos(11 * v.z - 3 * v.y),
+    );
     vertices.setXYZ(i, v.x, v.y, v.z);
   }
   stone.computeVertexNormals();
@@ -446,7 +478,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
       z * 1.46,
     );
   }
-  const tuft = new T.BufferGeometry();
+
   tuft.setAttribute("position", new T.Float32BufferAttribute(blades, 3));
   tuft.computeVertexNormals();
   seed = saved;
@@ -755,7 +787,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
     }
   }
   // Crossed needle cards keep the forest skyline when the mesh clusters fade.
-  const silhouettes = batch(new T.PlaneGeometry(), 1100, false, needles);
+  const silhouettes = batch(new T.PlaneGeometry(), 1300, false, needles);
   for (const a of sites)
     if (a.kind < 2) {
       for (const angle of [a.yaw, a.yaw + Math.PI / 2])
@@ -790,17 +822,111 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
       bank(x, y + h * 0.37, z, 0.46, h, 0.45, 0x869343, shade + 0.14, i);
     }
   }
+  // Plant in irregular drifts on both sides of the existing trail network.
+  const meadow = batch(tuft, 140000, false);
+  const blossom = new T.OctahedronGeometry(1);
+  const flowers = blossom.attributes.position;
+  for (let i = 0; i < flowers.count; i++)
+    if (flowers.getY(i) < 0) flowers.setY(i, -9);
+  const flower = batch(blossom, 6400, false);
+  for (let i = 0; i < 28000; i++) {
+    const z = 56 - hash(i, 41) * 2270;
+    const route = forks.findIndex((f) => -z > f.from && -z < f.to) + 1;
+    const id = hash(i, 42) < 0.36 ? route : 0;
+    const x =
+      branch(z, id) +
+      (i % 2 ? 1 : -1) * ((id ? 2.63 : 3.6) + hash(i, 43) ** 1.8 * 11);
+    if (Math.abs(z + 1130) < 9 || noise(x, z, 5) < 0.3) continue;
+    const hue = hash(i, 46);
+    for (let j = 0; j < 5; j++) {
+      const u = x + hash(i, 47 + j) - 0.5,
+        v = z + hash(i, 57 + j) - 0.5;
+      if (nearest(u, v).dist < (id ? 2.12 : 3.05)) continue;
+      const y = surface(u, v),
+        h = 0.17 + 0.36 * hash(i, 67 + j);
+      if (y > 190) continue;
+      meadow(
+        u,
+        y + 0.34 * h,
+        v,
+        0.52,
+        h,
+        0.52,
+        hue > 0.64 ? 0xab9a59 : 0x8b933e,
+        0.68 + 0.38 * hash(i, 87 + j),
+        hash(i, 97 + j) * 6.28,
+      );
+      if (
+        j < 2 &&
+        hue > 0.91 &&
+        y < 151 &&
+        Math.abs(height(u + 1, v) - y) < 0.4
+      ) {
+        flower(
+          u,
+          y + h * 0.42,
+          v,
+          0.022,
+          h * 0.061,
+          0.022,
+          hue > 0.95 ? 0xffce4e : 0xeee7cd,
+        );
+      }
+    }
+  }
+  // Clustered stands beyond the shoulders. Trunk obstacles use the existing spatial index.
+  const woodsGeometry = new T.PlaneGeometry(),
+    barkGeometry = new T.CylinderGeometry(0.35, 1, 1, 6);
+  const woods = batch(woodsGeometry, 82000, false, needles);
+  const bark = batch(barkGeometry, 41000, false);
+  for (let i = 0; i < 40500; i++) {
+    const z = 78 - hash(i, 166) * 2520,
+      x = road(z) + (i % 2 ? 1 : -1) * (18 + hash(i, 172) * 312);
+    if (Math.abs(z + 1130) < 14 || nearest(x, z).dist < 16) continue;
+    const humidity = 0.68 * noise(x, z, 56) + 0.32 * noise(x, z, 15);
+    if (humidity < 0.39 + 0.14 * hash(i, 171)) continue;
+    const y = surface(x, z);
+    if (
+      y > 182 + hash(i, 173) * 23 ||
+      Math.hypot(height(x + 1, z) - y, height(x, z + 1) - y) > 0.84
+    )
+      continue;
+    const h = (5 + hash(i, 174) * 11) * (0.68 + humidity * 0.57);
+    const angle = hash(i, 175) * Math.PI,
+      w = h * (0.29 + 0.17 * hash(i, 176));
+    obstacles.add("tree", x, y + h * 0.37 - 0.31, z, h * 0.012, h * 0.79);
+    bark(x, y + h * 0.37 - 0.31, z, h * 0.012, h * 0.79, h * 0.012, 0x43362e);
+    for (const turn of [angle, angle + Math.PI / 2])
+      woods(
+        x,
+        y + h * 0.43,
+        z,
+        w,
+        h,
+        1,
+        i % 3 ? 0x374f3a : 0x526337,
+        0.68 + hash(i, 177) * 0.52,
+        turn,
+      );
+  }
   // Split instancing by position so the GPU can skip whole valleys.
   const brush = new Brush();
   for (const batch of batches) {
     if (
       batch.geometry === tuft ||
-      (batch.material as T.MeshStandardMaterial).map === needles
+      (batch.material as T.MeshStandardMaterial | T.MeshLambertMaterial).map ===
+        needles
     )
       foliageMaterial(
-        batch.material as T.MeshStandardMaterial,
+        batch.material as T.MeshStandardMaterial | T.MeshLambertMaterial,
         batch.geometry === tuft,
       );
+    const cellSize =
+      batch.geometry === tuft
+        ? 32
+        : batch.geometry === boughs || batch.geometry === stone
+          ? 64
+          : 128;
     const groups = new Map<string, number[]>();
     const matrix = new T.Matrix4(),
       color = new T.Color();
@@ -830,9 +956,9 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
         }
       }
       const key =
-        Math.floor(matrix.elements[12] / 128) +
+        Math.floor(matrix.elements[12] / cellSize) +
         "," +
-        Math.floor(matrix.elements[14] / 128);
+        Math.floor(matrix.elements[14] / cellSize);
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key)!.push(i);
     }
@@ -859,10 +985,20 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
         brush.register(mesh, mesh.geometry !== tuft);
       clusters.push({
         mesh,
-        x: a * 128 + 64,
-        z: b * 128 + 64,
+        x: (a + 0.5) * cellSize,
+        z: (b + 0.5) * cellSize,
         rock: mesh.geometry === stone,
-        limit: mesh.geometry === boughs ? 265 : mesh.castShadow ? 620 : 172,
+        limit:
+          batch.geometry === tuft
+            ? 101
+            : batch.geometry === woodsGeometry ||
+                batch.geometry === barkGeometry
+              ? 395
+              : mesh.geometry === boughs
+                ? 141
+                : mesh.castShadow
+                  ? 620
+                  : 172,
       });
     }
     batch.dispose();
@@ -879,7 +1015,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
         const dist = (cell.x - x) ** 2 + (cell.z - z) ** 2;
         cell.mesh.visible = dist < cell.limit ** 2;
         if (cell.rock)
-          cell.mesh.geometry = dist > 155 ** 2 ? distantRock : stone;
+          cell.mesh.geometry = dist > 122 ** 2 ? distantRock : stone;
       }
     },
   };

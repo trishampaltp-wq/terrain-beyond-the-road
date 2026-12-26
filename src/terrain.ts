@@ -19,6 +19,7 @@ export const stops = [
   { name: "Ice Shelf", s: 2753, id: 0 },
   { name: "Falcon Peak", s: 1320, id: 3 },
   { name: "Timberline Pass", s: 354, id: 1 },
+  { name: "Pine Basin Vista", s: 1020, id: 0 },
 ];
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const smooth = (v: number) => {

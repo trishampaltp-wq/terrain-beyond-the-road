@@ -170,7 +170,7 @@ export async function passAssets(scene: T.Scene) {
         scene.add(m);
         m.computeBoundingSphere();
         const { x, z } = m.boundingSphere!.center;
-        cells.push({ m, x, z, range: [110, 106, 135, 49][k] });
+        cells.push({ m, x, z, range: [72, 70, 112, 35][k] });
       }
     }),
   );

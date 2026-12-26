@@ -1,12 +1,12 @@
 # PROJECT TERRAIN — Beyond the Road
 
-Private browser-based off-road driving simulator. The [design brief](docs/DESIGN.md) describes the intended game. See [progress](PROGRESS.md) for implemented features. v1.0.3 connects desert dunes, mountain trails and a snowy summit.
+Private browser-based off-road driving simulator. The [design brief](docs/DESIGN.md) describes the intended game. See [progress](PROGRESS.md) for implemented features. v1.1.0 connects desert dunes, mountain trails and a snowy summit.
 
 Use Git, Git LFS and Node 24. Run `git lfs install --local` after cloning. Keep simulation and rendering in src, tests in tests and asset provenance in [assets](assets/README.md).
 
-## Web v2 preview
+## Alpine v1.1.0
 
-Run git lfs pull, npm ci, npm test and npm run build. Open dist/index.html to start in the Canyon at Timberline Pass. Append #desert for the former Amber Dunes start. Escape opens travel, vehicle and camera settings. Use the Detail button to cycle presets. Expand Graphics settings for individual switches and exposure.
+Run git lfs pull, npm ci, npm test and npm run build. Open dist/index.html to start in the Trail Classic at Pine Basin Vista, 110 metres before the ford. Append #desert for the former Amber Dunes start. Escape opens travel, vehicle and camera settings. Use the Detail button to cycle presets. Expand Graphics settings for individual switches and exposure.
 
 | Preset | Base resolution scale | Shadow map | Lighting |
 |---|---:|---|---|
@@ -86,4 +86,4 @@ Generated trees and rocks share placement with src/obstacles.ts. A moving 3 by 3
 
 ### Trail Classic
 
-The preview opens with the Alpine Green SUV. Use [ and ] for the left and right indicators, X for hazards, H for the headlight cycle and 2 for the driver seat. The side and centre mirrors refresh in rotation. Detailed hardware drops out beyond 17 m and the cockpit beyond 14 m.
+The game opens with the Alpine Green SUV. Use [ and ] for the left and right indicators, X for hazards, H for the headlight cycle and 2 for the driver seat. The side and centre mirrors refresh in rotation. Detailed hardware drops out beyond 17 m and the cockpit beyond 14 m.

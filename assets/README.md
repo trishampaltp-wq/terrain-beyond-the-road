@@ -38,3 +38,7 @@ The sand normal map in assets/pass/sand.webp is a 768 px WebP conversion of the 
 ## Trail Classic
 
 Original expedition body, tread and wheel hardware in scripts/coachwork.py. Run Blender 5.1 from the project root with --background --factory-startup --python scripts/coachwork.py to regenerate assets/fleet/trail.glb. Metres, +X right, -Z forward after export. Classic now uses this original geometry. The legacy Mint Classic remains archived. No manufacturer logos or reference-image assets are used.
+
+## Alpine v1.1.0
+
+The alpine perimeter and wildflower clusters are original geometry. Pine Basin reuses the CC0 Norway spruce, fir, fern and mossy boulder meshes listed above. The skyline and cliff shaders use the Rock Face 03 atlas layer. Texture arrays are split locally at load time. No reference photograph or third-party game data ships with the build.

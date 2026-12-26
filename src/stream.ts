@@ -4,6 +4,7 @@ export function landscape(
   scene: T.Scene,
   material: T.Material,
   worker?: Worker,
+  rock?: T.Texture,
 ) {
   // Keep all terrain samples for seamless promotion as the camera approaches.
   // Reuse a coarse triangle list beyond the tyre and shadow region.
@@ -37,6 +38,33 @@ export function landscape(
   const distant = new Uint16Array(far);
   // Beyond the midground, use baked biome colour and vertex lighting.
   const horizon = new T.MeshLambertMaterial({ vertexColors: true });
+  // Retain cliff structure on the coarse meshes past the PBR range.
+  if (rock)
+    horizon.onBeforeCompile = (s) => {
+      s.uniforms.rock = { value: rock };
+      s.vertexShader =
+        "varying vec3 wall;varying vec2 rise;attribute vec3 field;\n" +
+        s.vertexShader.replace(
+          "#include <begin_vertex>",
+          "#include <begin_vertex>\nwall=position;rise=field.xy;",
+        );
+      s.fragmentShader =
+        "uniform highp sampler2DArray rock;varying vec3 wall;varying vec2 rise;\n" +
+        s.fragmentShader.replace(
+          "#include <color_fragment>",
+          `#include <color_fragment>
+    vec2 uv=vec2(wall.x+wall.z*.81,wall.y+.18*wall.x-.12*wall.z);
+    vec3 cliff=texture(rock,vec3(uv*.009,2.)).rgb;
+    vec3 blocks=texture(rock,vec3(uv*vec2(.034,.016)+cliff.r*.14,2.)).rgb;
+    float exposure=smoothstep(.26,.97,length(rise)+blocks.g*.32);
+    float fissure=smoothstep(.09,.32,cliff.r*.52+blocks.r*.48);
+    vec3 bed=mix(vec3(.066,.063,.059),vec3(.382,.326,.284),fissure);
+    float bare=exposure*(1.-smoothstep(190.,310.,wall.y)*(1.-exposure));
+    diffuseColor.rgb=mix(diffuseColor.rgb,bed,bare*.88);
+    diffuseColor.rgb*=.67+.61*fissure;
+   `,
+        );
+    };
   const wanted = new Map<string, number>();
   let previous = "",
     busy = false;

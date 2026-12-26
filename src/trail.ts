@@ -185,12 +185,6 @@ export function trail(
   const tail = new T.PointLight(0xff210a, 0, 3.1);
   tail.position.set(0, -0.23, 2.4);
   body.add(tail);
-  const flash = [-1, 1].map((s) => {
-    const l = new T.PointLight(0xff7708, 0, 2.5);
-    l.position.set(0.94 * s, 0.26, 1.96);
-    body.add(l);
-    return l;
-  });
   const fine = [body, ...tyres, spare].flatMap((o) =>
     o.children.filter((c) =>
       ["Stud", "Fastener", "Rotor", "Hardware"].includes(c.name),
@@ -224,9 +218,13 @@ export function trail(
     tail.intensity =
       (0.04 + 0.96 * dark) *
       (d.gear < 0 ? 2 : d.braking ? 1.15 : beam ? 0.18 : 0);
+    tail.position.x = signal === 1 ? -0.85 : signal === 2 ? 0.85 : 0;
+    if (signal && d.gear >= 0 && !d.braking) {
+      tail.color.setHex(0xff7007);
+      tail.intensity = 0.38 + dark;
+    }
     [mats.Left, mats.Right].forEach((m, i) => {
       m.emissiveIntensity = signal & (1 << i) ? 3 : 0;
-      flash[i].intensity = m.emissiveIntensity * 0.64;
     });
   }
   return { id: "classic" as const, body, tyres, paintwork, coat, update };
