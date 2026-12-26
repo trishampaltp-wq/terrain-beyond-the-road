@@ -1,5 +1,9 @@
 # Changelog
 
+## Web v2.0 in development
+
+Replaced the four body shells and tyres with rigged CC0 GLBs. Preserved physics, running gear, soil deposits and driver controls. Exterior glass is baked, lights are texture masked and the RHD cabin remains shared. The flat rear camera reflection was retired with the old tailgate. Next is the forest showcase.
+
 ## v1.0.3
 
 Extended terrain streaming from 8 to 12 rings, lowered daytime haze and increased main rock and tree cluster range from 430 to 620 m. Added simpler horizon lighting, lighter wheel shadows, paired wheel paths, wind-sculpted sand, shaped truck bed arches and a curved Classic roof. Reduced low-speed anti-roll stiffness and smoothed clutch take-up on every vehicle.

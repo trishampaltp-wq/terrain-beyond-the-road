@@ -1,2 +1,2 @@
 import { viteSingleFile } from "vite-plugin-singlefile";
-export default { plugins: [viteSingleFile()] };
+export default { build: { target: "esnext" }, plugins: [viteSingleFile()] };

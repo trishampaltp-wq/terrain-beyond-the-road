@@ -1,5 +1,9 @@
 # Progress
 
+## Web v2.0 in development
+
+Replaced the four body shells and tyres with rigged CC0 GLBs. Preserved physics, running gear, soil deposits and driver controls. Exterior glass is baked, lights are texture masked and the RHD cabin remains shared. The flat rear camera reflection was retired with the old tailgate. Next is the forest showcase.
+
 Current version v1.0.3. Latest tested physics commit efb88b3. Resolve the release with git rev-list -1 v1.0.3 and compare against git ls-remote origin refs/heads/main.
 
 ## Completed

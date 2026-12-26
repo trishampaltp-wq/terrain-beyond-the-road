@@ -42,7 +42,7 @@ $("beam").onclick = () => {
 };
 const d = new Drive(),
   { sky, update } = land(scene, d.obstacles, d.car.soil, new WorkerTerrain()),
-  { g, wheels, red, reflect, lights, selectBody, alignAxles, coat } = vehicle();
+  { g, wheels, lights, selectBody, alignAxles, coat } = await vehicle();
 const soil = d.car.soil,
   storageKey = "terrain.ruts.v1";
 let saved = 0;
@@ -349,7 +349,7 @@ function frame(now: number) {
     tyrePositions[i].copy(w.position);
     w.quaternion.copy(t.quaternion);
   });
-  red.emissive.setHex(d.braking ? 0xff1705 : 0x440000);
+
   alignAxles();
   const p = g.position;
   const side = new T.Vector3(1, 0, 0).applyQuaternion(g.quaternion);
@@ -371,13 +371,13 @@ function frame(now: number) {
   illuminate(now * 0.001, cycle, g, d.car.spec.length, d.car.spec.radius);
   coat(d, elapsed);
   lights(cycle.beam, cycle.darkness);
-  if (!d.braking && cycle.beam) red.emissive.setHex(0x690500);
+
   $("beam").textContent = cycle.label;
   $("beam").style.color =
     cycle.beam === 2 ? "#87cdff" : cycle.beam ? "#ffe7a8" : "white";
   if (views.inside) {
     g.visible = true;
-    cockpit.reflect(renderer, scene, now);
+
     g.visible = false;
   }
   navigate();
@@ -454,7 +454,7 @@ function frame(now: number) {
     shadowTime = cycle.hour;
   }
   renderer.render(scene, cam);
-  if (!views.inside) reflect(renderer, scene, cam, now, !low);
+
   samples++;
   if (now - windowStart >= 1000) {
     fps = Math.round((samples * 1000) / (now - windowStart));

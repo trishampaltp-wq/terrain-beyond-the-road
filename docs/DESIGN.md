@@ -745,3 +745,7 @@ Do not purchase assets, expose secrets, publish private repositories, or perform
 Make reasonable technical and artistic decisions independently. Ask me only when a decision is genuinely blocking progress.
 
 Start implementing the game immediately. Prioritize physically convincing vehicle behaviour and high-quality visuals equally. Continue iterating until the result resembles a polished off-road driving simulator rather than a basic browser tech demo.
+
+## Web v2.0 implementation notes
+
+The original fixed-step vehicle owns the world transforms. Blender removes the baked wheels and normalizes the body around measured axle centres. Each wheel mesh follows the corresponding Cannon hub. The fleet is embedded for offline play. Verify axle clearance at full travel before release.
