@@ -1,3 +1,4 @@
+import { sites } from "./sites.ts";
 import {
   contactRadius,
   night,
@@ -32,8 +33,15 @@ export function land(
   obstacles: import("./obstacles.ts").Obstacles,
   soil: import("./soil.ts").Soil,
   worker?: Worker,
+  maps?: T.Texture[],
 ) {
   seed = 875;
+  for (const a of sites) {
+    if (a.kind === 2)
+      obstacles.add("rock", a.x, a.y, a.z, a.w * 0.5, a.h * 0.5, a.yaw);
+    else if (a.kind !== 3)
+      obstacles.add("tree", a.x, a.y, a.z, a.h * 0.014, a.h);
+  }
   const sky = new T.Mesh(
     new T.SphereGeometry(1510, 48, 32),
     new T.ShaderMaterial({
@@ -202,6 +210,60 @@ export function land(
           "#include <roughnessmap_fragment>",
           "#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.26,wet);roughnessFactor=mix(roughnessFactor,.12,glazing);",
         );
+    if (maps) {
+      shader.uniforms.soilColor = { value: maps[0] };
+      shader.uniforms.soilNormal = { value: maps[1] };
+      shader.uniforms.soilARM = { value: maps[2] };
+      shader.fragmentShader =
+        `
+uniform sampler2D soilColor,soilNormal,soilARM;
+vec3 layer(sampler2D atlas, vec2 uv, vec2 tile){
+ return textureGrad(atlas,(tile+.006+.988*fract(uv))*.5,dFdx(uv)*.494,dFdy(uv)*.494).rgb;
+}
+vec3 projected(sampler2D atlas,vec3 p,vec3 weights,vec2 tile){
+ vec3 ground=layer(atlas,p.xz,tile);
+ if(weights.y>.995)return ground;
+ return ground*weights.y+layer(atlas,p.zy,tile)*weights.x+layer(atlas,p.xy,tile)*weights.z;
+}
+` + shader.fragmentShader;
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          "#include <roughnessmap_fragment>",
+          `
+ float localDetail=(1.-smoothstep(47.,126.,length(cameraPosition-terrainPoint)))*(1.-biome.y)*(1.-biome.x);
+ vec3 soilBump=vec3(0.);
+ float soilRough=.94;
+ if(localDetail>.001){
+  vec3 p=terrainPoint*.338+breakup*.053;
+  vec3 weights=pow(abs(normalize(cross(dFdx(terrainPoint),dFdy(terrainPoint)))),vec3(5.));
+  weights/=max(.001,weights.x+weights.y+weights.z);
+  float leaf=smoothstep(-.06,.022,vColor.g-vColor.r+.056*(channel-.5));
+  float stoneMix=smoothstep(.03,.23,incline+.084*(erosion-.5));
+  vec2 baseTile=wet>.18?vec2(1.,1.):vec2(1.,0.);
+  vec3 baseTex=layer(soilColor,p.xz,baseTile);
+  vec3 cover=layer(soilColor,p.xz*.83,vec2(0.));
+  vec3 granite=projected(soilColor,p,weights,vec2(0.,1.));
+  vec3 earth=mix(baseTex*vec3(1.52,1.3,1.12),cover*vec3(.83,1.02,.74),leaf);
+  vec3 detailColor=mix(earth,granite,stoneMix);
+  vec2 tile=stoneMix>.52?vec2(0.,1.):leaf>.52?vec2(0.):baseTile;
+  vec3 channels=projected(soilARM,p,weights,tile);
+  soilRough=channels.g;
+  soilBump=projected(soilNormal,p,weights,tile)*2.-1.;
+  vec3 tint=clamp(diffuseColor.rgb/max(vColor.rgb,vec3(.025)),vec3(.1),vec3(1.42));
+  diffuseColor.rgb=mix(diffuseColor.rgb,detailColor*tint*(.55+.45*channels.r),.89*localDetail);
+ }
+ #include <roughnessmap_fragment>
+ roughnessFactor=mix(roughnessFactor,clamp(soilRough,.35,.97),localDetail);
+ `,
+        )
+        .replace(
+          "#include <normal_fragment_maps>",
+          `#include <normal_fragment_maps>
+ vec3 grainWorld=vec3(soilBump.x,0.,soilBump.y);
+ normal=normalize(normal+mat3(viewMatrix)*grainWorld*localDetail*.65);
+ `,
+        );
+    }
   };
   const update = landscape(scene, ground, worker);
   const stream = new T.Mesh(
@@ -705,6 +767,42 @@ export function land(
         0.56 + rand() * 0.65,
         rand() * 6,
       );
+    }
+  }
+  // Crossed needle cards keep the forest skyline when the mesh clusters fade.
+  const silhouettes = batch(new T.PlaneGeometry(), 1100, false, needles);
+  for (const a of sites)
+    if (a.kind < 2) {
+      for (const angle of [a.yaw, a.yaw + Math.PI / 2])
+        silhouettes(
+          a.x,
+          a.y,
+          a.z,
+          a.w * 0.87,
+          a.h * 0.96,
+          1,
+          0x465e37,
+          0.85,
+          angle,
+        );
+    }
+  // Cluster roadside grasses and scree outside the running line.
+  const bank = batch(tuft, 18000, false);
+  const chips = batch(new T.IcosahedronGeometry(1, 0), 4500, false);
+  for (let i = 0; i < 18000; i++) {
+    const z = -302 - hash(i, 88) * 249,
+      t = (branch(z + 1, 1) - branch(z - 1, 1)) * 0.5;
+    const edge =
+      i < 4500 ? 0.32 + hash(i, 78) * 4.3 : 2.12 + hash(i, 78) ** 2 * 3.6;
+    const x = branch(z, 1) + (i % 2 ? 1 : -1) * edge * Math.hypot(1, t);
+    const y = surface(x, z),
+      shade = 0.52 + 0.31 * Math.sin(z * 0.4) + 0.36 * hash(i, 45);
+    if (i < 4500) {
+      const size = 0.022 + hash(i, 97) ** 4 * 0.099;
+      chips(x, y, z, size, size * 0.48, size * 0.81, 0x978678, shade, i);
+    } else if (Math.sin(z * 0.79 + x * 0.37) + hash(i, 95) > 0.05) {
+      const h = 0.18 + hash(i, 99) * 0.43;
+      bank(x, y + h * 0.37, z, 0.46, h, 0.45, 0x869343, shade + 0.14, i);
     }
   }
   // Split instancing by position so the GPU can skip whole valleys.

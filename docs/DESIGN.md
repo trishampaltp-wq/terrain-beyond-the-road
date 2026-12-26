@@ -749,3 +749,30 @@ Start implementing the game immediately. Prioritize physically convincing vehicl
 ## Web v2.0 implementation notes
 
 The original fixed-step vehicle owns the world transforms. Blender removes the baked wheels and normalizes the body around measured axle centres. Each wheel mesh follows the corresponding Cannon hub. The fleet is embedded for offline play. Verify axle clearance at full travel before release.
+
+### Timberline Pass
+
+The playable slice follows the existing Ibex fork from 300 to 560 m on the longitudinal map axis. Spawn at 354 m. The rocky inside line starts near 377 m, with a gentler outside option. The valley side opens near 486 m. Trail shaping, erosion cuts and crossfall feed the shared height function. src/sites.ts supplies both render placement and static obstacle registration. Grass and scree are decorative. Mesh silhouettes differ from the simplified convex rock hulls.
+
+### External reference audit
+
+Repository metadata, available manifests, source samples and published demo links were checked. Landing pages were fetched where available. Interactive demos were not exhaustively tested. A dash means no dependency or demo was identified in the inspected fields. No external runtime library was added. Three r180 provides GLTFLoader and HDRLoader. The existing tile worker, soil grid and Cannon ES suspension are retained. The terrain generators informed the layered relief and local influence approach. No generator code was copied. The vegetation samples informed grouped instancing. Vehicle examples were reference only. Meshopt and KTX2 decoding need a separate offline size and startup comparison. A missing repository licence is not permission to reuse code.
+
+| Reference | Licence metadata | Three range | Inspection | Demo |
+| --- | --- | --- | --- | --- |
+| [seancope357/apex-drive](https://github.com/seancope357/apex-drive) | Unconfirmed | ^0.175.0 | sample | — |
+| [BinomialLLC/basis_universal](https://github.com/BinomialLLC/basis_universal) | Apache-2.0 | — | sample | link |
+| [mintdotgg/free-3d-models](https://github.com/mintdotgg/free-3d-models) | CC0-1.0 | — | index | landing page |
+| [KhronosGroup/glTF-Sample-Assets](https://github.com/KhronosGroup/glTF-Sample-Assets) | Unconfirmed | — | index | landing page |
+| [donmccurdy/glTF-Transform](https://github.com/donmccurdy/glTF-Transform) | MIT | — | sample | landing page |
+| [mesqme/infinite-terrain](https://github.com/mesqme/infinite-terrain) | MIT | — | sample | — |
+| [zeux/meshoptimizer](https://github.com/zeux/meshoptimizer) | MIT | — | sample | landing page |
+| [pmndrs/postprocessing](https://github.com/pmndrs/postprocessing) | Zlib | >= 0.168.0 < 0.188.0 | sample | link |
+| [icurtis1/raycast-vehicle](https://github.com/icurtis1/raycast-vehicle) | MIT | ^0.185.1 | sample | — |
+| [Jaagrav/raycast-vehicle-engine](https://github.com/Jaagrav/raycast-vehicle-engine) | Unconfirmed | ^0.124.0 | sample | landing page |
+| [iruizsalinas/tevy](https://github.com/iruizsalinas/tevy) | MIT | — | sample | landing page |
+| [mrdoob/three.js](https://github.com/mrdoob/three.js) | MIT | — | sample | landing page |
+| [IceCreamYou/THREE.Terrain](https://github.com/IceCreamYou/THREE.Terrain) | MIT | >=0.160.0 | sample | landing page |
+| [HackettYam/threejs-terrain-generator](https://github.com/HackettYam/threejs-terrain-generator) | Unconfirmed | >=0.150.0 | sample | — |
+| [yomotsu/vegetation](https://github.com/yomotsu/vegetation) | MIT | >=0.170.0 | sample | — |
+| [maxliebscher/WeedsJS](https://github.com/maxliebscher/WeedsJS) | MIT | >=0.185.1 <0.188.0 | sample | landing page |

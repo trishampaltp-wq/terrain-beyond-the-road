@@ -2,7 +2,9 @@
 
 ## Web v2.0 in development
 
-Replaced the four body shells and tyres with rigged CC0 GLBs. Preserved physics, running gear, soil deposits and driver controls. Exterior glass is baked, lights are texture masked and the RHD cabin remains shared. The flat rear camera reflection was retired with the old tailgate. Next is the forest showcase.
+Replaced the four body shells and tyres with rigged CC0 GLBs. Preserved physics, running gear, soil deposits and driver controls. Exterior glass is baked, lights are texture masked and the RHD cabin remains shared. The flat rear camera reflection was retired with the old tailgate.
+
+Added Timberline Pass on the Ibex fork, paired washouts, a rock-crawl test, physical roadside obstacles, instanced conifers and ferns, embedded surface atlases, filmic lighting, an HDR panorama and five quality options. This preview remains local pending repository privacy verification.
 
 ## v1.0.3
 

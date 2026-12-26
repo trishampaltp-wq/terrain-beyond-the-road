@@ -1,6 +1,7 @@
 import { fleet, type VehicleId } from "./fleet.ts";
 import { finishPaint } from "./finish.ts";
-import { reflections } from "./lighting.ts";
+import hdr from "../assets/pass/dawn.hdr?url";
+import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -90,8 +91,9 @@ import summitUrl from "../assets/fleet/summit.glb?url";
 import classicUrl from "../assets/fleet/classic.glb?url";
 
 export async function vehicle() {
-  const panorama = reflections(),
-    g = new T.Group(),
+  const panorama = await new HDRLoader().loadAsync(hdr);
+  panorama.mapping = T.EquirectangularReflectionMapping;
+  const g = new T.Group(),
     wheels = Array.from({ length: 4 }, () => new T.Group());
   const gold = metal(0xb4812a);
   const loader = new GLTFLoader();
@@ -134,7 +136,7 @@ export async function vehicle() {
           s.fragmentShader.replace(
             "#include <emissivemap_fragment>",
             `#include <emissivemap_fragment>
-       float rear=step(panel.z,-1.25)*smoothstep(.08,.28,diffuseColor.r-max(diffuseColor.g,diffuseColor.b));
+       float rear=step(panel.z,-1.25)*smoothstep(.59,.74,abs(panel.x))*smoothstep(.12,.35,diffuseColor.r-max(diffuseColor.g,diffuseColor.b));
        float front=step(1.32,panel.z)*smoothstep(.46,.68,abs(panel.x))*smoothstep(.33,.75,min(diffuseColor.r,diffuseColor.g));
        totalEmissiveRadiance+=vec3(1.,.016,.003)*rear*stopPower+vec3(1.,.91,.72)*front*beamPower;`,
           );
@@ -184,7 +186,7 @@ export async function vehicle() {
       const tyres = wheels.map((w, i) => {
         const t = tyre.clone();
         t.scale.set(
-          ((i % 2 ? 1 : -1) * (id === "monster" ? 0.72 : 0.27)) / size.x,
+          ((i % 2 ? -1 : 1) * (id === "monster" ? 0.72 : 0.27)) / size.x,
           (2 * spec.radius) / size.y,
           (2 * spec.radius) / size.z,
         );
@@ -210,7 +212,7 @@ export async function vehicle() {
   };
   function lights(mode: number, dark: number) {
     beam.value = mode === 2 ? 3 : mode ? 1.5 : 0;
-    active.paintwork.envMapIntensity = 0.63 * (1 - 0.88 * dark);
+    active.paintwork.envMapIntensity = 0.44 * (1 - 0.94 * dark);
   }
 
   // Position the running gear between each pair of simulated wheel hubs.

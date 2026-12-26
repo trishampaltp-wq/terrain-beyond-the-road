@@ -18,6 +18,7 @@ export const stops = [
   { name: "Snowline", s: 2725, id: 0 },
   { name: "Ice Shelf", s: 2753, id: 0 },
   { name: "Falcon Peak", s: 1320, id: 3 },
+  { name: "Timberline Pass", s: 354, id: 1 },
 ];
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const smooth = (v: number) => {
@@ -135,6 +136,23 @@ export function height(x: number, z: number) {
     const outer = (x - branch(z, i + 1)) * f.side > 0;
     // Measure usable width perpendicular to the centreline on diagonal traverses.
     const tangent = (branch(z + 1, i + 1) - branch(z - 1, i + 1)) * 0.5;
+    if (i === 0 && s > 300 && s < 560) {
+      // Paired washouts, drainage and alternating crossfall share the collision grid.
+      const across = (x - branch(z, 1)) / Math.hypot(1, tangent);
+      const fade =
+        smooth((s - 300) / 22) *
+        smooth((560 - s) / 25) *
+        (1 - smooth((d - 3) / 5));
+      const rut = Math.exp(-(((Math.abs(across) - 0.92) / 0.51) ** 2));
+      const ledge = smooth((s - 374) / 4) * (1 - smooth((s - 381) / 10));
+      bed +=
+        fade *
+        (0.067 * across * Math.sin(s * 0.086) -
+          0.155 * rut +
+          0.36 * ledge -
+          0.22 * Math.exp(-(((s - 419 + 0.51 * across) / 2) ** 2)) +
+          0.062 * (noise(x, z, 2.4) - 0.5));
+    }
     if (i === 2) {
       // Grade the summit shelf along its tangent to avoid unintended crossfall.
       const slope =

@@ -1,3 +1,4 @@
+import { passAssets } from "./pass.ts";
 import type { VehicleId } from "./fleet.ts";
 import { Cycle, daylight, chassisPose, tyrePositions } from "./lighting.ts";
 import { weather } from "./weather.ts";
@@ -14,6 +15,8 @@ import { vehicle } from "./model.ts";
 const $ = (id: string) => document.getElementById(id)!;
 const renderer = new T.WebGLRenderer({ antialias: true });
 document.body.append(renderer.domElement);
+renderer.toneMapping = T.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.06;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
 const scene = new T.Scene(),
@@ -40,8 +43,15 @@ $("beam").onclick = () => {
   changeBeam();
   $("beam").blur();
 };
+const pass = await passAssets(scene);
 const d = new Drive(),
-  { sky, update } = land(scene, d.obstacles, d.car.soil, new WorkerTerrain()),
+  { sky, update } = land(
+    scene,
+    d.obstacles,
+    d.car.soil,
+    new WorkerTerrain(),
+    pass.maps,
+  ),
   { g, wheels, lights, selectBody, alignAxles, coat } = await vehicle();
 const soil = d.car.soil,
   storageKey = "terrain.ruts.v1";
@@ -98,6 +108,7 @@ locks.onchange = () => {
   d.locks = locks.selectedIndex;
 };
 const bodyChoice = $("bodyChoice") as HTMLSelectElement;
+let hold = true;
 function pickBody() {
   const id = bodyChoice.value as VehicleId;
   if (id !== d.vehicle) {
@@ -110,13 +121,14 @@ function pickBody() {
     {
       summit: 0x9d1426,
       classic: 0xe2601a,
-      pickup: 0x197994,
+      pickup: 0xe6c399,
       monster: 0xffac15,
     }[id],
   );
 }
 bodyChoice.onchange = pickBody;
 pickBody();
+
 const select = $("views") as HTMLSelectElement;
 names.forEach((name, i) => select.add(new Option(name, String(i))));
 select.onchange = () => views.set(Number(select.value));
@@ -137,7 +149,7 @@ $("sound").onclick = () => {
   $("sound").textContent = engine.muted ? "Sound off" : "Sound on";
 };
 
-const levels = ["High", "Auto", "Low"];
+const levels = ["High", "Auto", "Low", "Medium", "Ultra"];
 let quality = 0,
   low = false,
   scale = 1,
@@ -146,7 +158,15 @@ function resize() {
   cam.aspect = innerWidth / innerHeight;
   cam.updateProjectionMatrix();
   renderer.setPixelRatio(
-    low ? 0.7 : quality === 1 ? scale : Math.min(devicePixelRatio, 1.5),
+    low
+      ? 0.67
+      : quality === 1
+        ? scale
+        : quality === 3
+          ? 0.84
+          : quality === 4
+            ? Math.min(2, devicePixelRatio * 1.2)
+            : Math.min(devicePixelRatio, 1.5),
   );
   renderer.setSize(innerWidth, innerHeight);
 }
@@ -172,8 +192,19 @@ function pause() {
   windowStart = last;
   shadowTime = -Infinity;
 }
-let hold = true;
+
+if (location.hash !== "#desert") {
+  bodyChoice.value = "pickup";
+  pickBody();
+  cycle.hour = 9.25;
+  d.reset(-354, 1);
+}
+syncControls();
 const navigate = navigation(d, (s, id) => {
+  if (s === 354) {
+    bodyChoice.value = "pickup";
+    pickBody();
+  }
   d.reset(-s, id);
   hold = true;
   views.set(0);
@@ -364,6 +395,11 @@ function frame(now: number) {
   }
   views.update(cam, g, d, keys, elapsed);
   engine.update(d, views.inside);
+  pass.refresh(
+    cam.position.x,
+    cam.position.z,
+    [1, 0.8, 0.48, 0.72, 1.38][quality],
+  );
   update(cam.position.x, cam.position.z);
   sky.position.copy(cam.position);
   effects(cam, now * 0.001, elapsed);

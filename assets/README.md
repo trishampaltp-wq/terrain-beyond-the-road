@@ -15,3 +15,20 @@ The original cockpit, suspension and dashboard are procedural. Git LFS holds the
 For regeneration save each original as its slug plus .glb. Run Blender 5.1 in background with --python scripts/prepare-fleet.py -- INPUT_DIRECTORY from the repository. Copy off-road-mud-tire.glb to assets/fleet/mud.glb. Runtime scaling uses fleet.ts for body width, longitudinal envelope, wheelbase and tyre radius.
 
 idle.mp3, load.mp3 and climb.mp3 are original diesel engine effects generated with OpenAI Sound for this project, trimmed, crossfaded and normalized with FFmpeg. The three mono files are stored directly in Git and bundled in the standalone HTML. They are simulated engine sounds, not recordings of a particular vehicle. No music or third-party recordings are included.
+
+## Timberline Pass
+
+These [Mint](https://github.com/mintdotgg/free-3d-models) assets use CC0 1.0. Save each GLB under its slug before running scripts/prepare-pass.py with Blender 5.1 and a source directory after --. The script produces simplified GLBs beside the originals for assets/pass.
+
+- [norway-spruce-tree](https://mint.gg/free-3d-models/norway-spruce-tree) · [GLB](https://cdn.mint.gg/owned-artifacts/ec53c4eb75dc9b474dc4ba5f96f6768ec432bb8ace2d03aed02521e0cb7c4508)
+- [fir-tree](https://mint.gg/free-3d-models/fir-tree) · [GLB](https://cdn.mint.gg/owned-artifacts/f07443dcd18777ec271f5efe3a97ca71efd548dff625ac033a742d1b7d2d56b8)
+- [fern-bush](https://mint.gg/free-3d-models/fern-bush) · [GLB](https://cdn.mint.gg/owned-artifacts/ae504be6d07c6331ad471db0494d5f0c7241994239c87eebc3d99d5ddb3bd750)
+- [mossy-boulder](https://mint.gg/free-3d-models/mossy-boulder) · [GLB](https://cdn.mint.gg/owned-artifacts/f47883dcc9fa02edf1f09decf5de3aa76de17174dd4a2946852038b08f636769)
+
+The 1536 px WebP atlases contain four 768 px tiles in image order. Diffuse uses sRGB. Normal uses OpenGL. ARM packs ambient occlusion, roughness and metallic in RGB.
+
+- [Rock Face 03](https://polyhaven.com/a/rock_face_03) and [Brown Mud Leaves 01](https://polyhaven.com/a/brown_mud_leaves_01) occupy the top row.
+- [Ground037](https://ambientcg.com/view?id=Ground037) and [Forest Ground 04](https://polyhaven.com/a/forest_ground_04) occupy the bottom row. Ground037 uses zero metallic.
+- [Spruit Sunrise](https://polyhaven.com/a/spruit_sunrise) supplies the 1K HDR reflection panorama in dawn.hdr.
+
+[Poly Haven licence](https://polyhaven.com/license) and [ambientCG licence](https://docs.ambientcg.com/license/) are CC0. All runtime files are included locally.

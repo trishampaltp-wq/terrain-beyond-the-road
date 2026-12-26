@@ -1,0 +1,156 @@
+import * as T from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { clock, night } from "./lighting.ts";
+import { sites } from "./sites.ts";
+import spruce from "../assets/pass/norway-spruce-tree-lod.glb?url";
+import pine from "../assets/pass/fir-tree-lod.glb?url";
+import stone from "../assets/pass/mossy-boulder-lod.glb?url";
+import fern from "../assets/pass/fern-bush-lod.glb?url";
+import albedo from "../assets/pass/Diffuse.webp";
+import normal from "../assets/pass/nor_gl.webp";
+import arm from "../assets/pass/arm.webp";
+
+export async function passAssets(scene: T.Scene) {
+  const loader = new GLTFLoader(),
+    images = new T.TextureLoader();
+  const maps = await Promise.all(
+    [albedo, normal, arm].map((src) => images.loadAsync(src)),
+  );
+  maps[0].colorSpace = T.SRGBColorSpace;
+  for (const map of maps) map.anisotropy = 4;
+  const cells: { m: T.InstancedMesh; x: number; z: number; range: number }[] =
+    [];
+  await Promise.all(
+    [spruce, pine, stone, fern].map(async (url, k) => {
+      const mesh = (await loader.loadAsync(url)).scene.children[0] as T.Mesh<
+        T.BufferGeometry,
+        T.MeshStandardMaterial
+      >;
+      const geo = mesh.geometry;
+      geo.center();
+      geo.computeBoundingBox();
+      const size = geo.boundingBox!.getSize(new T.Vector3());
+      geo.scale(1 / size.x, 1 / size.y, 1 / size.z);
+      if (k === 3) {
+        // Omit the nursery base before instancing the fronds.
+        const index = geo.getIndex()!,
+          pos = geo.attributes.position,
+          leaves = [];
+        for (let i = 0; i < index.count; i += 3) {
+          const a = index.getX(i),
+            b = index.getX(i + 1),
+            c = index.getX(i + 2);
+          if (Math.min(pos.getY(a), pos.getY(b), pos.getY(c)) > -0.235)
+            leaves.push(a, b, c);
+        }
+        geo.setIndex(leaves);
+      }
+      const mat = mesh.material;
+      mat.side = T.DoubleSide;
+      mat.normalScale.set(0.5, 0.5);
+      if (k !== 2) {
+        mat.emissiveMap = mat.map;
+        mat.emissive.setHex(0x444e36);
+      }
+      if (k !== 2) mat.color.setHex(k === 3 ? 0xc1caa0 : 0xe1ebd4);
+      if (k === 2) {
+        const pos = geo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i),
+            y = pos.getY(i),
+            z = pos.getZ(i);
+          const factor =
+            0.96 +
+            0.075 * Math.sin(11 * x + 6 * z) * Math.cos(9 * y - 3 * x) +
+            0.032 * Math.sin(27 * z - 19 * y);
+          pos.setXYZ(
+            i,
+            x * factor,
+            Math.min(0.415, y * factor + 0.13 * x),
+            z * factor,
+          );
+        }
+        geo.computeVertexNormals();
+        mat.onBeforeCompile = (s) => {
+          s.uniforms.cliff = { value: maps[0] };
+          s.vertexShader =
+            "varying vec3 stoneP;\n" +
+            s.vertexShader.replace(
+              "#include <begin_vertex>",
+              "#include <begin_vertex>\nstoneP=(instanceMatrix*vec4(position,1.)).xyz;",
+            );
+          s.fragmentShader =
+            "uniform sampler2D cliff; varying vec3 stoneP;\n" +
+            s.fragmentShader.replace(
+              "#include <color_fragment>",
+              `#include <color_fragment>
+       vec3 layers=texture2D(cliff,vec2(.005,.505)+.49*fract(stoneP.xz*.225+stoneP.y*vec2(.23,.125))).rgb;
+       diffuseColor.rgb=mix(layers*1.35,diffuseColor.rgb*.25,.3)*(.73+.3*smoothstep(.0,.3,diffuseColor.g-diffuseColor.r));`,
+            );
+        };
+      }
+      mat.roughness = 1;
+      mat.metalness = 0;
+      if (k !== 2) {
+        mat.onBeforeCompile = (shader) => {
+          if (k === 3)
+            shader.fragmentShader = shader.fragmentShader.replace(
+              "#include <map_fragment>",
+              "#include <map_fragment>\nif(diffuseColor.r>.34 && diffuseColor.b>.3)discard;",
+            );
+          shader.uniforms.breeze = clock;
+          shader.uniforms.nightLevel = night;
+          shader.fragmentShader =
+            "uniform float nightLevel;\n" +
+            shader.fragmentShader.replace(
+              "#include <emissivemap_fragment>",
+              "#include <emissivemap_fragment>\ntotalEmissiveRadiance*=1.-nightLevel;",
+            );
+          shader.vertexShader =
+            "uniform float breeze;\n" +
+            shader.vertexShader.replace(
+              "#include <begin_vertex>",
+              `#include <begin_vertex>
+      transformed.x+=.009*pow(max(0.,position.y+.5),2.)*sin(breeze*1.7+instanceMatrix[3].z*.32+instanceMatrix[3].x*.17);`,
+            );
+        };
+      }
+      mat.customProgramCacheKey = () => "pass" + k;
+      const groups = new Map<number, typeof sites>();
+      for (const p of sites)
+        if (p.kind === k) {
+          const key = Math.floor(p.z / 24) * 1000 + Math.floor(p.x / 24);
+          if (!groups.has(key)) groups.set(key, []);
+          groups.get(key)!.push(p);
+        }
+      const o = new T.Object3D();
+      for (const group of groups.values()) {
+        const m = new T.InstancedMesh(geo, mat, group.length);
+        m.castShadow = k !== 3;
+        m.receiveShadow = true;
+        group.forEach(({ x, y, z, w, h, yaw }, i) => {
+          o.position.set(x, y, z);
+          o.scale.set(w, h, k === 2 ? w * 0.85 : w);
+          o.rotation.y = yaw;
+          o.updateMatrix();
+          m.setMatrixAt(i, o.matrix);
+          m.setColorAt(
+            i,
+            new T.Color().setScalar(0.69 + 0.21 * Math.sin(x + z)),
+          );
+        });
+        scene.add(m);
+        m.computeBoundingSphere();
+        const { x, z } = m.boundingSphere!.center;
+        cells.push({ m, x, z, range: [110, 106, 135, 49][k] });
+      }
+    }),
+  );
+  return {
+    maps,
+    refresh(x: number, z: number, factor: number) {
+      for (const c of cells)
+        c.m.visible = (x - c.x) ** 2 + (z - c.z) ** 2 < (c.range * factor) ** 2;
+    },
+  };
+}

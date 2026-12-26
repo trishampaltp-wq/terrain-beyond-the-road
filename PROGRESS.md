@@ -2,9 +2,15 @@
 
 ## Web v2.0 in development
 
-Replaced the four body shells and tyres with rigged CC0 GLBs. Preserved physics, running gear, soil deposits and driver controls. Exterior glass is baked, lights are texture masked and the RHD cabin remains shared. The flat rear camera reflection was retired with the old tailgate. Next is the forest showcase.
+Stable Web v1.0.3 remains on main. Worktree terrain-web-v2 uses feature/visual-overhaul. Last validated fleet commit 7e9728f. Resolve the current preview with git log -1. The GitHub visibility check reported public. Do not push until private status is confirmed. No release tag.
 
-Current version v1.0.3. Latest tested physics commit efb88b3. Resolve the release with git rev-list -1 v1.0.3 and compare against git ls-remote origin refs/heads/main.
+Timberline Pass includes the Canyon spawn, shared rutted height grid, an optional rock line, instanced trees, shrubs, ground cover and rocks, PBR atlases, HDR reflections and distance fog. In Chrome on the RTX 5060 Ti at 1920 × 1080 High, 180 frames averaged 120 FPS at Timberline. A 600-frame Amber Dunes run averaged 118 FPS on Web v1.0.3 and 119 FPS here. Short runs do not establish sustained frame pacing. All 64 tests passed. Smoke checks covered all camera selections, vehicle switching, presets and travel.
+
+Remaining work includes the unavailable screenshot comparison, higher fidelity trees, exterior glass, separate interiors, lamp masks, wet rock contacts, accurate full-travel arch clearance, asset compression and other biomes. Resume with git status and git log -5, read AGENTS.md, README.md and docs/DESIGN.md, run git lfs fsck and the test suite.
+
+Replaced the four body shells and tyres with rigged CC0 GLBs. Preserved physics, running gear, soil deposits and driver controls. Exterior glass is baked, lights are texture masked and the RHD cabin remains shared. The flat rear camera reflection was retired with the old tailgate. Next is visual comparison and refinement of the showcase.
+
+Stable version v1.0.3. Latest tested physics commit efb88b3. Resolve the release with git rev-list -1 v1.0.3 and compare against git ls-remote origin refs/heads/main.
 
 ## Completed
 

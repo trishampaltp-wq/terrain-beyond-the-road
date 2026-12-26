@@ -4,6 +4,10 @@ Private browser-based off-road driving simulator. The [design brief](docs/DESIGN
 
 Use Git, Git LFS and Node 24. Run `git lfs install --local` after cloning. Keep simulation and rendering in src, tests in tests and asset provenance in [assets](assets/README.md).
 
+## Web v2 preview
+
+Run git lfs pull, npm ci, npm test and npm run build. Open dist/index.html to start in the Canyon at Timberline Pass. Append #desert for the former Amber Dunes start. Escape opens travel, vehicle and camera settings. High, Auto, Low, Medium and Ultra cycle in the detail menu.
+
 ## Development
 
 Review the diff for secrets and stage only completed files including CHANGELOG.md and PROGRESS.md. Run `node scripts/finish.mjs "feat: describe change"` for a feature or append a version such as `v0.1.0` on main for a milestone. Run `node scripts/finish.mjs --push` with the optional version to retry an interrupted push. The script checks visibility using Git Credential Manager, commits staged work, pushes and verifies GitHub refs. It runs at feature completion, never on a timer.
