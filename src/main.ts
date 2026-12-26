@@ -58,7 +58,8 @@ const d = new Drive(),
     new WorkerTerrain(),
     pass.maps,
   ),
-  { g, wheels, lights, selectBody, alignAxles, coat } = await vehicle();
+  { g, wheels, classic, lights, selectBody, alignAxles, coat } =
+    await vehicle();
 const soil = d.car.soil,
   storageKey = "terrain.ruts.v1";
 let saved = 0;
@@ -126,7 +127,7 @@ function pickBody() {
   cockpit.paint.color.setHex(
     {
       summit: 0x9d1426,
-      classic: 0xe2601a,
+      classic: 0x365b51,
       pickup: 0xe6c399,
       monster: 0xffac15,
     }[id],
@@ -278,9 +279,9 @@ function pause() {
 }
 
 if (location.hash !== "#desert") {
-  bodyChoice.value = "pickup";
+  bodyChoice.value = "classic";
   pickBody();
-  cycle.hour = 9.25;
+  cycle.hour = 15.8;
   d.reset(-354, 1);
 }
 syncControls();
@@ -313,6 +314,7 @@ window.onblur = () => {
   keys.clear();
   if (!dialog.open) pause();
 };
+let turnSignal = 0;
 window.onkeydown = (e) => {
   if (e.repeat) return;
   sound();
@@ -325,6 +327,13 @@ window.onkeydown = (e) => {
   if (e.code === "Space") e.preventDefault();
   keys.add(e.code);
   switch (e.code) {
+    case "BracketLeft":
+    case "BracketRight":
+    case "KeyX": {
+      const value = e.code === "KeyX" ? 3 : e.code === "BracketLeft" ? 1 : 2;
+      turnSignal = turnSignal === value ? 0 : value;
+      break;
+    }
     case "KeyL":
       cycle.skip();
       break;
@@ -465,13 +474,17 @@ function frame(now: number) {
   const side = new T.Vector3(1, 0, 0).applyQuaternion(g.quaternion);
   chassisPose.set(p.x, p.z, side.x, side.z);
   brush.step(d, elapsed);
-  g.visible = !views.inside;
-  cockpit.root.visible = views.inside;
+  const isTrail = d.vehicle === "classic",
+    range = cam.position.distanceTo(g.position);
+  const blink = isTrail && now % 800 < 400 ? turnSignal : 0;
+  g.visible = isTrail || !views.inside;
+  cockpit.shell.visible = !isTrail;
+  cockpit.root.visible = views.inside || (isTrail && range < 14);
   document.body.classList.toggle("inside", views.inside);
-  if (views.inside) {
+  if (cockpit.root.visible) {
     cockpit.root.position.copy(p);
     cockpit.root.quaternion.copy(g.quaternion);
-    cockpit.update(d);
+    cockpit.update(d, blink, cycle.beam);
   }
   views.update(cam, g, d, keys, elapsed);
   engine.update(d, views.inside);
@@ -491,11 +504,8 @@ function frame(now: number) {
   $("beam").textContent = cycle.label;
   $("beam").style.color =
     cycle.beam === 2 ? "#87cdff" : cycle.beam ? "#ffe7a8" : "white";
-  if (views.inside) {
-    g.visible = true;
-
-    g.visible = false;
-  }
+  if (isTrail) classic.update(d, range, blink, cycle.beam, cycle.darkness);
+  if (views.inside) cockpit.reflect(renderer, scene, now);
   navigate();
   if (-p.z >= finish && Math.abs(p.x - road(p.z)) < 5) finished = true;
   $("distance").textContent = finished

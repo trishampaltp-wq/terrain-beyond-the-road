@@ -22,7 +22,9 @@ test("wheel loading controls surface pickup and fording removes the coating", ()
   t.surface = "Ford";
   drive();
   assert.ok(dirt.value < sand);
+  assert.equal(program.uniforms.wetFilm.value, 1);
   t.surface = "Powder";
   drive();
+  assert.ok(program.uniforms.wetFilm.value < 1);
   assert.ok(program.uniforms.film.value.b > 0.3);
 });

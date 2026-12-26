@@ -83,3 +83,7 @@ Cannon ES resolves rigid contacts at 120 Hz. src/chassis.ts replaces the default
 Default SUV wheel inertia is 3.1 kg m² with 12 substeps per tick. Longitudinal slip and lateral slip angle compete for a load-dependent friction budget. Each contact samples src/surfaces.ts for grip, rolling resistance, slip stiffness and post-peak sliding. AWD apportions torque according to estimated axle grip and slip. 4WD couples the axle averages and each lock synchronizes its axle during wheel substeps. The SUV engine targets 365 Nm. Low range multiplies gearing by 2.3. These parameters are prototype estimates.
 
 Generated trees and rocks share placement with src/obstacles.ts. A moving 3 by 3 neighbourhood of 12 m cells activates tapered trunks and convex rock proxies. Rocks with vertical radius under 18 cm and guide posts are decorative. No asset downloads are required.
+
+### Trail Classic
+
+The preview opens with the Alpine Green SUV. Use [ and ] for the left and right indicators, X for hazards, H for the headlight cycle and 2 for the driver seat. The side and centre mirrors refresh in rotation. Detailed hardware drops out beyond 17 m and the cockpit beyond 14 m.

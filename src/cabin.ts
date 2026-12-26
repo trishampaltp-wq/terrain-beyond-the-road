@@ -6,23 +6,29 @@ export function cabin() {
     dash = new T.Group(),
     wheel = new T.Group(),
     column = new T.Group();
-  const dark = metal(0x15191e, 0.12, 0.68),
-    edge = metal(0x343b41),
+  const dark = metal(0x303438, 0.12, 0.68),
+    edge = metal(0x52595a),
     alloy = metal(0x979b97, 0.5),
     orange = metal(0xe2601a),
     seat = metal(0x392f29);
-  root.add(dash, column);
+  for (const m of [dark, edge, seat, alloy]) {
+    m.emissive.copy(m.color);
+    m.emissiveIntensity = 0.17;
+  }
+  const shell = new T.Group();
+  root.add(shell, dash, column);
   // Windscreen, sill, bonnet and the inner door liners
-  box(dash, orange, 0, 0.61, -1.28, 1.73, 0.18, 1.24, 0.065);
-  box(dash, dark, 0, 0.536, -0.607, 1.76, 0.39, 0.32, 0.038);
-  box(dash, edge, 0, 0.719, -0.607, 1.76, 0.06, 0.36, 0.024);
-  box(dash, orange, 0, 0.562, -0.441, 1.69, 0.018, 0.012);
-  box(dash, dark, 0, 1.35, 0.48, 1.82, 0.09, 2.67);
-  box(dash, dark, 0, 1.29, -0.74, 1.8, 0.084, 0.108);
-  box(dash, dark, 0, 0.03, 0.38, 1.8, 0.06, 2.78);
+  box(shell, orange, 0, 0.61, -1.28, 1.73, 0.18, 1.24, 0.065);
+  box(dash, dark, 0, 0.536, -0.607, 1.56, 0.39, 0.32, 0.038);
+  box(dash, edge, 0, 0.719, -0.607, 1.56, 0.06, 0.36, 0.024);
+  box(dash, orange, 0, 0.562, -0.441, 1.55, 0.018, 0.012);
+  box(shell, dark, 0, 1.35, 0.48, 1.82, 0.09, 2.67);
+  box(shell, dark, 0, 1.29, -0.74, 1.8, 0.084, 0.108);
+  box(dash, dark, 0, 0.091, 0.38, 1.34, 0.06, 2.78);
   const mirrors = [
     new T.WebGLRenderTarget(128, 192),
     new T.WebGLRenderTarget(128, 192),
+    new T.WebGLRenderTarget(384, 100),
   ];
   const rear = new T.PerspectiveCamera(58, 2 / 3, 0.06, 1450);
   let mirrorIndex = 0,
@@ -32,8 +38,15 @@ export function cabin() {
     if (++count < 2 || now - refresh < 60) return;
     count = 0;
     refresh = now;
-    const s = mirrorIndex ? 1 : -1;
-    rear.position.copy(root.localToWorld(new T.Vector3(s * 1.08, 0.91, -0.29)));
+    const s = mirrorIndex === 2 ? 0 : mirrorIndex ? 1 : -1;
+    rear.aspect = s ? 2 / 3 : 3.84;
+    rear.fov = s ? 58 : 22;
+    rear.updateProjectionMatrix();
+    rear.position.copy(
+      root.localToWorld(
+        new T.Vector3(s * 1.12, s ? 0.91 : 1.13, s ? -0.29 : 1.88),
+      ),
+    );
     rear.up.set(0, 1, 0).applyQuaternion(root.quaternion);
     rear.lookAt(root.localToWorld(new T.Vector3(s * 1.83, 0.27, 6)));
     root.visible = false;
@@ -44,21 +57,39 @@ export function cabin() {
     renderer.shadowMap.autoUpdate = auto;
     renderer.setRenderTarget(null);
     root.visible = true;
-    mirrorIndex = 1 - mirrorIndex;
+    mirrorIndex = (mirrorIndex + 1) % 3;
   }
   for (const s of [-1, 1]) {
-    box(dash, orange, s * 0.68, 0.694, -1.3, 0.06, 0.02, 1.03);
-    box(dash, dark, s * 0.84, 0.993, -0.74, 0.091, 0.604, 0.106).rotation.x =
+    box(shell, orange, s * 0.68, 0.694, -1.3, 0.06, 0.02, 1.03);
+    box(shell, dark, s * 0.84, 0.993, -0.74, 0.091, 0.604, 0.106).rotation.x =
       0.14;
-    box(dash, dark, s * 0.842, 0.4, 0.48, 0.09, 0.6, 2.5);
-    box(dash, edge, s * 0.84, 0.68, 0.41, 0.11, 0.058, 2.45);
-    box(dash, dark, s * 0.84, 1, 0.52, 0.11, 0.66, 0.117);
+    box(dash, dark, s * 0.678, 0.32, 0.48, 0.076, 0.58, 2.5);
+    box(dash, edge, s * 0.679, 0.612, 0.41, 0.098, 0.058, 2.45);
+    box(shell, dark, s * 0.84, 1, 0.52, 0.11, 0.66, 0.117);
     box(dash, seat, s * 0.38, 0.58, 0.54, 0.54, 0.74, 0.13, 0.062);
     box(dash, seat, s * 0.38, 0.24, 0.24, 0.54, 0.16, 0.65, 0.064);
     box(dash, seat, s * 0.38, 1.05, 0.57, 0.31, 0.23, 0.12, 0.056);
-    box(dash, alloy, s * 0.775, 0.57, -0.235, 0.026, 0.03, 0.142);
-    box(dash, dark, s * 0.951, 0.868, -0.575, 0.198, 0.06, 0.06);
-    box(dash, dark, s * 1.025, 0.913, -0.55, 0.154, 0.236, 0.116, 0.027);
+    box(dash, alloy, s * 0.627, 0.57, -0.235, 0.026, 0.03, 0.142);
+    box(shell, dark, s * 0.951, 0.868, -0.575, 0.198, 0.06, 0.06);
+    box(shell, dark, s * 1.025, 0.913, -0.55, 0.154, 0.236, 0.116, 0.027);
+    for (const j of [-1, 1]) {
+      box(
+        dash,
+        seat,
+        s * 0.38 + j * 0.218,
+        0.544,
+        0.425,
+        0.094,
+        0.586,
+        0.145,
+        0.044,
+      );
+      box(dash, alloy, s * 0.38 + j * 0.081, 0.936, 0.535, 0.016, 0.19, 0.016);
+    }
+    for (let j = 0; j < 7; j++)
+      box(dash, edge, s * 0.38, 0.368 + j * 0.067, 0.466, 0.325, 0.01, 0.022);
+    box(dash, seat, s * 0.613, 0.481, 0.107, 0.102, 0.067, 0.63, 0.026);
+    box(dash, alloy, s * 0.62, 0.542, -0.163, 0.033, 0.029, 0.14);
     const tex = mirrors[s > 0 ? 1 : 0].texture;
     tex.repeat.x = -1;
     tex.offset.x = 1;
@@ -66,9 +97,9 @@ export function cabin() {
       root,
       new T.PlaneGeometry(0.13, 0.202),
       new T.MeshBasicMaterial({ map: tex }),
-      s * 1.025,
-      0.913,
-      -0.489,
+      s * 1.04,
+      0.861,
+      -0.483,
     );
   }
   for (const x of [-0.71, -0.132, 0.044, 0.716]) {
@@ -135,6 +166,35 @@ export function cabin() {
     box(wheel, alloy, s * 0.009, 0, 0.051, 0.008, 0.031, 0.004).rotation.z =
       s * 0.59;
   box(wheel, orange, 0, 0.187, 0, 0.018, 0.042, 0.041, 0.009);
+  box(dash, dark, 0.04, 1.143, -0.449, 0.338, 0.106, 0.049, 0.021);
+  box(dash, alloy, 0.04, 1.219, -0.468, 0.032, 0.102, 0.044);
+  mirrors[2].texture.repeat.x = -1;
+  mirrors[2].texture.offset.x = 1;
+  part(
+    root,
+    new T.PlaneGeometry(0.301, 0.079),
+    new T.MeshBasicMaterial({ map: mirrors[2].texture }),
+    0.04,
+    1.143,
+    -0.421,
+  );
+  box(dash, edge, 0.137, 0.256, 0.099, 0.041, 0.036, 0.281).rotation.x = -0.33;
+  for (let j = -1; j < 2; j++) {
+    box(dash, alloy, 0.38 + j * 0.12, 0.191, -0.391, 0.019, 0.206, 0.017);
+    box(dash, dark, 0.38 + j * 0.12, 0.14, -0.365, 0.075, 0.119, 0.026);
+    for (let k = -2; k <= 2; k++)
+      box(
+        dash,
+        edge,
+        0.38 + j * 0.12,
+        0.14 + k * 0.019,
+        -0.349,
+        0.062,
+        0.007,
+        0.008,
+      );
+  }
+  bake(shell);
   bake(dash);
   bake(wheel);
   const canvas = document.createElement("canvas");
@@ -205,7 +265,7 @@ export function cabin() {
     ctx.font = "bold 25px Arial";
     ctx.fillText(label, x, 303);
   }
-  function update(d: Drive) {
+  function update(d: Drive, blink: number, beam: number) {
     wheel.rotation.z = d.wheelAngle;
     lever.rotation.x = d.gear < 0 ? -0.36 : 0.18 - d.gear * 0.065;
     ctx.fillStyle = "#080d11";
@@ -230,7 +290,15 @@ export function cabin() {
     ctx.fillRect(425, 340, 174, 14);
     ctx.fillStyle = "#ffc06a";
     ctx.fillRect(425, 340, 174 * d.fuel, 14);
+    ctx.font = "bold 38px Arial";
+    ctx.fillStyle = "#77ff83";
+    if (blink & 1) ctx.fillText("\u2190", 414, 62);
+    if (blink & 2) ctx.fillText("\u2192", 610, 62);
+    if (beam) {
+      ctx.fillStyle = beam === 2 ? "#77adff" : "#91eaa3";
+      ctx.fillText(beam === 2 ? "HIGH" : "LOW", 512, 400);
+    }
     map.needsUpdate = true;
   }
-  return { root, update, reflect, paint: orange };
+  return { root, shell, update, reflect, paint: orange };
 }

@@ -34,3 +34,7 @@ The 1536 px WebP atlases contain four 768 px tiles in image order. Diffuse uses 
 [Poly Haven licence](https://polyhaven.com/license) and [ambientCG licence](https://docs.ambientcg.com/license/) are CC0. All runtime files are included locally.
 
 The sand normal map in assets/pass/sand.webp is a 768 px WebP conversion of the OpenGL 1K normal map from [Gravelly Sand](https://polyhaven.com/a/gravelly_sand), [CC0 via Poly Haven](https://polyhaven.com/license).
+
+## Trail Classic
+
+Original expedition body, tread and wheel hardware in scripts/coachwork.py. Run Blender 5.1 from the project root with --background --factory-startup --python scripts/coachwork.py to regenerate assets/fleet/trail.glb. Metres, +X right, -Z forward after export. Classic now uses this original geometry. The legacy Mint Classic remains archived. No manufacturer logos or reference-image assets are used.

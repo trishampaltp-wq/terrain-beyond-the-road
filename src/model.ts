@@ -88,7 +88,8 @@ import wheelUrl from "../assets/fleet/mud.glb?url";
 import canyonUrl from "../assets/fleet/pickup.glb?url";
 import titanUrl from "../assets/fleet/monster.glb?url";
 import summitUrl from "../assets/fleet/summit.glb?url";
-import classicUrl from "../assets/fleet/classic.glb?url";
+import classicUrl from "../assets/fleet/trail.glb?url";
+import { trail } from "./trail.ts";
 
 export async function vehicle() {
   const panorama = await new HDRLoader().loadAsync(hdr);
@@ -107,8 +108,15 @@ export async function vehicle() {
     beam = { value: 0 };
   const tread = await loader.loadAsync(wheelUrl);
   const tyre = tread.scene.children[0] as T.Mesh;
+  const classic = trail(
+    (await loader.loadAsync(classicUrl)).scene,
+    g,
+    wheels,
+    panorama,
+  );
   const models = await Promise.all(
     (Object.keys(urls) as VehicleId[]).map(async (id) => {
+      if (id === "classic") return classic;
       const { scene } = await loader.loadAsync(urls[id]);
       const spec = fleet[id],
         body = scene.getObjectByName("Body") as T.Mesh;
@@ -169,13 +177,7 @@ export async function vehicle() {
         0.02 -
         spec.rest +
         (spec.mass * 9.81) / (4 * spec.spring) +
-        (id === "pickup"
-          ? -0.034
-          : id === "classic"
-            ? -0.117
-            : id === "monster"
-              ? -0.12
-              : 0);
+        (id === "pickup" ? -0.034 : id === "monster" ? -0.12 : 0);
       body.castShadow = body.receiveShadow = true;
       g.add(body);
       const bounds = new T.Box3().setFromBufferAttribute(
@@ -293,6 +295,6 @@ export async function vehicle() {
     for (const update of runningGear) update();
     for (const update of shocks) update();
   }
-  return { g, wheels, lights, selectBody, alignAxles, coat };
+  return { g, wheels, classic, lights, selectBody, alignAxles, coat };
 }
 export { box, part, disc, bake, metal };

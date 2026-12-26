@@ -1,4 +1,8 @@
 # Progress
+## Web v2.0 preview - Trail Classic and alpine checkpoint
+
+After terrain commit 8b7bcf4, added an original Blender shell, tread, hubs, brake hardware, articulated steering and axle links, rooftop cases, transparent glazing, signals, mirrors and drying surface deposits. All eight comparison views captured in Chrome. Night run at 1080p averaged 63 FPS over 180 frames. Mirrors refresh sequentially. Use git log -1 for the checkpoint on feature/visual-overhaul. Next improve alpine vistas without moving driving surfaces.
+
 ## Web v2.0 preview - continuous hillsides
 
 Replaced per-face slopes and hard PBR switches with shared world-space gradients, soft triplanar weights and independent repeating mip layers. Instanced grass now follows moisture, elevation and slope and fades with distance. After checkpoint bc112bc, Chrome High at 1080p on the RTX 5060 Ti crossed 96 and 192 metres from Karu Pass in a 215 m run at 119.8 FPS (8.35 ms mean, 8.4 ms p95). Check git log -1 for the latest commit. Next continue Trail Classic on feature/visual-overhaul. Remaining coverage includes distant snow transitions.
