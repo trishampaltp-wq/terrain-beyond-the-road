@@ -6,7 +6,23 @@ Use Git, Git LFS and Node 24. Run `git lfs install --local` after cloning. Keep 
 
 ## Web v2 preview
 
-Run git lfs pull, npm ci, npm test and npm run build. Open dist/index.html to start in the Canyon at Timberline Pass. Append #desert for the former Amber Dunes start. Escape opens travel, vehicle and camera settings. High, Auto, Low, Medium and Ultra cycle in the detail menu.
+Run git lfs pull, npm ci, npm test and npm run build. Open dist/index.html to start in the Canyon at Timberline Pass. Append #desert for the former Amber Dunes start. Escape opens travel, vehicle and camera settings. Use the Detail button to cycle presets. Expand Graphics settings for individual switches and exposure.
+
+| Preset | Base resolution scale | Shadow map | Lighting |
+|---|---:|---|---|
+| Low | 68% | Off | Direct rendering |
+| Medium | 85% | 1024 | Mist and leaf transmission |
+| High | 100% | 1536 | Adds SSAO, highlight bloom and ford reflections |
+| Ultra | 108% | 1792 per split | Three cascades |
+| Cinematic | 120% | 2048 per split | Three cascades and extended vegetation range |
+
+The base resolution uses device pixel ratio capped at 1.5. Low through High enable dynamic resolution by default. Below 57 FPS the scale drops in 10 point steps to a 70% floor, with reduced shadow resolution at 80%. Three seconds above 72 FPS allow recovery in 5 point steps. Preset selection resets individual switches.
+
+- Sun shadows use filtered depth maps. Cascaded shadows require sun shadows.
+- Ambient occlusion adds depth-based contact shade. Valley mist samples air density along each view ray. HDR bloom affects highlights above the brightness threshold. Exposure controls ACES output.
+- Leaf transmission lights backlit foliage. Vegetation and gravel controls branch deflection, grass recovery and stone motion.
+- Water reflection draws the reflected scene within 120 metres of Glacial Ford. Waves and wakes control ripples. River caustics brighten the shallow riverbed. The reflective pass and bloom fall back to off without floating-point render targets.
+- Surface detail controls the near-ground atlas, roughness and normal variation. Toggle individual options to isolate GPU costs. Travel to Glacial Ford to test water or use L and H to test light and headlight changes.
 
 ## Development
 

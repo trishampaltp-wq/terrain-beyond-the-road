@@ -1,3 +1,7 @@
+import { shadowRig } from "./shadows.ts";
+import { pipeline } from "./effects.ts";
+import { river } from "./river.ts";
+import { transmission } from "./brush.ts";
 import { passAssets } from "./pass.ts";
 import type { VehicleId } from "./fleet.ts";
 import { Cycle, daylight, chassisPose, tyrePositions } from "./lighting.ts";
@@ -43,9 +47,11 @@ $("beam").onclick = () => {
   changeBeam();
   $("beam").blur();
 };
+const fx = pipeline(renderer, scene, cam),
+  water = river(scene);
 const pass = await passAssets(scene);
 const d = new Drive(),
-  { sky, update, brush } = land(
+  { sky, update, brush, caustics, materials } = land(
     scene,
     d.obstacles,
     d.car.soil,
@@ -149,29 +155,107 @@ $("sound").onclick = () => {
   $("sound").textContent = engine.muted ? "Sound off" : "Sound on";
 };
 
-const levels = ["High", "Auto", "Low", "Medium", "Ultra"];
-let quality = 0,
-  low = false,
+const levels = ["Low", "Medium", "High", "Ultra", "Cinematic"];
+let shadowDrop = 0;
+let quality = 2,
   scale = 1,
   stableSeconds = 0;
+const rig = shadowRig(scene, cam, sun);
+const controls = [
+  ["shadows", "Sun shadows"],
+  ["csm", "Cascaded shadows"],
+  ["ao", "Ambient occlusion"],
+  ["mist", "Valley mist"],
+  ["bloom", "HDR bloom"],
+  ["leaves", "Leaf transmission"],
+  ["mirror", "Water reflection"],
+  ["ripples", "Waves and wakes"],
+  ["touch", "Vegetation and gravel"],
+  ["adaptive", "Dynamic resolution"],
+  ["caustics", "River caustics"],
+  ["materials", "Surface detail"],
+] as const;
+const panel = $("features");
+for (const [id, label] of controls) {
+  const row = document.createElement("label"),
+    box = document.createElement("input");
+  box.type = "checkbox";
+  box.id = "fx-" + id;
+  row.append(box, label);
+  panel.append(row);
+  box.disabled = (id === "bloom" || id === "mirror") && !fx.hdr;
+  box.onchange = () => applyGraphics(id === "shadows" || id === "csm");
+}
+const option = (id: string) => $("fx-" + id) as HTMLInputElement;
+const on = (id: string) => option(id).checked;
 function resize() {
   cam.aspect = innerWidth / innerHeight;
   cam.updateProjectionMatrix();
   renderer.setPixelRatio(
-    low
-      ? 0.67
-      : quality === 1
-        ? scale
-        : quality === 3
-          ? 0.84
-          : quality === 4
-            ? Math.min(2, devicePixelRatio * 1.2)
-            : Math.min(devicePixelRatio, 1.5),
+    Math.min(devicePixelRatio, 1.5) *
+      scale *
+      [0.68, 0.85, 1, 1.08, 1.2][quality],
   );
   renderer.setSize(innerWidth, innerHeight);
 }
+function applyGraphics(changeShadows: boolean) {
+  fx.settings.ao = on("ao");
+  fx.settings.mist = on("mist");
+  fx.settings.bloom = on("bloom");
+  brush.enabled = on("touch");
+  transmission.value = Number(on("leaves"));
+  caustics.value = Number(on("caustics"));
+  materials.value = Number(on("materials"));
+  water.reflect = on("mirror") && fx.hdr;
+  water.ripples = on("ripples");
+  if (!on("adaptive") && shadowDrop) {
+    shadowDrop = 0;
+    changeShadows = true;
+  }
+  if (changeShadows) {
+    renderer.shadowMap.enabled = on("shadows");
+    option("csm").disabled = !on("shadows");
+    rig.configure(
+      [512, 1024, 1536, 1792, 2048][Math.max(0, quality - shadowDrop)],
+      on("shadows") && on("csm"),
+    );
+    renderer.shadowMap.needsUpdate = true;
+  }
+  if (!on("adaptive")) scale = 1;
+  resize();
+}
+function preset() {
+  const enabled = [
+    quality > 0,
+    quality > 2,
+    quality >= 2,
+    quality > 0,
+    quality >= 2,
+    quality > 0,
+    quality >= 2,
+    true,
+    true,
+    quality <= 2,
+    quality > 0,
+    true,
+  ];
+  controls.forEach(
+    ([id], i) =>
+      (option(id).checked =
+        enabled[i] && (!["mirror", "bloom"].includes(id) || fx.hdr)),
+  );
+  shadowDrop = 0;
+  scale = 1;
+  stableSeconds = 0;
+  $("quality").textContent = "Detail: " + levels[quality];
+  applyGraphics(true);
+}
+$("exposure").oninput = () =>
+  (renderer.toneMappingExposure = Number(
+    ($("exposure") as HTMLInputElement).value,
+  ));
 window.onresize = resize;
-resize();
+preset();
 const keys = new Set<string>(),
   dialog = document.querySelector("dialog")!;
 let acc = 0,
@@ -223,12 +307,7 @@ $("restart").onclick = () => {
 };
 $("quality").onclick = () => {
   quality = (quality + 1) % levels.length;
-  low = quality === 2;
-  scale = Math.min(devicePixelRatio, 1.25);
-  stableSeconds = 0;
-  renderer.shadowMap.enabled = !low;
-  resize();
-  $("quality").textContent = "Detail: " + levels[quality];
+  preset();
 };
 window.onblur = () => {
   keys.clear();
@@ -399,7 +478,7 @@ function frame(now: number) {
   pass.refresh(
     cam.position.x,
     cam.position.z,
-    [1, 0.8, 0.48, 0.72, 1.38][quality],
+    [0.48, 0.72, 1, 1.24, 1.45][quality],
   );
   update(cam.position.x, cam.position.z);
   sky.position.copy(cam.position);
@@ -482,6 +561,7 @@ function frame(now: number) {
   // Reuse stationary shadows. Immediately refresh after movement or time jumps.
   renderer.shadowMap.autoUpdate = false;
   if (
+    rig.update() ||
     p.distanceToSquared(shadowPosition) > 0.001 ||
     Math.abs(cycle.hour - shadowTime) > 0.006 ||
     Math.abs(d.speed) > 0.25
@@ -490,7 +570,8 @@ function frame(now: number) {
     shadowPosition.copy(p);
     shadowTime = cycle.hour;
   }
-  renderer.render(scene, cam);
+  water.update(d.speed);
+  fx.render();
 
   samples++;
   if (now - windowStart >= 1000) {
@@ -499,16 +580,21 @@ function frame(now: number) {
     windowStart = now;
     $("fps").textContent = fps + " FPS";
     // Wait for sustained headroom before restoring pixels after a slow patch.
-    if (quality === 1) {
-      stableSeconds = fps >= 55 ? stableSeconds + 1 : 0;
+    if (on("adaptive")) {
+      stableSeconds = fps >= 73 ? stableSeconds + 1 : 0;
       const next =
-        fps < 36
+        fps < 57
           ? Math.max(0.7, scale - 0.1)
           : stableSeconds >= 3
-            ? Math.min(devicePixelRatio, 1.25, scale + 0.05)
+            ? Math.min(1, scale + 0.05)
             : scale;
       if (next !== scale) {
         scale = next;
+        const drop = scale <= 0.8 ? 1 : scale > 0.96 ? 0 : shadowDrop;
+        if (drop !== shadowDrop) {
+          shadowDrop = drop;
+          applyGraphics(true);
+        }
         stableSeconds = 0;
         resize();
       }

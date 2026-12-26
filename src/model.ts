@@ -137,7 +137,7 @@ export async function vehicle() {
             "#include <emissivemap_fragment>",
             `#include <emissivemap_fragment>
        float rear=step(panel.z,-1.25)*smoothstep(.59,.74,abs(panel.x))*smoothstep(.12,.35,diffuseColor.r-max(diffuseColor.g,diffuseColor.b));
-       float front=step(1.32,panel.z)*smoothstep(.46,.68,abs(panel.x))*smoothstep(.33,.75,min(diffuseColor.r,diffuseColor.g));
+       float front=step(1.32,panel.z)*(1.-smoothstep(1.22,1.56,panel.y))*smoothstep(.46,.68,abs(panel.x))*smoothstep(.33,.75,min(diffuseColor.r,diffuseColor.g));
        totalEmissiveRadiance+=vec3(1.,.016,.003)*rear*stopPower+vec3(1.,.91,.72)*front*beamPower;`,
           );
       };
@@ -208,7 +208,7 @@ export async function vehicle() {
   selectBody("summit");
   const coat: typeof active.coat = (d, dt) => {
     active.coat(d, dt);
-    brake.value = d.braking ? 2.5 : beam.value ? 0.4 : 0.12;
+    brake.value = d.braking ? 2.5 : beam.value ? 0.68 : 0.06;
   };
   function lights(mode: number, dark: number) {
     beam.value = mode === 2 ? 3 : mode ? 1.5 : 0;

@@ -1,3 +1,4 @@
+import sandNormal from "../assets/pass/sand.webp";
 import { foliageMaterial } from "./brush.ts";
 import * as T from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -15,8 +16,9 @@ export async function passAssets(scene: T.Scene) {
   const loader = new GLTFLoader(),
     images = new T.TextureLoader();
   const maps = await Promise.all(
-    [albedo, normal, arm].map((src) => images.loadAsync(src)),
+    [albedo, normal, arm, sandNormal].map((src) => images.loadAsync(src)),
   );
+  maps[3].wrapS = maps[3].wrapT = T.RepeatWrapping;
   maps[0].colorSpace = T.SRGBColorSpace;
   for (const map of maps) map.anisotropy = 4;
   const cells: { m: T.InstancedMesh; x: number; z: number; range: number }[] =

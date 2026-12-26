@@ -32,3 +32,5 @@ The 1536 px WebP atlases contain four 768 px tiles in image order. Diffuse uses 
 - [Spruit Sunrise](https://polyhaven.com/a/spruit_sunrise) supplies the 1K HDR reflection panorama in dawn.hdr.
 
 [Poly Haven licence](https://polyhaven.com/license) and [ambientCG licence](https://docs.ambientcg.com/license/) are CC0. All runtime files are included locally.
+
+The sand normal map in assets/pass/sand.webp is a 768 px WebP conversion of the OpenGL 1K normal map from [Gravelly Sand](https://polyhaven.com/a/gravelly_sand), [CC0 via Poly Haven](https://polyhaven.com/license).

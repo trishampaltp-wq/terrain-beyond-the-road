@@ -1,4 +1,9 @@
 # Changelog
+## Web v2.0 preview · lighting and water
+
+Added depth-based ambient occlusion, six-sample valley mist, HDR bloom, shadow cascades, surface variation, dynamic ford reflections, caustics, wakes, exposure and per-effect controls. See README.md for presets. The latest verified contact update was ddc5d93. Resolve the current work with git log -1 on feature/visual-overhaul. Stable main remains v1.0.3.
+
+Chrome at 1080p High on an RTX 5060 Ti measured 119.1 FPS and 8.9 ms p95 before changes versus 119.3 FPS and 8.8 ms p95 after changes on the 600-frame desert test. Timberline averaged 120 FPS over 180 frames. The runs are short and likely refresh limited. All five presets and twelve switches were exercised. The tests cover wheel contact, wake emission and shadow rig disposal. Next verify longer wet-weather runs and refine the foliage, glass and vehicle interiors.
 
 ### Web preview · vegetation and gravel
 
@@ -8,7 +13,7 @@ Vehicle envelopes deflect foliage. Wheel contact flattens grass before a gradual
 
 Replaced the four body shells and tyres with rigged CC0 GLBs. Preserved physics, running gear, soil deposits and driver controls. Exterior glass is baked, lights are texture masked and the RHD cabin remains shared. The flat rear camera reflection was retired with the old tailgate.
 
-Added Timberline Pass on the Ibex fork, paired washouts, a rock-crawl test, physical roadside obstacles, instanced conifers and ferns, embedded surface atlases, filmic lighting, an HDR panorama and five quality options. This preview remains local pending repository privacy verification.
+Added Timberline Pass on the Ibex fork, paired washouts, a rock-crawl test, physical roadside obstacles, instanced conifers and ferns, embedded surface atlases, filmic lighting, an HDR panorama and five quality options. Repository privacy was restored before publishing the branch.
 
 ## v1.0.3
 

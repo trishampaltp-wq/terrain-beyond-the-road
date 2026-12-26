@@ -69,6 +69,7 @@ export function land(
  skyNight+=vec3(.67,.82,1.)*(.15*pow(s,86.)+smoothstep(.99972,.99985,s)+stars*.74);
  skyNight=mix(skyNight,vec3(.023,.034,.06),smoothstep(.56,.79,cloud)*.67);
  gl_FragColor=vec4(mix(c,skyNight,night),1.);
+ #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`,
     }),
@@ -127,12 +128,16 @@ export function land(
   ground.shadowSide = T.DoubleSide;
   const bounds = new T.Vector2();
   const refine = detail(scene, ground, soil, bounds);
+  const caustics = { value: 1 },
+    materials = { value: 1 };
   ground.onBeforeCompile = (shader) => {
     shader.uniforms.geology = { value: strataMap };
     shader.uniforms.wheelRadius = contactRadius;
     shader.uniforms.carPose = { value: chassisPose };
     shader.uniforms.wheels = { value: tyrePositions };
     shader.uniforms.wind = clock;
+    shader.uniforms.caustics = caustics;
+    shader.uniforms.materials = materials;
     shader.uniforms.night = night;
     shader.uniforms.patchCenter = { value: bounds };
     shader.vertexShader =
@@ -142,7 +147,7 @@ export function land(
         "#include <begin_vertex>\nrefined=step(1.5,climate.x);biome=climate;biome.x-=2.*refined;terrainPoint=position;",
       );
     shader.fragmentShader =
-      "uniform float wheelRadius;uniform sampler2D geology;uniform vec4 carPose;uniform vec3 wheels[4];uniform float wind,night; uniform vec2 patchCenter;varying float refined;varying vec3 biome;varying vec3 terrainPoint;\n" +
+      "uniform float wheelRadius;uniform sampler2D geology;uniform vec4 carPose;uniform vec3 wheels[4];uniform float wind,night,caustics,materials; uniform vec2 patchCenter;varying float refined;varying vec3 biome;varying vec3 terrainPoint;\n" +
       shader.fragmentShader
         .replace(
           "#include <color_fragment>",
@@ -179,7 +184,7 @@ export function land(
  diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.114,.089,.071),vec3(.39,.318,.241),crags)*(.52+.82*channel+.16*strata),exposed*.7);
  diffuseColor.rgb*=1.+(erosion-.5)*.24*(1.-biome.y);
  diffuseColor.rgb+=biome.y*vec3(.035,.05,.085)*(1.-crags);
- float wet=(1.-smoothstep(4.,15.,abs(terrainPoint.z+1130.+sin(terrainPoint.x*.048)*3.)))*(1.-biome.y);
+ float wet=(1.-smoothstep(4.,15.,abs(terrainPoint.z+1130.+sin((terrainPoint.x - ${road(-1130).toFixed(4)})*.048)*3.)))*(1.-biome.y);
  diffuseColor.rgb*=1.-.32*wet;
  if(biome.x>.01&&closeUp>0.){ float windPhase=dot(terrainPoint.xz,vec2(17.,5.))+breakup*14.+channel*4.;
  float ripple=sin(windPhase+sin(terrainPoint.z*1.3)*2.)*.74+sin(windPhase*.48+erosion*16.)*.26;
@@ -193,6 +198,10 @@ export function land(
  float seam=1.-smoothstep(.0,.18,abs(strata+.65));
  diffuseColor.rgb*=1.-.23*seam*exposed*(1.-crags);
  diffuseColor.rgb+=biome.y*(.5-channel)*vec3(.095,.08,.05);
+ float ford=wet*(1.-smoothstep(-.025,.025,terrainPoint.y-${waterY.toFixed(4)}));
+ vec2 causticUV=terrainPoint.xz*6.;
+ float caustic=sin(causticUV.x+sin(causticUV.y*.7+wind)+wind*.87)+cos(causticUV.y+cos(causticUV.x*.46-wind*.75));
+ diffuseColor.rgb*=1.+caustics*ford*(1.-night)*.55*pow(max(0.,1.-abs(caustic)),7.);
  float glazing=smoothstep(.12,.88,biome.z);
  if(glazing>.001){float fissure=abs(sin(terrainPoint.x*1.8+terrainPoint.z*.53+sin(terrainPoint.z*2.1)*.47+sin(terrainPoint.x*9.)*.043));
  float vein=(1.-smoothstep(.0,.046,fissure))*closeUp;
@@ -212,12 +221,13 @@ export function land(
           "#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.26,wet);roughnessFactor=mix(roughnessFactor,.12,glazing);",
         );
     if (maps) {
+      shader.uniforms.sandDetail = { value: maps[3] };
       shader.uniforms.soilColor = { value: maps[0] };
       shader.uniforms.soilNormal = { value: maps[1] };
       shader.uniforms.soilARM = { value: maps[2] };
       shader.fragmentShader =
         `
-uniform sampler2D soilColor,soilNormal,soilARM;
+uniform sampler2D sandDetail;uniform sampler2D soilColor,soilNormal,soilARM;
 vec3 layer(sampler2D atlas, vec2 uv, vec2 tile){
  return textureGrad(atlas,(tile+.006+.988*fract(uv))*.5,dFdx(uv)*.494,dFdy(uv)*.494).rgb;
 }
@@ -231,11 +241,11 @@ vec3 projected(sampler2D atlas,vec3 p,vec3 weights,vec2 tile){
         .replace(
           "#include <roughnessmap_fragment>",
           `
- float localDetail=(1.-smoothstep(47.,126.,length(cameraPosition-terrainPoint)))*(1.-biome.y)*(1.-biome.x);
+ float localDetail=materials*(1.-smoothstep(47.,126.,length(cameraPosition-terrainPoint)))*(1.-biome.y);
  vec3 soilBump=vec3(0.);
  float soilRough=.94;
  if(localDetail>.001){
-  vec3 p=terrainPoint*.338+breakup*.053;
+  vec3 p=terrainPoint*.338+breakup*.053+vec3(erosion,channel,breakup)*.12;
   vec3 weights=pow(abs(normalize(cross(dFdx(terrainPoint),dFdy(terrainPoint)))),vec3(5.));
   weights/=max(.001,weights.x+weights.y+weights.z);
   float leaf=smoothstep(-.06,.022,vColor.g-vColor.r+.056*(channel-.5));
@@ -248,10 +258,11 @@ vec3 projected(sampler2D atlas,vec3 p,vec3 weights,vec2 tile){
   vec3 detailColor=mix(earth,granite,stoneMix);
   vec2 tile=stoneMix>.52?vec2(0.,1.):leaf>.52?vec2(0.):baseTile;
   vec3 channels=projected(soilARM,p,weights,tile);
-  soilRough=channels.g;
+  soilRough=mix(channels.g,.76+.22*channel,biome.x);
   soilBump=projected(soilNormal,p,weights,tile)*2.-1.;
+  if(biome.x>.01)soilBump=mix(soilBump,texture2D(sandDetail,groundUV*.29+breakup*.09).xyz*2.-1.,biome.x);
   vec3 tint=clamp(diffuseColor.rgb/max(vColor.rgb,vec3(.025)),vec3(.1),vec3(1.42));
-  diffuseColor.rgb=mix(diffuseColor.rgb,detailColor*tint*(.55+.45*channels.r),.89*localDetail);
+  diffuseColor.rgb=mix(diffuseColor.rgb,detailColor*tint*(.55+.45*channels.r),.89*localDetail*(1.-biome.x));
  }
  #include <roughnessmap_fragment>
  roughnessFactor=mix(roughnessFactor,clamp(soilRough,.35,.97),localDetail);
@@ -267,37 +278,6 @@ vec3 projected(sampler2D atlas,vec3 p,vec3 weights,vec2 tile){
     }
   };
   const update = landscape(scene, ground, worker);
-  const stream = new T.Mesh(
-    new T.PlaneGeometry(121, 12, 100, 12),
-    new T.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      side: T.DoubleSide,
-      uniforms: { time: { value: 0 } },
-      vertexShader: `varying vec3 pos;
- void main(){pos=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);}`,
-      fragmentShader: `varying vec3 pos;uniform float time;
- void main(){
- vec2 q=pos.xz;
- float wave=sin(11.*q.y+2.*sin(q.x*2.1-time)+time*1.6)+.54*sin(23.*q.y+q.x*4.-time*2.9)+.25*sin(42.*q.y-5.*q.x-time);
- vec3 eye=normalize(cameraPosition-pos);
- float f=pow(1.-clamp(eye.y+.088*wave,0.,1.),3.);
- vec3 c=mix(vec3(.018,.137,.14),vec3(.52,.72,.83),f);
- c+=.42*pow(max(0.,wave*.56),10.);
- gl_FragColor=vec4(c,.52+.36*f);
- #include <colorspace_fragment>
- }`,
-    }),
-  );
-  stream.geometry.rotateX(-Math.PI / 2);
-  const xyz = stream.geometry.attributes.position;
-  for (let i = 0; i < xyz.count; i++)
-    xyz.setY(i, 0.026 * Math.sin(xyz.getX(i) * 3 + xyz.getZ(i) * 4));
-  for (let i = 0; i < xyz.count; i++)
-    xyz.setZ(i, xyz.getZ(i) - 3 * Math.sin(xyz.getX(i) * 0.048));
-  stream.geometry.computeVertexNormals();
-  stream.position.set(road(-1130), waterY, -1130);
-  scene.add(stream);
   // Fixed mountain skyline around the perimeter, independent of camera motion.
   const distantRock = new T.IcosahedronGeometry(1, 0);
   const clusters: {
@@ -859,6 +839,8 @@ vec3 projected(sampler2D atlas,vec3 p,vec3 weights,vec2 tile){
   }
   return {
     sky,
+    caustics,
+    materials,
     brush,
     update: (x: number, z: number) => {
       update(x, z);
@@ -869,8 +851,6 @@ vec3 projected(sampler2D atlas,vec3 p,vec3 weights,vec2 tile){
         if (cell.rock)
           cell.mesh.geometry = dist > 155 ** 2 ? distantRock : stone;
       }
-      stream.material.uniforms.time.value = performance.now() * 0.001;
-      stream.position.y = waterY + 0.014 * Math.sin(performance.now() * 0.002);
     },
   };
 }

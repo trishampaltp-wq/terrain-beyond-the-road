@@ -109,11 +109,16 @@ export function height(x: number, z: number) {
       0.25 * Math.cos(z * 0.52) +
       0.12 * Math.sin(3 * x - z) +
       t * (0.21 + 0.13 * Math.sin(z * 0.041 + x * 0.024));
-    const broad = noise(x, z, 210),
+    // Warp the ridge field away from the road. All collision and draw LODs use the same elevation.
+    const warp = 29 * (noise(x, z, 127) - 0.5);
+    const drainage = Math.abs(noise(x + warp, z, 43) - 0.5);
+    const gully = Math.exp(-drainage * drainage * 230) * smooth((t - 25) / 75);
+    const broad = noise(x + warp, z - warp, 210),
       ridge = 1 - Math.abs(noise(x, z, 96) * 2 - 1);
     const relief =
       (0.18 + broad * 0.66 + ridge * 0.21) * Math.min(540, t) +
-      (noise(x, z, 33) - 0.5) * 15 +
+      (noise(x + warp, z, 33) - 0.5) * 15 -
+      gully * (3 + noise(x, z, 14) * 5) +
       (noise(x, z, 8) - 0.5) * 2.8 +
       (noise(x, z, 3) - 0.5) * 0.54;
     const meadow = smooth((s - 750) / 170) * (1 - smooth((s - 1250) / 160));

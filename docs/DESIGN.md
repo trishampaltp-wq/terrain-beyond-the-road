@@ -776,3 +776,11 @@ Repository metadata, available manifests, source samples and published demo link
 | [HackettYam/threejs-terrain-generator](https://github.com/HackettYam/threejs-terrain-generator) | Unconfirmed | >=0.150.0 | sample | — |
 | [yomotsu/vegetation](https://github.com/yomotsu/vegetation) | MIT | >=0.170.0 | sample | — |
 | [maxliebscher/WeedsJS](https://github.com/maxliebscher/WeedsJS) | MIT | >=0.185.1 <0.188.0 | sample | landing page |
+
+### Web preview lighting and contact
+
+The game keeps the 120 Hz drivetrain and Cannon collision path. The shared height function warps mountain ridges and cuts branching gullies. All terrain tiles and tyre samples use the same elevation. A six-metre spatial index restricts cosmetic contact work to nearby instance groups. Wheel hits release small stones down the sampled grade and compress grass. Vegetation vertex shaders test a car-oriented envelope and apply a flexible response. Tree trunks and large rock colliders stay fixed.
+
+High uses a linear half-float target with scene depth. A fullscreen pass estimates ambient occlusion from twelve neighbouring depths, integrates six mist samples and gathers HDR highlights before ACES and sRGB conversion. Low can skip the offscreen pass. Ultra and Cinematic use the Three.js CSM addon and restore custom material hooks on preset changes. The reflection plane is clipped by the ford bed, with depth sampled from the shared elevation, wind normals, sixteen transient wave fronts and view-dependent Fresnel. Caustics are analytic. They do not simulate full underwater light transport.
+
+Validation uses Chrome with ANGLE D3D11 at 1920 × 1080. For the paired drive, open the offline build with #desert, wait 1.5 seconds after the HUD loads, hold W for 600 animation frames and measure frame intervals. Test each toggle with the pause dialog reopened between changes. Enter the ford, toggle waves and reflections and cycle all four times of day. Check both the console and output frames. The short run is browser-frame timing, not a GPU timer or a sustained worst-case guarantee.
