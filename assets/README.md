@@ -50,3 +50,5 @@ Re-exported the original Trail Classic with rounded crown sections and rolled ar
 ## Alpine v1.1.2
 
 The folded crown meshes, canopy occlusion field and willow sprays are original runtime geometry and data in src/foliage.ts. The summit and cliff shaders reuse the existing CC0 Rock Face 03 layer. No new downloads are needed.
+
+Titan frame rails, coilovers, mounting brackets, differential covers and articulated links are original geometry in src/titan.ts. The existing body and tyre assets are unchanged.

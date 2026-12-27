@@ -798,3 +798,7 @@ Cliff buttresses use an extra weathered rock step on the outer apron. Foliage us
 ## Alpine v1.1.2
 
 Forest crowns use crossed, folded meshes with 10 vertical sections near the camera and two farther away. The switch uses a 145 to 168 metre hysteresis band. Each stand fades by individual tree distance before its 815 metre batch limit. A 1024 by 4096 single-channel canopy field records cumulative shade in world space at two metres per texel, shared by near and distant ground. Rock joints and terrace erosion affect only the outlying mountain apron. The road and surface physics are unchanged. New trees register in the existing obstacle index.
+
+### Titan running gear
+
+The original shared strut mounts fell inside the wider Titan tyres and outside its body. The Titan now has braced towers on two frame rails, four locating links per axle, a transfer case, prop shafts and seated coilovers. The axle endpoints are the actual transformed wheel hubs. Each bottom seat lies 0.905 m from the centreline, interpolated on the line between hubs. Its upper mount is fixed to the tower at 0.74 m. The differential rotates with the axle without stretching. This is a visual linkage driven by existing wheel motion. It adds no separate physics constraints.

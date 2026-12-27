@@ -1,3 +1,4 @@
+import { titanFrame } from "./titan.ts";
 import { fleet, type VehicleId } from "./fleet.ts";
 import { finishPaint } from "./finish.ts";
 import hdr from "../assets/pass/dawn.hdr?url";
@@ -247,6 +248,8 @@ export async function vehicle() {
       a = new T.Vector3(),
       b = new T.Vector3();
     return () => {
+      damper.visible = active.id !== "monster";
+      if (!damper.visible) return;
       const track = fleet[active.id].halfTrack;
       const sign = i % 2 ? 1 : -1;
       b.copy(w.position);
@@ -284,6 +287,8 @@ export async function vehicle() {
       right = new T.Vector3(),
       across = new T.Vector3(1, 0, 0);
     return () => {
+      axle.visible = active.id !== "monster";
+      if (!axle.visible) return;
       g.worldToLocal(left.copy(wheels[i].position));
       g.worldToLocal(right.copy(wheels[i + 1].position));
       axle.position.lerpVectors(left, right, 0.5);
@@ -291,7 +296,9 @@ export async function vehicle() {
       axle.quaternion.setFromUnitVectors(across, right.sub(left).normalize());
     };
   });
+  const titan = titanFrame(g, wheels, bake);
   function alignAxles() {
+    titan(active.id === "monster");
     for (const update of runningGear) update();
     for (const update of shocks) update();
   }

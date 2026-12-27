@@ -87,3 +87,7 @@ Generated trees and rocks share placement with src/obstacles.ts. A moving 3 by 3
 ### Trail Classic
 
 The game opens with the Alpine Green SUV. Use [ and ] for the left and right indicators, X for hazards, H for the headlight cycle and 2 for the driver seat. The side and centre mirrors refresh in rotation. Detailed hardware drops out beyond 17 m and the cockpit beyond 14 m.
+
+### Titan suspension inspection
+
+Press 7 to select Titan. Use Orbit and lower the camera behind the truck to view both shocks, spring seats, axle and four-link mounts. Drive slowly over uneven ground to watch the axle tilt between the simulated hubs.
