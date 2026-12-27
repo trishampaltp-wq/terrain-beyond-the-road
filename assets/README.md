@@ -54,3 +54,5 @@ The folded crown meshes, canopy occlusion field and willow sprays are original r
 Titan frame rails, coilovers, mounting brackets, differential covers and articulated links are original geometry in src/titan.ts. The existing body and tyre assets are unchanged.
 
 The v1.1.4 driver, chassis detailing, droplet pool, wave shaders and Silk Pass geometry are generated locally in project code. No new third-party assets.
+
+v1.1.5 cabin geometry, seat weave, controls and screen artwork were authored in code with the supplied interior photograph as visual reference. No photo pixels are embedded. Trim uses the existing vehicle panorama and grain map.

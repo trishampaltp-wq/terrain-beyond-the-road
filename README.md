@@ -1,6 +1,6 @@
 # PROJECT TERRAIN — Beyond the Road
 
-Private browser-based off-road driving simulator. The [design brief](docs/DESIGN.md) describes the intended game. See [progress](PROGRESS.md) for implemented features. v1.1.4 connects desert dunes, mountain trails and a snowy summit.
+Private browser-based off-road driving simulator. The [design brief](docs/DESIGN.md) describes the intended game. See [progress](PROGRESS.md) for implemented features. v1.1.5 connects desert dunes, mountain trails and a snowy summit.
 
 Use Git, Git LFS and Node 24. Run `git lfs install --local` after cloning. Keep simulation and rendering in src, tests in tests and asset provenance in [assets](assets/README.md).
 
@@ -113,3 +113,11 @@ Press Escape to adjust graphics. High uses native resolution at 1080p with dynam
 - Press 2 to watch the right-hand-drive driver's gloves follow steering. The left hand reaches for the selector during automatic gear changes. Passenger view shows the driver when looking right. The Trail Classic also has a visible driver through its transparent windows.
 - Drive into Glacial Ford, Amber Dunes or Dry Wash. Enable Waves and wakes for tyre splashes, propagating ripples and foam. Enable Planar water & ice for refracted terrain and reflections on capable GPUs.
 - Summit, Canyon and Trail Classic gain chassis rails, underbody armour, a strapped fuel tank and exhaust. Titan retains its dedicated frame.
+
+## v1.1.5 cabin and trail wear
+
+Press **J** for a centred cabin inspection with the driver and front backrests hidden. Press **J** again or **2** to drive from the right seat. Inspection shows a media display mock-up based on the reference. Driver view shows live drive mode, speed, fuel, range, gear and locks. The media and climate controls are visual details only. The existing camera list and controls remain available.
+
+Permanent pairs of worn lanes follow the main route and all four branches before you drive them. Player ruts still use the original deformation system and storage key. Browser storage for separate local HTML files may be isolated by the browser.
+
+Try Silk Pass for alternating hand grips and Glacial Ford for directional spray. Select High for native 1080p at 100% display scaling, then disable dynamic resolution if previously enabled.

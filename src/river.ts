@@ -95,6 +95,8 @@ export function river(
   const bedVP = new T.Matrix4(),
     transmit = { value: 0 };
   const grid = waveGrid();
+  for (const location of sites)
+    if (location.kind !== 2) grid.shoreline(location);
   const waveField =
     sampling +
     `
@@ -223,7 +225,8 @@ vec3 wake(vec2 delta,vec3 motion,float age){
  #include <colorspace_fragment>
  }`;
   const render = plane.onBeforeRender.bind(plane);
-  let lastReflection = -1;
+  let lastReflection = -1,
+    lastBed = -1;
   plane.onBeforeRender = (...args) => {
     transmit.value = 0;
     if (args[2].userData.mirror) return;
@@ -236,7 +239,13 @@ vec3 wake(vec2 delta,vec3 motion,float age){
     mirror.value = settings.reflect
       ? 1 - T.MathUtils.smoothstep(distance, 48, 95)
       : 0;
-    if (site.kind !== 2 && settings.reflect && distance < 32) {
+    const nearWater = site.kind !== 2 && settings.reflect && distance < 32;
+    if (nearWater)
+      transmit.value = 1 - T.MathUtils.smoothstep(distance, 20, 32);
+    const refreshBed =
+      nearWater && (lastBed < 0 || clock.value - lastBed >= 1 / 30);
+    if (refreshBed) {
+      lastBed = clock.value;
       const [renderer, world, camera] = args;
       const old = renderer.getRenderTarget(),
         auto = renderer.shadowMap.autoUpdate,
@@ -260,7 +269,8 @@ vec3 wake(vec2 delta,vec3 motion,float age){
     }
     if (
       mirror.value &&
-      (distance < 16 || clock.value - lastReflection >= 1 / 30)
+      (lastReflection < 0 ||
+        (!refreshBed && clock.value - lastReflection >= 1 / 65))
     ) {
       render(...args);
       lastReflection = clock.value;
@@ -286,7 +296,7 @@ vec3 wake(vec2 delta,vec3 motion,float age){
         plane.geometry = site.geometry;
         plane.position.set(site.x, site.y, site.z);
         plane.rotation.x = site.angle;
-        lastReflection = -1;
+        lastBed = lastReflection = -1;
       }
       plane.visible = Math.abs(site.z - z) < 160;
 

@@ -822,3 +822,25 @@ Vertex displacement and central-difference normals share the field. A separate 6
 The procedural helmeted driver uses staggered regrips, a half-second left-hand reach and articulated sleeves. The driver camera omits head and torso to prevent clipping. The close exterior cabin is only shown on Trail Classic. Underbody additions are visual and use existing axle endpoints. The ground contact projection normalizes the horizontal axis for tipped vehicles.
 
 Silk Pass uses eight tangent circular fillets of radius 12 m and alternating traverses. Road mask, map and recovery use the same branch. Terrain samples feed both streamed collision and rendering. A low-range regression follows the bends with obstacles loaded.
+
+### v1.1.5 map tracks, animation and cockpit
+
+The previous static track colour was baked at terrain vertices and a second local shader assumed one road width. A float texture now stores centre, reciprocal tangent length, arc length and slope at metre intervals for five routes. The shader interpolates centre lines with cubic Hermite tangents, estimates cross-track distance and merges overlapping masks by maximum coverage. The tyre contact, height, live deformation and save paths are unchanged.
+
+The steering rig uses timed, staggered regrips and a two-link elbow solve. Hands share the new wheel radius. The selector and glove ease toward the active gear. The wrist tracks the glove orientation. Helmet yaw follows steering. The inspection composition uses a centred camera within the existing cockpit mode. Shared trim uses the vehicle environment panorama. Instrument textures redraw only when the displayed state changes.
+
+Spray uses projected ballistic velocity to stretch droplets and size-dependent drag. The shoreline masks are prepared during setup. Water reflection and refraction passes are staggered during crossings and the 60 Hz ripple simulation retains its original timestep.
+
+#### v1.1.5 measurements
+
+Chrome on RTX 5060 Ti, High preset, native 1920 × 1080 drawing buffer, dynamic resolution disabled. An instrumented copy of the offline build supplied steering and throttle to the normal physics step. Driver view, Trail Classic, target 8 m/s. Short runs after a three-second warmup. One frame over 16.67 ms across 727 frames in the three 14 m crossing windows.
+
+| Route | Metres | Average FPS | p99 ms | Frames over 16.67 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Amber Dunes | 106 | 119.6 | 12.4 | 2 |
+| Dry Wash | 46 | 120.1 | 12.0 | 0 |
+| Glacial Ford | 46 | 120.0 | 12.1 | 0 |
+| Pine Basin | 106 | 119.1 | 13.0 | 8 |
+| Snowline | 106 | 120.0 | 13.5 | 1 |
+
+These isolated results describe short scripted runs. With another demanding game running, High averaged 43–97 FPS. A lighter native run with shadows, occlusion, mist, motion blur and bloom off measured 50 and 47 FPS in the first two desert drives. The competing workload ended during that run, so the remaining lighter tests are unsuitable for comparison.

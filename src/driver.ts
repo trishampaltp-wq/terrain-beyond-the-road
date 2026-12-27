@@ -1,7 +1,12 @@
 import * as T from "three";
 import { part, bake, metal } from "./model.ts";
 const V = T.Vector3;
-export function driver(root: T.Group, column: T.Group, lever: T.Group) {
+export function driver(
+  root: T.Group,
+  column: T.Group,
+  lever: T.Group,
+  rim: number,
+) {
   const body = new T.Group(),
     head = new T.Group();
   root.add(body);
@@ -59,7 +64,17 @@ export function driver(root: T.Group, column: T.Group, lever: T.Group) {
   }
   bake(body);
   const torso = body.children.filter((c) => c !== head);
+  for (const side of [-1, 1]) {
+    oval(head, leather, 0.38 + side * 0.129, 1.065, 0.336, 0.012, 0.043, 0.04);
+    oval(head, stripe, 0.38 + side * 0.14, 1.065, 0.336, 0.006, 0.022, 0.022);
+  }
   bake(head);
+  const pivot = new T.Group();
+  body.add(pivot);
+  pivot.position.set(0.38, 0.97, 0.346);
+  pivot.add(head);
+  head.position.copy(pivot.position).negate();
+
   const axis = new V(0, 1, 0),
     delta = new V();
   function sleeve(r: number) {
@@ -107,37 +122,37 @@ export function driver(root: T.Group, column: T.Group, lever: T.Group) {
       0.022,
     ).rotation.z = -side * 0.54;
     oval(glove, leather, 0, -0.018, 0.069, 0.043, 0.043, 0.029);
+    for (let i = 0; i < 4; i++) {
+      const y = 0.035 - 0.022 * i;
+      oval(glove, leather, -side * 0.022, y, -0.034, 0.021, 0.01, 0.017);
+      oval(glove, suit, side * 0.017, y, 0.044, 0.016, 0.01, 0.009);
+    }
+    oval(glove, suit, 0, -0.018, 0.082, 0.052, 0.05, 0.023);
+    oval(glove, stripe, 0, -0.018, 0.089, 0.052, 0.05, 0.009);
     bake(glove);
-    const shoulder = new V(0.38 + side * 0.172, 0.824, 0.304),
+    const shoulder = new V(0.382 + side * 0.172, 0.824, 0.304),
       elbow = new V(),
       wrist = new V(),
       knob = new V(),
       upper = sleeve(0.066),
       lower = sleeve(0.051);
+    const axisArm = new V(),
+      pole = new V(),
+      rotation = new T.Quaternion();
     return (angle: number, reach: number) => {
-      // Hands regrip in staggered intervals on multi-turn steering.
-      const phase = (angle + side * 0.19) / 1.75;
-      const base = Math.floor(phase);
-      const turn =
-        angle -
-        1.75 * (base + T.MathUtils.smoothstep(phase - base, 0.39, 0.61));
-      const lift = T.MathUtils.smoothstep(
-        Math.abs(phase - Math.round(phase)),
-        0.34,
-        0.5,
-      );
+      const turn = grips[side < 0 ? 0 : 1].turn;
+      const lift = grips[side < 0 ? 0 : 1].lift;
+      shoulder.z =
+        0.304 - side * 0.022 * Math.tanh(angle * 0.48) - 0.037 * reach;
+      shoulder.y = 0.824 - 0.015 * reach;
       const a = turn + side * 0.16;
       glove.position
-        .set(
-          side * 0.226 * Math.cos(a),
-          side * 0.226 * Math.sin(a),
-          0.047 * lift,
-        )
+        .set(side * rim * Math.cos(a), side * rim * Math.sin(a), 0.047 * lift)
         .applyQuaternion(column.quaternion)
         .add(column.position);
       glove.quaternion
         .copy(column.quaternion)
-        .multiply(new T.Quaternion().setFromAxisAngle(zAxis, turn));
+        .multiply(rotation.setFromAxisAngle(zAxis, turn));
       if (side < 0 && reach > 0) {
         knob
           .set(0, 0.193, 0)
@@ -147,20 +162,41 @@ export function driver(root: T.Group, column: T.Group, lever: T.Group) {
         glove.position.y += 0.084 * Math.sin(Math.PI * reach);
         glove.quaternion.slerp(rest, reach);
       }
-      wrist.copy(glove.position);
-      wrist.z += 0.063;
-      elbow.lerpVectors(shoulder, wrist, 0.54);
-      elbow.y -= Math.sqrt(
-        Math.max(0.007, 0.091 - shoulder.distanceToSquared(wrist) * 0.25),
-      );
-      elbow.x += side * 0.044;
-      elbow.z += 0.053;
+      wrist
+        .set(0, -0.018, 0.071)
+        .applyQuaternion(glove.quaternion)
+        .add(glove.position);
+
+      // Two-link solve with a downward, outboard elbow pole.
+      axisArm.subVectors(wrist, shoulder);
+      const length = Math.max(0.001, axisArm.length());
+      axisArm.divideScalar(length);
+      pole.set(side * 0.36, -1, 0.48);
+      pole.addScaledVector(axisArm, -pole.dot(axisArm)).normalize();
+      const along =
+        (length * length + 0.31 * 0.31 - 0.285 * 0.285) / (2 * length);
+      elbow
+        .copy(shoulder)
+        .addScaledVector(axisArm, along)
+        .addScaledVector(
+          pole,
+          Math.sqrt(Math.max(0, 0.31 * 0.31 - along * along)),
+        );
       upper(shoulder, elbow);
       lower(elbow, wrist);
     };
   });
   const zAxis = new V(0, 0, 1),
     rest = new T.Quaternion();
+  const grips = [-1, 1].map((side) => ({
+    turn: 0,
+    lift: 0,
+    side,
+    phase: 1,
+    from: 0,
+    to: 0,
+    offset: 0,
+  }));
   let last = 0,
     time = 1;
   return (angle: number, gear: number, dt: number, firstPerson: boolean) => {
@@ -170,8 +206,51 @@ export function driver(root: T.Group, column: T.Group, lever: T.Group) {
     last = gear;
     time += dt;
     const reach =
-      T.MathUtils.smoothstep(time, 0, 0.17) *
-      (1 - T.MathUtils.smoothstep(time, 0.27, 0.49));
+      T.MathUtils.smootherstep(time, 0, 0.19) *
+      (1 - T.MathUtils.smootherstep(time, 0.31, 0.56));
+    pivot.rotation.y = T.MathUtils.damp(
+      pivot.rotation.y,
+      0.24 * Math.tanh(angle * 0.52) + 0.09 * reach,
+      5,
+      dt,
+    );
+    pivot.rotation.x = T.MathUtils.damp(pivot.rotation.x, -0.14 * reach, 8, dt);
+    for (const g of grips) {
+      const target = angle - g.offset;
+      if (
+        g.phase === 1 &&
+        Math.abs(target) > (g.side * target > 0 ? 0.98 : 1.34) &&
+        reach < 0.02 &&
+        grips.every((other) => other.phase === 1)
+      ) {
+        g.phase = 0;
+        g.from = g.turn;
+        g.to = -Math.sign(target) * 0.49;
+      }
+      if (g.phase < 1) {
+        g.phase = Math.min(1, g.phase + dt / 0.205);
+        g.lift = Math.sin(Math.PI * g.phase);
+        g.turn = T.MathUtils.lerp(
+          g.from,
+          g.to,
+          T.MathUtils.smootherstep(g.phase, 0, 1),
+        );
+        g.offset = angle - g.turn;
+      } else {
+        g.turn = T.MathUtils.clamp(target, -1.4, 1.4);
+        g.offset = angle - g.turn;
+        if (
+          Math.abs(angle) < 0.09 &&
+          Math.abs(g.offset) > 0.12 &&
+          reach < 0.02 &&
+          grips.every((other) => other.phase === 1)
+        ) {
+          g.phase = 0;
+          g.from = g.turn;
+          g.to = angle;
+        }
+      }
+    }
     for (const move of arms) move(angle, reach);
   };
 }

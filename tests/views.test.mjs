@@ -79,3 +79,30 @@ test("low orbit clears terrain and reverses pitch without dead travel", () => {
     assert.ok(views.pitch > pitch);
   }
 });
+
+test("centred inspection fits the wheel and console and resets on camera change", () => {
+  const { cam, views, g, update } = rig();
+  for (const aspect of [1280 / 853, 16 / 9]) {
+    views.set(1);
+    views.showcase = true;
+    cam.aspect = aspect;
+    cam.updateProjectionMatrix();
+    update();
+    cam.updateMatrixWorld();
+    for (const [x, y, z] of [
+      [0.59, 0.625, -0.155],
+      [-0.672, 0.644, -0.412],
+      [0.016, 0.439, 0.087],
+      [0, 0.79, -0.324],
+    ]) {
+      const point = g
+        .localToWorld(cam.position.clone().set(x, y, z))
+        .project(cam);
+      assert.ok(Math.abs(point.x) < 1 && Math.abs(point.y) < 1 && point.z < 1);
+    }
+    views.set(1);
+    update();
+    assert.equal(views.showcase, false);
+    assert.equal(cam.fov, 76);
+  }
+});

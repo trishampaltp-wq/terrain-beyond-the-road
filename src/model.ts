@@ -365,6 +365,6 @@ export async function vehicle() {
     for (const update of runningGear) update();
     for (const update of shocks) update();
   }
-  return { g, wheels, classic, lights, selectBody, alignAxles, coat };
+  return { panorama, g, wheels, classic, lights, selectBody, alignAxles, coat };
 }
 export { box, part, disc, bake, metal };

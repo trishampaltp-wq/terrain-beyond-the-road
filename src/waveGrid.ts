@@ -87,7 +87,32 @@ void main(){
     active: Site | undefined,
     acc = 0,
     remaining = 0;
+  function shoreline(site: Site) {
+    const w = site.kind ? 320 : 768,
+      h = site.kind ? 192 : 144,
+      step = site.kind ? 0.1 : 1 / 6;
+    let shore = masks.get(site);
+    if (!shore) {
+      // Sample the static shoreline once, at a coarser resolution than the waves.
+      const wMask = w / 2,
+        hMask = h / 2;
+      const data = new Uint8Array(wMask * hMask);
+      for (let j = 0; j < hMask; j++)
+        for (let i = 0; i < wMask; i++) {
+          const x = site.x + (2 * i + 1 - w / 2) * step,
+            z = site.z + (2 * j + 1 - h / 2) * step;
+          data[j * wMask + i] = Math.min(255, liquidDepth(site, x, z) * 6000);
+        }
+      shore = new T.DataTexture(data, wMask, hMask, T.RedFormat);
+      shore.magFilter = T.LinearFilter;
+      shore.needsUpdate = true;
+      masks.set(site, shore);
+    }
+
+    return shore;
+  }
   return {
+    shoreline,
     uniforms,
     pushes,
     directions,
@@ -123,26 +148,7 @@ void main(){
             h = site.kind ? 192 : 144;
           const step = (cell.value = site.kind ? 0.1 : 1 / 6);
           domain.value.set(site.x, site.z, w * step, h * step);
-          let shore = masks.get(site);
-          if (!shore) {
-            // Sample the static shoreline once, at a coarser resolution than the waves.
-            const wMask = w / 2,
-              hMask = h / 2;
-            const data = new Uint8Array(wMask * hMask);
-            for (let j = 0; j < hMask; j++)
-              for (let i = 0; i < wMask; i++) {
-                const x = site.x + (2 * i + 1 - w / 2) * step,
-                  z = site.z + (2 * j + 1 - h / 2) * step;
-                data[j * wMask + i] = Math.min(
-                  255,
-                  liquidDepth(site, x, z) * 6000,
-                );
-              }
-            shore = new T.DataTexture(data, wMask, hMask, T.RedFormat);
-            shore.magFilter = T.LinearFilter;
-            shore.needsUpdate = true;
-            masks.set(site, shore);
-          }
+          const shore = shoreline(site);
           mask.value = shore;
           for (const b of [front, back]) {
             b.setSize(w, h);

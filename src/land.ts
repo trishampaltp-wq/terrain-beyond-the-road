@@ -1,3 +1,4 @@
+import { routeTable, wearShader } from "./routeWear.ts";
 import {
   willow,
   canopyField,
@@ -142,7 +143,9 @@ export function land(
   const refine = detail(scene, ground, soil, bounds);
   const caustics = { value: 1 },
     materials = { value: 1 };
+  const routeMap = routeTable();
   ground.onBeforeCompile = (shader) => {
+    shader.uniforms.routeTable = { value: routeMap };
     shader.uniforms.canopy = { value: shadeField.map };
     shader.uniforms.geology = { value: strataMap };
     shader.uniforms.wheelRadius = contactRadius;
@@ -160,6 +163,8 @@ export function land(
         "#include <begin_vertex>\nrefined=step(1.5,climate.x);biome=climate;biome.x-=2.*refined;terrainPoint=position;landField=field;",
       );
     shader.fragmentShader =
+      wearShader +
+      "\n" +
       "uniform float wheelRadius;uniform sampler2D canopy,geology;uniform vec4 carPose;uniform vec3 wheels[4];uniform float wind,night,caustics,materials; uniform vec2 patchCenter;varying float refined;varying vec3 biome;varying vec3 terrainPoint,landField;\n" +
       shader.fragmentShader
         .replace(
@@ -232,7 +237,7 @@ export function land(
         )
         .replace(
           "#include <roughnessmap_fragment>",
-          "#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.26,wet);roughnessFactor=mix(roughnessFactor,.12,glazing);",
+          "#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.26,wet);roughnessFactor=mix(roughnessFactor,.12,glazing);float lanes=worn(terrainPoint.xz,1.-smoothstep(7.,24.,length(cameraPosition-terrainPoint)))*(1.-glazing*.76);diffuseColor.rgb*=1.-lanes;roughnessFactor*=1.-.32*lanes;",
         );
     if (maps) {
       shader.uniforms.sandDetail = { value: maps[3] };
@@ -283,7 +288,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
   soilBump=vec3(soilBump.x*(weights.y+weights.z),soilBump.y*(weights.x+weights.z),soilBump.y*weights.y+soilBump.x*weights.x);
   if(biome.x>.01)soilBump=mix(soilBump,(texture2D(sandDetail,groundUV*.29+breakup*.09).xyz*2.-1.).xzy*vec3(1.,0.,1.),biome.x);
   vec3 tint=clamp(diffuseColor.rgb/max(vColor.rgb,vec3(.025)),vec3(.1),vec3(1.42));
-  float path=exp(-pow(abs(abs(landField.z+3.55)-.87)/.42,2.));detailColor*=1.-.23*path*(1.-verge);diffuseColor.rgb=mix(diffuseColor.rgb,detailColor*tint*(.55+.45*channels.r),.89*localDetail*(1.-biome.x));
+  diffuseColor.rgb=mix(diffuseColor.rgb,detailColor*tint*(.55+.45*channels.r),.89*localDetail*(1.-biome.x));
  }
  #include <roughnessmap_fragment>
  roughnessFactor=mix(roughnessFactor,clamp(soilRough,.35,.97),localDetail);

@@ -57,7 +57,7 @@ const d = new Drive(),
     new WorkerTerrain(),
     pass.maps,
   ),
-  { g, wheels, classic, lights, selectBody, alignAxles, coat } =
+  { panorama, g, wheels, classic, lights, selectBody, alignAxles, coat } =
     await vehicle();
 const soil = d.car.soil,
   storageKey = "terrain.ruts.v1";
@@ -88,7 +88,7 @@ $("clearRuts").onclick = () => {
   saveRuts();
 };
 const views = new Views(),
-  cockpit = cabin(renderer),
+  cockpit = cabin(renderer, panorama),
   engine = new Engine();
 scene.add(g, ...wheels, cockpit.root);
 const effects = weather(scene, sun, d);
@@ -388,6 +388,12 @@ window.onkeydown = (e) => {
     case "Digit1":
       views.set(0);
       break;
+    case "KeyJ": {
+      const show = !views.showcase;
+      views.set(1);
+      views.showcase = show;
+      break;
+    }
     case "Digit2":
       views.set(1);
       break;
@@ -484,6 +490,9 @@ function frame(now: number) {
     range = cam.position.distanceTo(g.position);
   const blink = isTrail && now % 800 < 400 ? turnSignal : 0;
   g.visible = isTrail || !views.inside;
+  document.body.classList.toggle("inspect", views.showcase);
+  cockpit.hide.visible = !views.showcase;
+  cockpit.occupant.visible = !views.showcase;
   cockpit.glass.visible = views.inside;
   cockpit.shell.visible = !isTrail;
   cockpit.root.visible = views.inside || (isTrail && range < 14);

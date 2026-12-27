@@ -20,6 +20,7 @@ export const names = [
   "Free flight",
 ];
 export class Views {
+  showcase = false;
   mode = 0;
   yaw = 0;
   pitch = 0;
@@ -31,6 +32,7 @@ export class Views {
     return this.mode === 1 || this.mode === 2;
   }
   set(i: number) {
+    this.showcase = false;
     this.mode = (i + names.length) % names.length;
     this.yaw = this.pitch = 0;
     this.fixed = false;
@@ -57,7 +59,13 @@ export class Views {
     const mode = this.mode,
       p = g.position;
     this.time += dt;
-    const fov = this.inside ? 76 : mode >= 4 && mode <= 7 ? 72 : 55;
+    const fov = this.showcase
+      ? T.MathUtils.radToDeg(2 * Math.atan(Math.max(0.338, 0.524 / cam.aspect)))
+      : this.inside
+        ? 76
+        : mode >= 4 && mode <= 7
+          ? 72
+          : 55;
     if (cam.fov !== fov) {
       cam.fov = fov;
       cam.updateProjectionMatrix();
@@ -66,12 +74,21 @@ export class Views {
       g.localToWorld(new T.Vector3(x, y, z));
     cam.up.set(0, 1, 0);
     if (this.inside) {
-      cam.position.copy(local(mode === 1 ? 0.38 : -0.38, 1.068, 0.372));
+      cam.position.copy(
+        this.showcase
+          ? local(0, 1.03, 1.04)
+          : local(mode === 1 ? 0.38 : -0.38, 1.068, 0.372),
+      );
       cam.quaternion
         .copy(g.quaternion)
         .multiply(
           new T.Quaternion().setFromEuler(
-            new T.Euler(-0.235 + this.pitch, this.yaw, 0, "YXZ"),
+            new T.Euler(
+              (this.showcase ? -0.39 : -0.26) + this.pitch,
+              this.yaw,
+              0,
+              "YXZ",
+            ),
           ),
         );
       return;
