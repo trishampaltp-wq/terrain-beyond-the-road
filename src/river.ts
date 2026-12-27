@@ -75,6 +75,7 @@ export function river(scene: T.Scene) {
   const render = plane.onBeforeRender.bind(plane);
   let lastReflection = -1;
   plane.onBeforeRender = (...args) => {
+    if (args[2].userData.mirror) return;
     const eye = args[2].position;
     const distance = Math.hypot(
       Math.max(0, Math.abs(eye.x - center) - 60),

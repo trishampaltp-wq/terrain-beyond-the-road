@@ -89,7 +89,7 @@ $("clearRuts").onclick = () => {
   saveRuts();
 };
 const views = new Views(),
-  cockpit = cabin(),
+  cockpit = cabin(renderer),
   engine = new Engine();
 scene.add(g, ...wheels, cockpit.root);
 const effects = weather(scene, sun, d);
@@ -478,6 +478,7 @@ function frame(now: number) {
     range = cam.position.distanceTo(g.position);
   const blink = isTrail && now % 800 < 400 ? turnSignal : 0;
   g.visible = isTrail || !views.inside;
+  cockpit.glass.visible = views.inside;
   cockpit.shell.visible = !isTrail;
   cockpit.root.visible = views.inside || (isTrail && range < 14);
   document.body.classList.toggle("inside", views.inside);
@@ -505,7 +506,7 @@ function frame(now: number) {
   $("beam").style.color =
     cycle.beam === 2 ? "#87cdff" : cycle.beam ? "#ffe7a8" : "white";
   if (isTrail) classic.update(d, range, blink, cycle.beam, cycle.darkness);
-  if (views.inside) cockpit.reflect(renderer, scene, now);
+  if (views.inside) cockpit.reflect(scene, now, d.vehicle);
   navigate();
   if (-p.z >= finish && Math.abs(p.x - road(p.z)) < 5) finished = true;
   $("distance").textContent = finished

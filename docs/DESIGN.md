@@ -802,3 +802,7 @@ Forest crowns use crossed, folded meshes with 10 vertical sections near the came
 ### Titan running gear
 
 The original shared strut mounts fell inside the wider Titan tyres and outside its body. The Titan now has braced towers on two frame rails, four locating links per axle, a transfer case, prop shafts and seated coilovers. The axle endpoints are the actual transformed wheel hubs. Each bottom seat lies 0.905 m from the centreline, interpolated on the line between hubs. Its upper mount is fixed to the tower at 0.74 m. The differential rotates with the axle without stretching. This is a visual linkage driven by existing wheel motion. It adds no separate physics constraints.
+
+### Live mirrors in v1.1.2
+
+Press 2 for Driver and look to either side. The centre camera clears the tail, while door cameras follow the track width. The three views share a staggered render budget, use half-float targets with an sRGB fallback and lift shadows after dusk. River reflections reuse the main view.

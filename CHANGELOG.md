@@ -1,4 +1,8 @@
 # Changelog
+## v1.1.2 - Live mirrors
+
+Following 333c93d, adjusted rear sight lines and mounted glass, improved night exposure and staggered updates. Checked Eagle Traverse at 19:30 and noon. Titan cockpit averaged 118.3 FPS in a short 1080p run. Next run extended night routes.
+
 ## v1.1.2 - Titan suspension
 
 After 8adde60 the Titan now has a braced frame, seated coilovers, triangulated links and articulated driveshafts. Checked rear, side and moving views and full suspension travel. Physics unchanged. Next check cockpit mirrors.

@@ -91,3 +91,7 @@ The game opens with the Alpine Green SUV. Use [ and ] for the left and right ind
 ### Titan suspension inspection
 
 Press 7 to select Titan. Use Orbit and lower the camera behind the truck to view both shocks, spring seats, axle and four-link mounts. Drive slowly over uneven ground to watch the axle tilt between the simulated hubs.
+
+### Live mirrors in v1.1.2
+
+Press 2 for Driver and look to either side. The centre camera clears the tail, while door cameras follow the track width. The three views share a staggered render budget, use half-float targets with an sRGB fallback and lift shadows after dusk. River reflections reuse the main view.

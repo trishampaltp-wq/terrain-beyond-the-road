@@ -1,7 +1,9 @@
 import * as T from "three";
 import { box, part, disc, bake, metal } from "./model.ts";
 import type { Drive } from "./drive.ts";
-export function cabin() {
+import { aimRear } from "./mirrors.ts";
+import { night } from "./lighting.ts";
+export function cabin(renderer: T.WebGLRenderer) {
   const root = new T.Group(),
     dash = new T.Group(),
     wheel = new T.Group(),
@@ -25,39 +27,67 @@ export function cabin() {
   box(shell, dark, 0, 1.35, 0.48, 1.82, 0.09, 2.67);
   box(shell, dark, 0, 1.29, -0.74, 1.8, 0.084, 0.108);
   box(dash, dark, 0, 0.091, 0.38, 1.34, 0.06, 2.78);
+
+  const glass = new T.Group();
+  root.add(glass);
+  const format = renderer.extensions.has("EXT_color_buffer_float")
+    ? { type: T.HalfFloatType }
+    : { colorSpace: T.SRGBColorSpace };
   const mirrors = [
-    new T.WebGLRenderTarget(128, 192),
-    new T.WebGLRenderTarget(128, 192),
-    new T.WebGLRenderTarget(384, 100),
+    new T.WebGLRenderTarget(448, 122, format),
+    new T.WebGLRenderTarget(168, 240, format),
+    new T.WebGLRenderTarget(168, 240, format),
   ];
-  const rear = new T.PerspectiveCamera(58, 2 / 3, 0.06, 1450);
-  let mirrorIndex = 0,
-    count = 0,
+  function face(
+    parent: T.Group,
+    index: number,
+    w: number,
+    h: number,
+    x: number,
+    y: number,
+    z: number,
+  ) {
+    const map = mirrors[index].texture;
+    map.repeat.x = -1;
+    map.offset.x = 1;
+    const mat = new T.MeshBasicMaterial({ map, fog: false });
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.dusk = night;
+      shader.fragmentShader =
+        "uniform float dusk;\n" +
+        shader.fragmentShader.replace(
+          "#include <opaque_fragment>",
+          `
+vec2 corner=max(abs(vMapUv-.5)-vec2(.46,.42),0.);
+if(length(corner/vec2(.04,.08))>1.)discard;
+// Lift dark scenery in linear light without multiplying bright sky.
+outgoingLight*=1.+dusk*8./(1.+18.*outgoingLight);
+#include <opaque_fragment>`,
+        );
+    };
+    part(parent, new T.PlaneGeometry(w, h), mat, x, y, z);
+  }
+  const rear = new T.PerspectiveCamera(21, 3.65, 0.06, 2200);
+  rear.userData.mirror = true;
+  let index = 0,
     refresh = -100;
-  function reflect(renderer: T.WebGLRenderer, scene: T.Scene, now: number) {
-    if (++count < 2 || now - refresh < 60) return;
-    count = 0;
+  function reflect(scene: T.Scene, now: number, id: Drive["vehicle"]) {
+    if (now - refresh < 10) return;
     refresh = now;
-    const s = mirrorIndex === 2 ? 0 : mirrorIndex ? 1 : -1;
-    rear.aspect = s ? 2 / 3 : 3.84;
-    rear.fov = s ? 58 : 22;
-    rear.updateProjectionMatrix();
-    rear.position.copy(
-      root.localToWorld(
-        new T.Vector3(s * 1.12, s ? 0.91 : 1.13, s ? -0.29 : 1.88),
-      ),
-    );
-    rear.up.set(0, 1, 0).applyQuaternion(root.quaternion);
-    rear.lookAt(root.localToWorld(new T.Vector3(s * 1.83, 0.27, 6)));
+    aimRear(rear, root, id, [0, 1, -1][index]);
+    const target = renderer.getRenderTarget(),
+      { autoUpdate, needsUpdate } = renderer.shadowMap;
     root.visible = false;
-    renderer.setRenderTarget(mirrors[mirrorIndex]);
-    const auto = renderer.shadowMap.autoUpdate;
-    renderer.shadowMap.autoUpdate = false;
-    renderer.render(scene, rear);
-    renderer.shadowMap.autoUpdate = auto;
-    renderer.setRenderTarget(null);
-    root.visible = true;
-    mirrorIndex = (mirrorIndex + 1) % 3;
+    try {
+      renderer.shadowMap.autoUpdate = renderer.shadowMap.needsUpdate = false;
+      renderer.setRenderTarget(mirrors[index]);
+      renderer.render(scene, rear);
+      index = (index + 1) % 3;
+    } finally {
+      renderer.setRenderTarget(target);
+      Object.assign(renderer.shadowMap, { autoUpdate, needsUpdate });
+      root.visible = true;
+    }
   }
   for (const s of [-1, 1]) {
     box(shell, orange, s * 0.68, 0.694, -1.3, 0.06, 0.02, 1.03);
@@ -70,8 +100,6 @@ export function cabin() {
     box(dash, seat, s * 0.38, 0.24, 0.24, 0.54, 0.16, 0.65, 0.064);
     box(dash, seat, s * 0.38, 1.05, 0.57, 0.31, 0.23, 0.12, 0.056);
     box(dash, alloy, s * 0.627, 0.57, -0.235, 0.026, 0.03, 0.142);
-    box(shell, dark, s * 0.951, 0.868, -0.575, 0.198, 0.06, 0.06);
-    box(shell, dark, s * 1.025, 0.913, -0.55, 0.154, 0.236, 0.116, 0.027);
     for (const j of [-1, 1]) {
       box(
         dash,
@@ -90,17 +118,15 @@ export function cabin() {
       box(dash, edge, s * 0.38, 0.368 + j * 0.067, 0.466, 0.325, 0.01, 0.022);
     box(dash, seat, s * 0.613, 0.481, 0.107, 0.102, 0.067, 0.63, 0.026);
     box(dash, alloy, s * 0.62, 0.542, -0.163, 0.033, 0.029, 0.14);
-    const tex = mirrors[s > 0 ? 1 : 0].texture;
-    tex.repeat.x = -1;
-    tex.offset.x = 1;
-    part(
-      root,
-      new T.PlaneGeometry(0.13, 0.202),
-      new T.MeshBasicMaterial({ map: tex }),
-      s * 1.04,
-      0.861,
-      -0.483,
-    );
+
+    const mount = new T.Group();
+    glass.add(mount);
+    mount.position.set(s * 1.085, 0.869, -0.443);
+    mount.rotation.y = -s * 0.44;
+    box(glass, dark, s * 0.842, 0.838, -0.62, 0.055, 0.061, 0.303, 0.017);
+    box(glass, dark, s * 0.957, 0.837, -0.493, 0.286, 0.043, 0.065, 0.016);
+    box(mount, dark, 0, 0, 0, 0.19, 0.26, 0.094, 0.03);
+    face(mount, s > 0 ? 1 : 2, 0.16, 0.228, 0, 0, 0.048);
   }
   for (const x of [-0.71, -0.132, 0.044, 0.716]) {
     disc(dash, alloy, x, 0.651, -0.419, 0.068, 0.028);
@@ -166,18 +192,9 @@ export function cabin() {
     box(wheel, alloy, s * 0.009, 0, 0.051, 0.008, 0.031, 0.004).rotation.z =
       s * 0.59;
   box(wheel, orange, 0, 0.187, 0, 0.018, 0.042, 0.041, 0.009);
-  box(dash, dark, 0.04, 1.143, -0.449, 0.338, 0.106, 0.049, 0.021);
+  box(dash, dark, 0.04, 1.143, -0.449, 0.37, 0.116, 0.049, 0.021);
   box(dash, alloy, 0.04, 1.219, -0.468, 0.032, 0.102, 0.044);
-  mirrors[2].texture.repeat.x = -1;
-  mirrors[2].texture.offset.x = 1;
-  part(
-    root,
-    new T.PlaneGeometry(0.301, 0.079),
-    new T.MeshBasicMaterial({ map: mirrors[2].texture }),
-    0.04,
-    1.143,
-    -0.421,
-  );
+  face(glass, 0, 0.335, 0.092, 0.04, 1.143, -0.423);
   box(dash, edge, 0.137, 0.256, 0.099, 0.041, 0.036, 0.281).rotation.x = -0.33;
   for (let j = -1; j < 2; j++) {
     box(dash, alloy, 0.38 + j * 0.12, 0.191, -0.391, 0.019, 0.206, 0.017);
@@ -300,5 +317,5 @@ export function cabin() {
     }
     map.needsUpdate = true;
   }
-  return { root, shell, update, reflect, paint: orange };
+  return { glass, root, shell, update, reflect, paint: orange };
 }
