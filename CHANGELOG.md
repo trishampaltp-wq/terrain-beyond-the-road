@@ -1,4 +1,8 @@
 # Changelog
+## v1.1.1 Alpine release
+
+v1.1.1 ships the native High preset, alpine cliff and vegetation updates, and rounded Trail Classic exterior. Production checks passed all 71 tests, all four vehicle selections, 15 cameras, preset switching and travel.
+
 ## v1.1.1 - Alpine detail
 
 From checkpoint b255130, rounded Trail Classic roof, bonnet, flared arches and bumper edges in Blender. Added HDR multisampling, stepped alpine rock formations, clustered forest stands, two conifer silhouettes and curved grass with distance-based detail. High now defaults to full resolution. Original road height and driving systems are unchanged. Additional trees use the obstacle index.

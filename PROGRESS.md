@@ -1,4 +1,8 @@
 # Progress
+## v1.1.1 Alpine release
+
+Stable v1.1.1 includes feature commit feefd3c. Use git rev-list -1 v1.1.1 for the tagged release commit. Resume from main on a feature branch. Next test long drives through desert, forest and snow and refine distant vegetation transitions.
+
 ## v1.1.1 - Alpine detail
 
 From checkpoint b255130, rounded Trail Classic roof, bonnet, flared arches and bumper edges in Blender. Added HDR multisampling, stepped alpine rock formations, clustered forest stands, two conifer silhouettes and curved grass with distance-based detail. High now defaults to full resolution. Original road height and driving systems are unchanged. Additional trees use the obstacle index.
