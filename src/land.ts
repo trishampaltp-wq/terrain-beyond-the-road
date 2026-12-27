@@ -1,4 +1,4 @@
-import { grassClump, firTexture } from "./foliage.ts";
+import { willow, canopyField, crownFan, grassClump, firTexture } from "./foliage.ts";
 import { alpine } from "./alpine.ts";
 import { Brush, foliageMaterial } from "./brush.ts";
 import { sites } from "./sites.ts";
@@ -40,7 +40,9 @@ export function land(
   maps?: T.Texture[],
 ) {
   seed = 875;
+  const shadeField = canopyField();
   for (const a of sites) {
+    if (a.kind < 2) shadeField.plant(a.x, a.z, a.h);
     if (a.kind === 2)
       obstacles.add("rock", a.x, a.y, a.z, a.w * 0.5, a.h * 0.5, a.yaw);
     else if (a.kind !== 3)
@@ -135,6 +137,7 @@ export function land(
   const caustics = { value: 1 },
     materials = { value: 1 };
   ground.onBeforeCompile = (shader) => {
+    shader.uniforms.canopy = { value: shadeField.map };
     shader.uniforms.geology = { value: strataMap };
     shader.uniforms.wheelRadius = contactRadius;
     shader.uniforms.carPose = { value: chassisPose };
@@ -151,12 +154,13 @@ export function land(
         "#include <begin_vertex>\nrefined=step(1.5,climate.x);biome=climate;biome.x-=2.*refined;terrainPoint=position;landField=field;",
       );
     shader.fragmentShader =
-      "uniform float wheelRadius;uniform sampler2D geology;uniform vec4 carPose;uniform vec3 wheels[4];uniform float wind,night,caustics,materials; uniform vec2 patchCenter;varying float refined;varying vec3 biome;varying vec3 terrainPoint,landField;\n" +
+      "uniform float wheelRadius;uniform sampler2D canopy,geology;uniform vec4 carPose;uniform vec3 wheels[4];uniform float wind,night,caustics,materials; uniform vec2 patchCenter;varying float refined;varying vec3 biome;varying vec3 terrainPoint,landField;\n" +
       shader.fragmentShader
         .replace(
           "#include <color_fragment>",
           `#include <color_fragment>
  if(refined<.5&&all(lessThan(abs(terrainPoint.xz-patchCenter),vec2(${(detailWidth / 2 - 0.1).toFixed(2)})))) discard;
+ diffuseColor.rgb*=1.-.56*texture2D(canopy,terrainPoint.xz/vec2(2048.,8192.)+.5).r;
  vec2 delta=terrainPoint.xz-carPose.xy;
  if(dot(delta,delta)<12.){
  vec2 local=vec2(dot(delta,carPose.zw),dot(delta,vec2(-carPose.w,carPose.z)));
@@ -286,9 +290,9 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
         );
     }
   };
-  const update = landscape(scene, ground, worker, maps?.[0]);
+  const update = landscape(scene, ground, worker, maps?.[0], shadeField.map);
   // Fixed mountain skyline around the perimeter, independent of camera motion.
-  const distantRock = new T.IcosahedronGeometry(1, 0);
+  const distantRock = new T.IcosahedronGeometry(1, 1);
   const clusters: {
     mesh: T.InstancedMesh;
     x: number;
@@ -315,7 +319,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
       new Surface({
         side: T.DoubleSide,
         map: texture,
-        vertexColors: geo === tuft,
+        vertexColors: geo.hasAttribute("color"),
         alphaTest: texture ? 0.31 : 0,
       }),
       count,
@@ -478,6 +482,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
       Math.sin(x * 0.15 + z * 0.062) + rand() > 0.26
     ) {
       const h = 3 + rand() * 10;
+      shadeField.plant(x, z, h);
       obstacles.add("tree", x, y + h * 0.4 - 0.35, z, h * 0.022, h * 0.84);
       trunk(x, y + h * 0.4 - 0.35, z, h * 0.022, h * 0.84, h * 0.022, 0x473425);
       canopy(
@@ -671,6 +676,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
     const y = surface(x, z),
       h = 3.2 + rand() * 7;
     if (y > 255 || Math.sin(x * 0.14 + z * 0.09) + rand() < 0.1) continue;
+    shadeField.plant(x, z, h);
     obstacles.add("tree", x, y + h * 0.36, z, h * 0.019, h * 0.86);
     canopy(x, y + h * 0.49, z, h, h, h, 0xb6cfda, 0.95, x);
     winterTrunks(x, y + h * 0.36, z, h * 0.019, h * 0.86, h * 0.019, 0x534641);
@@ -771,7 +777,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
         v = z + hash(i, 57 + j) - 0.5;
       if (nearest(u, v).dist < (id ? 2.12 : 3.05)) continue;
       const y = surface(u, v),
-        h = 0.22 + 0.4 * hash(i, 67 + j);
+        h = 0.19 + 0.43 * hash(i, 67 + j) * (0.48 + noise(x, z, 3));
       if (y > 190) continue;
       meadow(
         u,
@@ -780,7 +786,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
         0.52,
         h,
         0.52,
-        hue > 0.64 ? 0xc2ab68 : 0x96994f,
+        hue > 0.84 ? 0xc6aa69 : hue > 0.51 ? 0x98984c : 0x7b8c43,
         0.83 + 0.47 * hash(i, 87 + j),
         hash(i, 97 + j) * 6.28,
       );
@@ -803,16 +809,25 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
     }
   }
   // Clustered stands beyond the shoulders. Trunk obstacles use the existing spatial index.
-  const woodsGeometry = new T.PlaneGeometry(),
+  const woodsGeometry = crownFan(2),
+    nearFir = crownFan(10),
     barkGeometry = new T.CylinderGeometry(0.35, 1, 1, 6);
-  const woods = batch(woodsGeometry, 126000, false, spruce);
-  const bark = batch(barkGeometry, 63000, false);
-  for (let i = 0; i < 63000; i++) {
-    const z = i < 40500 ? 78 - hash(i, 166) * 2520 : -636 - hash(i, 166) * 804,
-      x = road(z) + (i % 2 ? 1 : -1) * (18 + hash(i, 172) * 312);
+  const woods = batch(woodsGeometry, 196000, false, spruce);
+  const bark = batch(barkGeometry, 98000, false);
+  for (let i = 0; i < 98000; i++) {
+    const z =
+        i >= 63000
+          ? -hash(i, 166) * 2500
+          : i < 40500
+            ? 78 - hash(i, 166) * 2520
+            : -636 - hash(i, 166) * 804,
+      x =
+        road(z) +
+        (i % 2 ? 1 : -1) *
+          (i >= 63000 ? 52 + hash(i, 172) * 357 : 18 + hash(i, 172) * 312);
     if (Math.abs(z + 1130) < 14 || nearest(x, z).dist < 16) continue;
     const humidity = 0.68 * noise(x, z, 56) + 0.32 * noise(x, z, 15);
-    if (humidity < 0.39 + 0.14 * hash(i, 171)) continue;
+    if (humidity < (i >= 63000 ? 0.43 : 0.39) + 0.14 * hash(i, 171)) continue;
     const y = surface(x, z);
     if (
       y > 182 + hash(i, 173) * 23 ||
@@ -822,6 +837,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
     const h = (5 + hash(i, 174) * 11) * (0.68 + humidity * 0.57);
     const angle = hash(i, 175) * Math.PI,
       w = h * (0.29 + 0.17 * hash(i, 176));
+    shadeField.plant(x, z, h);
     obstacles.add("tree", x, y + h * 0.37 - 0.31, z, h * 0.012, h * 0.79);
     bark(x, y + h * 0.37 - 0.31, z, h * 0.012, h * 0.79, h * 0.012, 0x43362e);
     for (const turn of [angle, angle + Math.PI / 2])
@@ -831,10 +847,67 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
         z,
         w,
         h,
-        1,
+        w,
         i % 3 ? 0x475946 : 0x707749,
         0.68 + hash(i, 177) * 0.52,
         turn,
+      );
+  }
+  const twigs = willow(),
+    shrubs = batch(twigs, 20400, false);
+  for (let i = 0; i < 5100; i++) {
+    const z = 720 - 3050 * hash(i, 280),
+      x = road(z) + (i % 2 ? 1 : -1) * (4.75 + hash(i, 281) ** 1.6 * 33);
+    const arid = z > 175;
+    if (noise(x, z, 17) < (arid ? 0.62 : 0.435) || Math.abs(z + 1130) < 11)
+      continue;
+    const size = (0.36 + hash(i, 283) * 0.72) * (arid ? 0.6 : 1);
+    for (let j = 0; j < 4; j++) {
+      const u = x + 2.4 * (hash(i, 284 + j) - 0.5),
+        v = z + 2.4 * (hash(i, 289 + j) - 0.5);
+      if (nearest(u, v).dist < 4) continue;
+      const y = surface(u, v);
+      if (y > 192 || Math.abs(height(u + 1, v) - y) > 0.53) continue;
+      const h = size * (0.6 + 0.52 * hash(i, 299 + j));
+      shrubs(
+        u,
+        y - 0.055,
+        v,
+        h,
+        h,
+        h,
+        arid ? 0xad915d : i % 3 ? 0x7f8e43 : 0x9a9e4e,
+        0.74 + hash(i, 312 + j) * 0.38,
+        i + j * 2.4,
+      );
+    }
+  }
+  const snowFans = crownFan(4),
+    snowFir = batch(snowFans, 9000, false, spruce);
+  const snowBarkGeometry = new T.CylinderGeometry(0.35, 1, 1, 5),
+    snowBark = batch(snowBarkGeometry, 4500, false);
+  for (let i = 0; i < 4500; i++) {
+    const z = -2490 - hash(i, 841) * 600,
+      x = road(z) + (i % 2 ? 1 : -1) * (27 + hash(i, 842) * 140);
+    if (noise(x, z, 33) < 0.51) continue;
+    const y = surface(x, z);
+    if (y > 253 || Math.abs(height(x + 1, z) - y) > 0.78) continue;
+    const h =
+      (4 + hash(i, 846) * 9) * (1 - 0.44 * T.MathUtils.smoothstep(y, 191, 253));
+    shadeField.plant(x, z, h);
+    obstacles.add("tree", x, y + h * 0.39, z, h * 0.014, h * 0.81);
+    snowBark(x, y + h * 0.39, z, h * 0.014, h * 0.81, h * 0.014, 0x594d46);
+    for (const a of [i, i + Math.PI / 2])
+      snowFir(
+        x,
+        y + h * 0.475,
+        z,
+        h * 0.43,
+        h,
+        h * 0.43,
+        0x98b5c2,
+        0.42 + hash(i, 847) * 0.46,
+        a,
       );
   }
   // Split instancing by position so the GPU can skip whole valleys.
@@ -842,15 +915,19 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
   for (const batch of batches) {
     if (
       batch.geometry === tuft ||
+      batch.geometry === twigs ||
+      batch.geometry === snowFans ||
       batch.geometry === woodsGeometry ||
       (batch.material as T.MeshStandardMaterial).map === needles
     )
       foliageMaterial(
         batch.material as T.MeshStandardMaterial | T.MeshLambertMaterial,
         batch.geometry === tuft,
+        batch.geometry === woodsGeometry,
+        batch.geometry === twigs,
       );
     const cellSize =
-      batch.geometry === tuft
+      batch.geometry === tuft || batch.geometry === twigs
         ? 32
         : batch.geometry === boughs || batch.geometry === stone
           ? 64
@@ -917,16 +994,21 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
         z: (b + 0.5) * cellSize,
         rock: mesh.geometry === stone,
         limit:
-          batch.geometry === tuft
-            ? 101
-            : batch.geometry === woodsGeometry ||
-                batch.geometry === barkGeometry
-              ? 395
-              : mesh.geometry === boughs
-                ? 141
-                : mesh.castShadow
-                  ? 620
-                  : 172,
+          batch.geometry === twigs
+            ? 105
+            : batch.geometry === snowFans || batch.geometry === snowBarkGeometry
+              ? 410
+              : batch.geometry === tuft
+                ? 101
+                : batch.geometry === woodsGeometry
+                  ? 815
+                  : batch.geometry === barkGeometry
+                    ? 315
+                    : mesh.geometry === boughs
+                      ? 141
+                      : mesh.castShadow
+                        ? 620
+                        : 172,
       });
     }
     batch.dispose();
@@ -946,6 +1028,10 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
           cell.mesh.geometry = closeGrass;
         else if (cell.mesh.geometry === closeGrass && dist > 43 ** 2)
           cell.mesh.geometry = tuft;
+        if (cell.mesh.geometry === woodsGeometry && dist < 145 ** 2)
+          cell.mesh.geometry = nearFir;
+        else if (cell.mesh.geometry === nearFir && dist > 168 ** 2)
+          cell.mesh.geometry = woodsGeometry;
         if (cell.rock)
           cell.mesh.geometry = dist > 122 ** 2 ? distantRock : stone;
       }

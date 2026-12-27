@@ -46,3 +46,7 @@ The alpine perimeter and wildflower clusters are original geometry. Pine Basin r
 ## Alpine v1.1.1
 
 Re-exported the original Trail Classic with rounded crown sections and rolled arch profiles via Blender 5.1. Two original conifer silhouettes and two grass mesh levels are generated locally by src/foliage.ts. No external assets were added.
+
+## Alpine v1.1.2
+
+The folded crown meshes, canopy occlusion field and willow sprays are original runtime geometry and data in src/foliage.ts. The summit and cliff shaders reuse the existing CC0 Rock Face 03 layer. No new downloads are needed.

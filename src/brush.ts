@@ -15,10 +15,12 @@ export const transmission = { value: 1 };
 export function foliageMaterial(
   mat: T.MeshStandardMaterial | T.MeshLambertMaterial,
   grass = false,
+  forest = false,
+  shrub = false,
 ) {
   const before = mat.onBeforeCompile,
     key = mat.customProgramCacheKey();
-  mat.customProgramCacheKey = () => key + "-foliage" + grass;
+  mat.customProgramCacheKey = () => key + "-foliage" + grass + forest + shrub;
   mat.onBeforeCompile = (s, r) => {
     before.call(mat, s, r);
     Object.assign(s.uniforms, {
@@ -35,6 +37,20 @@ export function foliageMaterial(
         "#include <project_vertex>",
         `
  ${grass ? "transformed.y=mix(transformed.y,-.53,smoothstep(48.,79.,distance(cameraPosition,instanceMatrix[3].xyz)));" : ""}
+ ${
+   forest
+     ? `
+ // Break up the forest edge per tree, independent of instance batching.
+ vec3 stem=instanceMatrix[3].xyz;
+ float seed=fract(dot(floor(stem.xz*5.),vec2(.75131,.358273)));
+ float farBlend=smoothstep(480.+seed*126.,715.,distance(cameraPosition,stem));
+ transformed.y=mix(transformed.y,-.52,farBlend);
+ transformed.xz*=1.-farBlend;
+ transformed.x+=.038*sin(transformed.y*14.+seed*15.)*(.5+transformed.y)*(1.-farBlend);
+ `
+     : ""
+ }
+ ${shrub ? "transformed*=1.-smoothstep(52.,80.,distance(cameraPosition,instanceMatrix[3].xyz));" : ""}
  vec3 leaf=(instanceMatrix*vec4(transformed,1.)).xyz;
  vec2 delta=leaf.xz-truck.xy;
  vec2 side=truck.zw;

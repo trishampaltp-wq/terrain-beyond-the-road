@@ -48,16 +48,31 @@ export function alpine(scene: T.Scene, geology: T.Texture, rock: T.Texture) {
  float cavity=smoothstep(.34,.59,cleft*.63+shelf*.37);
  float slab=texture(rock,vec3(bed*vec2(.64,.36)+.08*split,2.)).g;
  n=normalize(n+vec3(.48*(cleft-.5),.38*(shelf-.5),.57*(slab-.36)));
+ // Long joints cut through tilted beds. Sample the rock texture obliquely
+ // across exposed faces and use its fine relief for side lighting.
+ vec2 jointUV=vec2(point.x*.021+point.z*.017+point.y*.003,point.y*.004);
+ float flute=texture2D(geology,jointUV*.42+folds*.048).r;
+ float crack=1.-smoothstep(.015,.125,abs(flute-.47));
+ vec2 seamUV=vec2(uv.x*.024,point.y*.031+point.x*.004-point.z*.002);
+ vec3 mineral=texture(rock,vec3(seamUV+cleft*.062,2.)).rgb;
+ float outcrop=(1.-smoothstep(.36,.88,n.y));
+ float occlusion=1.-outcrop*(.42*crack+.23*(1.-cavity));
+ n=normalize(n+outcrop*vec3((flute-.5)*1.7,.46*(mineral.g-.38),(.5-cleft)*.63));
  float ice=smoothstep(805.,1010.,point.y+270.*(folds-.5)+120.*(split-.5));
  float snow=ice*smoothstep(.75,.94,n.y+.36*(fracture-.5)+.36*(folds-.5)+.38*(split-.5));
  vec3 base=mix(vec3(.047,.051,.055),vec3(.218,.207,.19),folds)*(.48+split*.52+stone*.71);
  base*=.48+.97*smoothstep(.22,.68,split*.43+folds*.57);base=mix(base,vec3(.12,.153,.083)*(.57+folds),smoothstep(.68,.92,n.y)*(1.-ice));
  base=mix(base*(.29+.81*fracture)*(.55+.75*cavity+.44*slab),vec3(.71,.79,.85),snow);
+ base*=mix(vec3(1.),vec3(.64,.58,.52)+mineral*1.42,outcrop)*occlusion;
+ float desertBlend=smoothstep(135.,650.,cameraPosition.z)*smoothstep(30.,700.,point.z);
+ float iron=smoothstep(.28,.66,shelf*.42+flute*.58);
+ vec3 sandstone=mix(vec3(.27,.111,.055),vec3(.62,.347,.161),iron)*(.57+mineral.r)*occlusion;
+ base=mix(base,sandstone,desertBlend);
  float light=max(0.,dot(n,normalize(solar))+.27*(split-.52))*(.47+.53*cavity);
  vec3 color=base*(vec3(.28,.36,.47)+light*mix(vec3(1.31,1.11,.89),vec3(1.57,.87,.46),dusk));
  float haze=clamp(.025+dist*.000037+.25*exp(-max(0.,point.y-165.)*.004),.07,.73);
  vec3 air=mix(vec3(.308,.39,.472),vec3(.87,.59,.41),dusk);
- color=mix(color,air,haze);
+ air=mix(air,vec3(.83,.588,.359),desertBlend*.77); color=mix(color,air,haze);
  gl_FragColor=vec4(mix(color,color*vec3(.021,.034,.066),night),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -90,8 +105,8 @@ export function alpine(scene: T.Scene, geology: T.Texture, rock: T.Texture) {
         const ridge = (scale: number) =>
           1 - Math.abs(2 * noise(a, b, scale) - 1);
         const relief =
-          0.59 * ridge(1450) +
-          0.27 * ridge(580) +
+          0.64 * ridge(1450) +
+          0.22 * ridge(580) +
           0.095 * ridge(240) +
           0.036 * ridge(104) +
           0.009 * ridge(47);
@@ -105,13 +120,17 @@ export function alpine(scene: T.Scene, geology: T.Texture, rock: T.Texture) {
         const ribs =
           1 - Math.abs(2 * noise(x + z * 0.24, z - x * 0.15, 116) - 1);
         const channel = Math.pow(1 - ribs, 3);
+        const joint = noise(x + z * 0.13, z - x * 0.18, 79);
+        const spurs =
+          84 * T.MathUtils.smoothstep(joint, 0.36, 0.71) -
+          63 * Math.exp(-((joint - 0.33) ** 2) / 0.005);
         const scarp = T.MathUtils.smoothstep(
           r + noise(x, z, 175) * 104,
           172,
           238,
         );
         const y =
-          scarp * (34 + 105 * ribs - 84 * channel) * (1 - summit) -
+          scarp * (42 + 105 * ribs - 84 * channel + spurs) * (1 - summit) -
           45 +
           wall * (143 + relief * 426) +
           summit * (70 + relief * 764) +

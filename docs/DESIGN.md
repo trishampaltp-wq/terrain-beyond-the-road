@@ -794,3 +794,7 @@ The stream worker samples world gradients and signed verge distance. Shared grad
 ## Alpine v1.1.1
 
 Cliff buttresses use an extra weathered rock step on the outer apron. Foliage uses two generated branch textures with the existing three-dimensional conifers. Near grass uses three triangles per blade, switching to one beyond 43 metres and returning inside 36 metres. The plant roots and tips stay fixed between levels. Grass and branch generation are independent of the legacy obstacle seed. High defaults to native resolution.
+
+## Alpine v1.1.2
+
+Forest crowns use crossed, folded meshes with 10 vertical sections near the camera and two farther away. The switch uses a 145 to 168 metre hysteresis band. Each stand fades by individual tree distance before its 815 metre batch limit. A 1024 by 4096 single-channel canopy field records cumulative shade in world space at two metres per texel, shared by near and distant ground. Rock joints and terrace erosion affect only the outlying mountain apron. The road and surface physics are unchanged. New trees register in the existing obstacle index.

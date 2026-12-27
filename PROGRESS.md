@@ -1,4 +1,8 @@
 # Progress
+## v1.1.2 - landscape milestone
+
+From checkpoint aa8a3cf, added folded conifer crowns with distance fading, forest floor shade, willows, snowy tree clusters and eroded cliff spurs with sandstone in the desert. On Chrome High at native 1080p the v1.1.1 and v1.1.2 automated drives averaged 119.7 / 119.7 FPS in the desert, 118.6 / 120.0 in forest and 119.7 / 120.0 on snow. The forest and desert drives each covered 202 m. The snow run covered 189 m in 26 seconds. Three desert frames exceeded 16.67 ms. Next correct the exposed Titan axle and suspension mounts. Run git log -1 and read the current branch before resuming.
+
 ## v1.1.1 Alpine release
 
 Stable v1.1.1 includes feature commit feefd3c. Use git rev-list -1 v1.1.1 for the tagged release commit. Resume from main on a feature branch. Next test long drives through desert, forest and snow and refine distant vegetation transitions.

@@ -1,10 +1,10 @@
 # PROJECT TERRAIN — Beyond the Road
 
-Private browser-based off-road driving simulator. The [design brief](docs/DESIGN.md) describes the intended game. See [progress](PROGRESS.md) for implemented features. v1.1.1 connects desert dunes, mountain trails and a snowy summit.
+Private browser-based off-road driving simulator. The [design brief](docs/DESIGN.md) describes the intended game. See [progress](PROGRESS.md) for implemented features. v1.1.2 connects desert dunes, mountain trails and a snowy summit.
 
 Use Git, Git LFS and Node 24. Run `git lfs install --local` after cloning. Keep simulation and rendering in src, tests in tests and asset provenance in [assets](assets/README.md).
 
-## Alpine v1.1.1
+## Alpine v1.1.2
 
 Run git lfs pull, npm ci, npm test and npm run build. Open dist/index.html to start in the Trail Classic at Pine Basin Vista, 110 metres before the ford. Append #desert for the former Amber Dunes start. Escape opens travel, vehicle and camera settings. Use the Detail button to cycle presets. Expand Graphics settings for individual switches and exposure.
 

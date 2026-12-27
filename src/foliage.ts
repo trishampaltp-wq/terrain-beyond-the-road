@@ -107,3 +107,125 @@ export function grassClump(detailed: boolean) {
   g.computeVertexNormals();
   return g;
 }
+
+// A folded fan follows each side of the trunk. Tier depth varies down the crown.
+// Crossing two fans keeps coverage when viewing a stand along either axis.
+export function crownFan(layers: number) {
+  const pos: number[] = [],
+    uv: number[] = [],
+    tint: number[] = [],
+    indices: number[] = [];
+  for (let tier = 0; tier <= layers; tier++) {
+    const v = tier / layers;
+    for (let j = -2; j <= 2; j++) {
+      const x = j * 0.25;
+      const curl = (1 - v) * Math.sin(tier * 2.39 + j) * 0.072;
+      pos.push(
+        x,
+        v - 0.5,
+        Math.abs(x) * (0.18 + 0.32 * (1 - v)) + curl * Math.abs(j),
+      );
+      uv.push(x + 0.5, v);
+      const shade =
+        0.47 +
+        v * 0.69 +
+        Math.abs(x) * 0.42 +
+        0.09 * Math.sin(tier * 2.39 + j * 0.4);
+      tint.push(shade * (0.94 + 0.09 * v), shade, shade * (1.02 - 0.17 * v));
+      if (tier && j > -2) {
+        const k = pos.length / 3 - 1;
+        indices.push(k - 6, k - 5, k, k - 6, k, k - 1);
+      }
+    }
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+  g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+  g.setAttribute("color", new T.Float32BufferAttribute(tint, 3));
+  g.setIndex(indices);
+  g.computeVertexNormals();
+  return g;
+}
+// Canopy occlusion is baked once in world metres, independent of streaming
+// and solar direction. Overlapping trees darken the forest floor gradually.
+export function canopyField() {
+  const width = 1024,
+    height = 4096;
+  const data = new Uint8Array(width * height);
+  const map = new T.DataTexture(data, width, height, T.RedFormat);
+  map.magFilter = T.LinearFilter;
+  map.minFilter = T.LinearMipmapLinearFilter;
+  map.generateMipmaps = true;
+  map.needsUpdate = true;
+  function plant(x: number, z: number, h: number) {
+    const cx = x * 0.5 + 512,
+      cy = z * 0.5 + 2048,
+      r = Math.max(1.35, h * 0.23);
+    for (
+      let j = Math.max(0, Math.floor(cy - r));
+      j < Math.min(height, cy + r);
+      j++
+    )
+      for (
+        let i = Math.max(0, Math.floor(cx - r));
+        i < Math.min(width, cx + r);
+        i++
+      ) {
+        const t = Math.max(
+          0,
+          1 - ((i + 0.5 - cx) ** 2 + (j + 0.5 - cy) ** 2) / (r * r),
+        );
+        const k = j * width + i;
+        data[k] += Math.round((255 - data[k]) * 0.71 * t * t);
+      }
+  }
+  return { map, plant };
+}
+
+// Small woody sprays with paired lanceolate leaves and lighter terminal shoots.
+export function willow() {
+  const pos: number[] = [],
+    rgb: number[] = [];
+  const vec = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
+  function tri(a: T.Vector3, b: T.Vector3, c: T.Vector3, shade: number) {
+    for (const v of [a, b, c]) {
+      pos.push(v.x, v.y, v.z);
+      const q = (0.45 + 0.72 * v.y) * shade;
+      rgb.push(q * 0.91, q, q * 0.73);
+    }
+  }
+  for (let i = 0; i < 13; i++) {
+    const t = i * 2.39996,
+      spread = 0.22 + 0.41 * hash(i, 55);
+    const axis = vec(Math.cos(t), 0, Math.sin(t)),
+      side = vec(-axis.z, 0, axis.x);
+    const tip = axis.clone().multiplyScalar(spread);
+    tip.y = 0.95 - spread * 0.77 + hash(i, 62) * 0.29;
+    tri(
+      side.clone().multiplyScalar(0.015),
+      side.clone().multiplyScalar(-0.015),
+      tip,
+      0.62,
+    );
+    for (let j = 0; j < 10; j++) {
+      const root = tip.clone().multiplyScalar(0.19 + j * 0.081);
+      const length = 0.115 + hash(i, j) * 0.127;
+      const end = root
+        .clone()
+        .addScaledVector(side, length * (j % 2 ? 1 : -1))
+        .addScaledVector(axis, 0.113);
+      end.y += 0.04 + 0.095 * hash(i + 14, j);
+      const mid = root.clone().lerp(end, 0.47);
+      mid.y += 0.036;
+      const a = mid.clone().addScaledVector(axis, 0.047),
+        b = mid.clone().addScaledVector(axis, -0.047);
+      tri(root, a, end, 0.86);
+      tri(root, end, b, 1.13);
+    }
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+  g.setAttribute("color", new T.Float32BufferAttribute(rgb, 3));
+  g.computeVertexNormals();
+  return g;
+}
