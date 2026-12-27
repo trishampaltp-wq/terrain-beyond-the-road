@@ -47,8 +47,7 @@ $("beam").onclick = () => {
   changeBeam();
   $("beam").blur();
 };
-const fx = pipeline(renderer, scene, cam),
-  water = river(scene);
+const fx = pipeline(renderer, scene, cam);
 const pass = await passAssets(scene);
 const d = new Drive(),
   { sky, update, brush, caustics, materials } = land(
@@ -161,20 +160,22 @@ let shadowDrop = 0;
 let quality = 2,
   scale = 1,
   stableSeconds = 0;
+const water = river(scene, caustics);
 const rig = shadowRig(scene, cam, sun);
 const controls = [
   ["shadows", "Sun shadows"],
   ["csm", "Cascaded shadows"],
   ["ao", "Ambient occlusion"],
-  ["mist", "Valley mist"],
+  ["mist", "Volumetric light"],
   ["bloom", "HDR bloom"],
   ["leaves", "Leaf transmission"],
-  ["mirror", "Water reflection"],
+  ["mirror", "Planar water & ice"],
   ["ripples", "Waves and wakes"],
   ["touch", "Vegetation and gravel"],
   ["adaptive", "Dynamic resolution"],
   ["caustics", "River caustics"],
   ["materials", "Surface detail"],
+  ["motion", "Motion blur"],
 ] as const;
 const panel = $("features");
 for (const [id, label] of controls) {
@@ -200,6 +201,7 @@ function resize() {
   renderer.setSize(innerWidth, innerHeight);
 }
 function applyGraphics(changeShadows: boolean) {
+  fx.settings.motion = on("motion");
   fx.settings.ao = on("ao");
   fx.settings.mist = on("mist");
   fx.settings.bloom = on("bloom");
@@ -239,6 +241,7 @@ function preset() {
     quality < 2,
     quality > 0,
     true,
+    quality >= 2,
   ];
   controls.forEach(
     ([id], i) =>
@@ -518,9 +521,11 @@ function frame(now: number) {
     : !d.fuel
       ? "R · REFUEL"
       : "OF 5,600 M";
-  $("speed").textContent = String(Math.round(Math.abs(d.speed) * 3.6)).padStart(
-    3,
-    "0",
+  const kmh = Math.abs(d.speed) * 3.6;
+  $("speed").textContent = String(Math.round(kmh));
+  $("needle").setAttribute(
+    "transform",
+    "rotate(" + (-130 + 260 * Math.min(1, kmh / 160)) + " 100 100)",
   );
   $("mode").textContent =
     d.driveMode +
@@ -581,8 +586,8 @@ function frame(now: number) {
     shadowPosition.copy(p);
     shadowTime = cycle.hour;
   }
-  water.update(d.speed);
-  fx.render();
+  water.update(d.speed, p.z);
+  fx.render(rig.shaftLight, d.body.velocity, g.position);
 
   samples++;
   if (now - windowStart >= 1000) {

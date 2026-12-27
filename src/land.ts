@@ -254,7 +254,9 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
         .replace(
           "#include <roughnessmap_fragment>",
           `
- float localDetail=materials*(1.-smoothstep(47.,126.,length(cameraPosition-terrainPoint)))*(1.-biome.y);
+ float detailFade=materials*(1.-smoothstep(47.,126.,length(cameraPosition-terrainPoint)));
+ float snowDetail=detailFade*biome.y;
+ float localDetail=detailFade*(1.-biome.y);
  vec3 soilBump=vec3(0.);
  float soilRough=.94;
  if(localDetail>.001){
@@ -279,13 +281,20 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
  }
  #include <roughnessmap_fragment>
  roughnessFactor=mix(roughnessFactor,clamp(soilRough,.35,.97),localDetail);
+ if(snowDetail>.001){
+ vec2 frostUV=groundUV*vec2(.32,.083)+breakup*.19;
+ vec2 frost=texture2D(sandDetail,frostUV).xy*2.-1.;
+ frost+=.37*(texture2D(sandDetail,frostUV.yx*3.7).yx*2.-1.);
+ soilBump+=vec3(frost.x,0.,frost.y)*snowDetail*mix(.34,.063,glazing);
+ roughnessFactor=mix(roughnessFactor,mix(.68+.24*channel,.11+.13*breakup,glazing),snowDetail);
+ }
  `,
         )
         .replace(
           "#include <normal_fragment_maps>",
           `#include <normal_fragment_maps>
  vec3 grainWorld=soilBump-hillNormal*dot(hillNormal,soilBump);
- normal=normalize(normal+mat3(viewMatrix)*grainWorld*localDetail*.65);
+ normal=normalize(normal+mat3(viewMatrix)*grainWorld*detailFade*.65);
  `,
         );
     }

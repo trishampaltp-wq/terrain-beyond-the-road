@@ -1,6 +1,6 @@
 # PROJECT TERRAIN — Beyond the Road
 
-Private browser-based off-road driving simulator. The [design brief](docs/DESIGN.md) describes the intended game. See [progress](PROGRESS.md) for implemented features. v1.1.2 connects desert dunes, mountain trails and a snowy summit.
+Private browser-based off-road driving simulator. The [design brief](docs/DESIGN.md) describes the intended game. See [progress](PROGRESS.md) for implemented features. v1.1.3 connects desert dunes, mountain trails and a snowy summit.
 
 Use Git, Git LFS and Node 24. Run `git lfs install --local` after cloning. Keep simulation and rendering in src, tests in tests and asset provenance in [assets](assets/README.md).
 
@@ -52,7 +52,7 @@ Lift off W while moving in gear to feel engine braking. The HUD indicates substa
 
 The lower-right counter shows rendered frames per second. Press Escape and use Detail to cycle Low, Medium, High, Ultra and Cinematic. Dynamic resolution can be toggled under Graphics. Simulated tyre contacts, lighting controls and route physics stay active. Lower panels pick up dust or snow per vehicle during the session. Driving through the ford washes the paint.
 
-High detail uses shadow maps and a tinted rear-window camera refreshed at up to 10 Hz. A generated mountain panorama provides paint and glass highlights. Low detail disables the live rear-window camera and directional shadow maps.
+High detail uses directional shadows and live mirrors. A generated mountain panorama provides paint and glass highlights. Low disables sun shadows by default.
 
 Press 3 for Amber Dunes or 4 for Snowline. Drive forward, press I for sinkage in wheel order (front left, front right, rear left, rear right), then select Top-down under Escape > Camera. Reverse along the grooves to compare packed ground with untouched soil. Wheelspin digs deeper and increases drag. Escape > Clear ruts resets the tracks.
 
@@ -95,3 +95,14 @@ Press 7 to select Titan. Use Orbit and lower the camera behind the truck to view
 ### Live mirrors in v1.1.2
 
 Press 2 for Driver and look to either side. The centre camera clears the tail, while door cameras follow the track width. The three views share a staggered render budget, use half-float targets with an sRGB fallback and lift shadows after dusk. River reflections reuse the main view.
+
+## v1.1.3 graphics across the route
+
+Press Escape to adjust graphics. High uses native resolution at 1080p with dynamic resolution off. Ultra and Cinematic add cascades and supersampling. Low and Medium trade detail for speed. Individual switches apply throughout the world. Choosing another preset resets the switches.
+
+- Sun shadows and Cascaded shadows control sunlight occlusion. Use both with Volumetric light to see shafts between trees. Press L to change the time and H to cycle headlights.
+- Ambient occlusion darkens contacts. HDR bloom softens bright highlights. Adjust exposure for the display.
+- Planar water & ice shows reflections at Amber Dunes (drive forward about 18 m), Dry Wash, Glacial Ford and the three frozen road segments starting near Ice Shelf. Waves and wakes and River caustics affect liquid water. Bloom and planar rendering require floating-point colour support.
+- Leaf transmission affects backlit foliage. Vegetation and gravel controls local interaction. Surface detail governs close material normals and roughness.
+- Dynamic resolution adjusts rendering cost. Motion blur follows driving speed and direction. It fades in above 7 km/h and excludes the HUD.
+- The exterior speedometer reads longitudinal speed in km/h with a 0–160 dial, numeric readout, gear and RPM strip.

@@ -47,3 +47,27 @@ test("changing cascades preserves terrain shader hooks and releases lights", () 
     assert.ok(sun.visible);
   }
 });
+
+test("one planar target follows desert pools, the river and frozen roads", () => {
+  const scene = new T.Scene(),
+    water = river(scene),
+    plane = scene.children[0];
+  const target = plane.getRenderTarget();
+  for (const [z, kind] of [
+    [2082, 1],
+    [480, 1],
+    [-1130, 0],
+    [-2765, 2],
+    [-2822, 2],
+    [-3479, 2],
+  ]) {
+    water.update(0, z);
+    assert.equal(plane.material.uniforms.kind.value, kind);
+    assert.equal(plane.getRenderTarget(), target);
+    assert.ok(
+      plane.geometry.attributes.waterDepth.array.some((v) => v > 0.025),
+    );
+  }
+  water.update(0, 0);
+  assert.equal(plane.visible, false);
+});

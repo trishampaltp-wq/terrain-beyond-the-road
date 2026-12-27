@@ -11,16 +11,29 @@ export function pipeline(
     type: hdr ? T.HalfFloatType : T.UnsignedByteType,
     depthTexture: new T.DepthTexture(1, 1),
   });
-  const settings = { ao: true, mist: true, bloom: hdr };
+  const settings = { ao: true, motion: true, mist: true, bloom: hdr };
   const pixel = new T.Vector2(),
     size = new T.Vector2(),
     flags = new T.Vector3();
   const final = new T.Scene(),
     screen = new T.OrthographicCamera(-1, 1, 1, -1, 0, 2);
+  const viewRotation = new T.Matrix3();
+  const lamps = scene.children
+    .filter((o): o is T.SpotLight => o instanceof T.SpotLight)
+    .slice(0, 2);
   const mat = new T.ShaderMaterial({
     depthTest: false,
     depthWrite: false,
     uniforms: {
+      sunDepth: { value: null as T.Texture | null },
+      sunMatrix: { value: new T.Matrix4() },
+      lit: { value: false },
+      lampPos: { value: lamps.map((l) => l.position) },
+      lampDir: { value: lamps.map(() => new T.Vector3()) },
+      power: { value: 0 },
+      travel: { value: new T.Vector3() },
+      carCenter: { value: new T.Vector3() },
+      projection: { value: camera.projectionMatrix },
       image: { value: target.texture },
       depthTex: { value: target.depthTexture },
       pixel: { value: pixel },
@@ -33,6 +46,9 @@ export function pipeline(
     },
     vertexShader: `varying vec2 coord;void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}`,
     fragmentShader: `
+ #include <packing>
+ uniform vec3 travel,carCenter; uniform mat4 projection;
+ uniform sampler2D sunDepth;uniform mat4 sunMatrix;uniform bool lit; uniform vec3 lampPos[2],lampDir[2]; uniform float power;
  varying vec2 coord;
  uniform sampler2D image,depthTex;uniform vec2 pixel;
  uniform vec3 sunVector,flags;uniform mat4 world,invP;uniform float night,clock;
@@ -57,6 +73,23 @@ export function pipeline(
  vec3 p=pointAt(coord);
  vec3 normal=normalize(cross(dFdx(p),dFdy(p)));
  float dist=max(.05,-p.z);
+ // Integrate a short shutter along projected chassis velocity. Reject silhouettes.
+ if(dot(travel,travel)>0. && dist<180. && distance((world*vec4(p,1.)).xyz,carCenter)>3.55){
+ vec4 earlier=projection*vec4(p+travel,1.);
+ vec2 shift=(earlier.xy/max(.01,earlier.w)*.5+.5-coord)/pixel;
+ float radius=length(shift);
+ if(radius>1.){
+ vec2 tap=shift*pixel*min(1.,24./radius)/6.;
+ vec3 sum=c*2.;float weights=2.;
+ for(int i=-3;i<=3;i++){
+ if(i==0)continue;
+ vec2 st=coord+float(i)*tap;
+ float w=(1.-.14*abs(float(i)))*(1.-smoothstep(.04,.18,abs(pointAt(st).z-p.z)/dist));
+ sum+=texture2D(image,st).rgb*w;weights+=w;
+ }
+ c=sum/weights;
+ }
+ }
  if(flags.x>.5&&dist<80.){
  float sum=0.;
  vec2 disk=vec2(.8,.6);
@@ -68,8 +101,28 @@ export function pipeline(
  }
  c*=1.-min(.52,sum*.122)*(1.-smoothstep(40.,80.,dist));
  }
- if(flags.y>.5&&dist<1500.){
+ if(flags.y>.5){
  vec3 ray=normalize(mat3(world)*p),origin=world[3].xyz;
+ float stepM=min(length(p),40.)/20.;
+ float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+ float shafts=0.,beams=0.;
+ if(lit||power>0.)for(int i=0;i<20;i++){
+ vec3 samplePos=origin+ray*(float(i)+jitter)*stepM;
+ if(lit){
+ vec3 uvz=(sunMatrix*vec4(samplePos,1.)).xyz;
+ float margin=max(abs(uvz.x-.5),abs(uvz.y-.5));
+ if(margin<.5 && uvz.z>0. && uvz.z<1.){
+ float blocker=unpackRGBAToDepth(texture2D(sunDepth,uvz.xy));
+ shafts+=step(uvz.z-.0002,blocker)*(1.-smoothstep(.36,.5,margin));
+ }
+ }
+ if(power>0.)for(int j=0;j<2;j++){
+ vec3 delta=samplePos-lampPos[j];
+ float along=dot(delta,lampDir[j]);
+ float radius=.12+max(0.,along)*(power>.7?.29:.45);
+ beams+=smoothstep(0.,1.,along)*(1.-smoothstep(.15,1.,length(delta-along*lampDir[j])/radius))/(1.+.035*along*along);
+ }
+ }
  float fog=0.,span=min(length(p),260.);
  for(int i=0;i<6;i++){
  vec3 q=origin+ray*(float(i)+.5)*span/6.;
@@ -79,6 +132,7 @@ export function pipeline(
  float forward=pow(max(dot(ray,normalize(sunVector)),0.),6.);
  vec3 haze=mix(vec3(.48,.58,.64)+forward*vec3(1.,.78,.42),vec3(.022,.038,.073),night);
  c=mix(c,haze,(1.-exp(-span*fog*.00032))*(1.-smoothstep(400.,1050.,dist)));
+ c+=stepM*(shafts*(.00085+.004*forward)*(1.-night)*vec3(1.,.84,.59)+beams*.042*power*mix(vec3(1.,.78,.49),vec3(.92,.96,1.),power));
  }
  if(flags.z>.5){
  vec3 glow=vec3(0.);vec2 dir=vec2(1.,0.);
@@ -100,9 +154,19 @@ export function pipeline(
   return {
     hdr,
     settings,
-    render() {
+    render(
+      light: T.DirectionalLight,
+      velocity: { x: number; y: number; z: number },
+      center: T.Vector3,
+    ) {
       flags.set(+settings.ao, +settings.mist, +(settings.bloom && hdr));
-      if (!flags.lengthSq()) {
+      const u = mat.uniforms,
+        v = u.travel.value.copy(velocity);
+      v.multiplyScalar(
+        settings.motion ? 0.024 * T.MathUtils.smoothstep(v.length(), 2, 11) : 0,
+      );
+      u.carCenter.value.copy(center);
+      if (!flags.lengthSq() && !v.lengthSq()) {
         if (allocated) {
           target.dispose();
           allocated = false;
@@ -117,6 +181,17 @@ export function pipeline(
       renderer.setRenderTarget(target);
       renderer.render(scene, camera);
       renderer.setRenderTarget(null);
+      v.applyMatrix3(viewRotation.setFromMatrix4(camera.matrixWorldInverse));
+      u.sunDepth.value = light.shadow.map?.texture ?? null;
+      u.sunMatrix.value.copy(light.shadow.matrix);
+      u.lit.value =
+        renderer.shadowMap.enabled && !!u.sunDepth.value && night.value < 0.99;
+      u.power.value = lamps.length === 2 ? lamps[0].intensity / 415 : 0;
+      lamps.forEach((l, i) =>
+        u.lampDir.value[i]
+          .subVectors(l.target.position, l.position)
+          .normalize(),
+      );
       renderer.render(final, screen);
     },
   };

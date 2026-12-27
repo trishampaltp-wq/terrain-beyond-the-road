@@ -14,6 +14,9 @@ export function shadowRig(
   >();
   let projection = "";
   return {
+    get shaftLight() {
+      return cascades?.lights[1] ?? sun;
+    },
     configure(size: number, split: boolean) {
       if (cascades) {
         cascades.remove();

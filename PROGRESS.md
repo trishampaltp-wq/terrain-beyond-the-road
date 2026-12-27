@@ -1,4 +1,8 @@
 # Progress
+## v1.1.3 - Graphics across biomes
+
+Built on cea7133. Added shadow-aware mist, headlight scattering, two desert pools, reflective ice, snow detail, optional depth-aware motion blur and a calibrated speed dial. All 13 switches exercised in desert, forest and snow in Chrome. One fast automated desert run rolled the Titan. Retest at lower speed and check long sessions next. See README for settings and DESIGN for limitations.
+
 ## v1.1.2 Alpine release
 
 Includes alpine cliffs and forest detail, connected Titan suspension and live mirror repairs through 3a412fd. Short High native 1080p Titan drives averaged 119.8 to 120 FPS across three biomes before the cockpit update. One frame exceeded 16.67 ms. Longer night testing remains. Resolve the release with git rev-list -1 v1.1.2 and resume from main on a feature branch.

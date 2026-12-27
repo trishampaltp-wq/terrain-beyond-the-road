@@ -806,3 +806,9 @@ The original shared strut mounts fell inside the wider Titan tyres and outside i
 ### Live mirrors in v1.1.2
 
 Press 2 for Driver and look to either side. The centre camera clears the tail, while door cameras follow the track width. The three views share a staggered render budget, use half-float targets with an sRGB fallback and lift shadows after dusk. River reflections reuse the main view.
+
+### v1.1.3 cross-biome rendering
+
+The post pass reconstructs world samples from resolved depth. Twenty jittered samples test the sun shadow map (middle cascade in CSM mode) and integrate both lamp cones up to 40 metres. Scattering follows visible depth. Light shafts require enabled shadows. The cones stop at camera depth but do not cast additional lamp shadows. Motion blur projects 24 ms of vehicle velocity, rejects depth jumps and protects a 3.55 m region around the chassis. It approximates translation only.
+
+A single 1024 by 576 reflection target serves the nearest water or ice site. Liquid depths use existing terrain heights. The ice mesh follows the road and reflects about its average slope, so reflections on curved stretches are approximate. Ice attenuates the reflection at tyre contacts. Snow uses anisotropic multiscale grain from the existing normal texture. No changes to collision, surface classes or tyre forces.
