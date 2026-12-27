@@ -1,4 +1,8 @@
 # Progress
+## v1.1.5 release
+
+Includes b1006ff. Press J to inspect the cabin or 2 to drive. All 80 regression tests passed. See docs/DESIGN.md for the five-route benchmark. Resolve the stable commit with git rev-list -1 v1.1.5. Resume on a branch from main for extended testing and cabin material refinement.
+
 ## v1.1.5 - Cabin, driver, water and trail wear
 
 Checkpoint 999dd1b from 0effefb. Added centred cabin inspection (J), a photo-inspired right-hand dashboard, timed steering regrips, a two-link elbow solve and directional spray. Replaced both sources of static wheel stripes with continuous route masks. Player deformation is unchanged. Browser checks covered steering, shift, splash and inspection. Native 1080p High missed stable 60 FPS while RDR2 shared the GPU. Isolated High retest averaged 119.1–120.1 FPS across five routes with 11 of 8,330 frames over 16.67 ms. Next check longer sessions. The cabin is a 3D approximation, with display-only media controls.
