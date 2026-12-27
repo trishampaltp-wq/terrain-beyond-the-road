@@ -1,4 +1,8 @@
 # Changelog
+## v1.1.2 Alpine release
+
+Includes alpine cliffs and forest detail, connected Titan suspension and live mirror repairs through 3a412fd. Short High native 1080p Titan drives averaged 119.8 to 120 FPS across three biomes before the cockpit update. One frame exceeded 16.67 ms. Longer night testing remains. Resolve the release with git rev-list -1 v1.1.2 and resume from main on a feature branch.
+
 ## v1.1.2 - Live mirrors
 
 Following 333c93d, adjusted rear sight lines and mounted glass, improved night exposure and staggered updates. Checked Eagle Traverse at 19:30 and noon. Titan cockpit averaged 118.3 FPS in a short 1080p run. Next run extended night routes.
