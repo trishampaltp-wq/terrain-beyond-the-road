@@ -1,4 +1,10 @@
-import { willow, canopyField, crownFan, grassClump, firTexture } from "./foliage.ts";
+import {
+  willow,
+  canopyField,
+  crownFan,
+  grassClump,
+  firTexture,
+} from "./foliage.ts";
 import { alpine } from "./alpine.ts";
 import { Brush, foliageMaterial } from "./brush.ts";
 import { sites } from "./sites.ts";
@@ -538,14 +544,22 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
         );
       }
   }
-  for (const id of [0, 1, 2, 3])
+  for (const id of [0, 1, 2, 3, 4])
     for (
       let z = id ? -forks[id - 1].from - 12 : 90;
       z > (id ? -forks[id - 1].to : end + 5);
       z -= id ? 28 : 36
     )
       for (const s of id ? [forks[id - 1].side] : [-1, 1]) {
-        const x = branch(z, id) + s * (id ? 2.9 : 3.65),
+        const x =
+            branch(z, id) +
+            s *
+              (id === 4
+                ? 4.3 *
+                  Math.hypot(1, (branch(z + 1, id) - branch(z - 1, id)) * 0.5)
+                : id
+                  ? 2.9
+                  : 3.65),
           y = surface(x, z);
         marker(x, y + 0.39, z, 0.13, 0.98, 0.13, 0xe4d9bc);
         marker(x, y + 0.72, z, 0.14, 0.22, 0.14, 0x292a27);

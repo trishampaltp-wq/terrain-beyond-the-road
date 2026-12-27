@@ -296,8 +296,71 @@ export async function vehicle() {
       axle.quaternion.setFromUnitVectors(across, right.sub(left).normalize());
     };
   });
+
+  const belly = new T.Group(),
+    iron = metal(0x34393c, 0.38, 0.74),
+    guard = metal(0x697173, 0.56, 0.58),
+    pipe = metal(0x8b7965, 0.61, 0.52);
+  g.add(belly);
+  // Ladder rails, flanged crossmembers, riveted sump guard and strapped fuel cell.
+  for (const side of [-1, 1]) {
+    box(belly, iron, side * 0.465, -0.112, 0, 0.107, 0.163, 3.54, 0.023);
+    box(belly, guard, side * 0.465, -0.194, 0, 0.122, 0.014, 3.5);
+    for (const z of [-1.48, -0.86, -0.41, 0.21, 0.77, 1.48]) {
+      disc(belly, trim, side * 0.465, -0.21, z, 0.024, 0.018).rotation.x = 0;
+    }
+  }
+  for (const z of [-1.48, -0.78, -0.31, 0.31, 0.81, 1.51])
+    box(belly, iron, 0, -0.116, z, 1.24, 0.117, 0.088, 0.018);
+  box(belly, iron, 0, -0.139, 0, 0.425, 0.185, 0.47, 0.075);
+  box(belly, guard, 0, -0.226, -0.47, 0.81, 0.055, 0.67, 0.026);
+  for (let j = -3; j <= 3; j++)
+    box(belly, iron, j * 0.101, -0.255, -0.47, 0.044, 0.016, 0.453);
+  for (const x of [-0.355, 0.355])
+    for (const z of [-0.72, -0.22])
+      disc(belly, silver, x, -0.257, z, 0.019, 0.014).rotation.x = 0;
+  box(belly, iron, -0.268, -0.142, 0.562, 0.317, 0.153, 0.682, 0.051);
+  for (const z of [0.37, 0.75])
+    box(belly, guard, -0.268, -0.222, z, 0.312, 0.018, 0.047);
+  disc(belly, pipe, 0.317, -0.183, 0.53, 0.086, 0.508).scale.y = 0.88;
+  disc(belly, pipe, 0.317, -0.177, 0.236, 0.036, 1.12);
+  const exhaust = new T.CatmullRomCurve3(
+    [
+      [0.317, -0.177, 0.78],
+      [0.339, -0.102, 1.09],
+      [0.347, -0.092, 1.34],
+      [0.59, -0.19, 1.64],
+      [0.61, -0.19, 1.93],
+    ].map(([x, y, z]) => new T.Vector3(x, y, z)),
+  );
+  part(belly, new T.TubeGeometry(exhaust, 24, 0.036, 12, false), pipe, 0, 0, 0);
+  disc(belly, rubber, 0.61, -0.19, 1.935, 0.03, 0.012);
+  bake(belly);
+  const shafts = [0, 2].map((i) => {
+    const mesh = disc(g, iron, 0, 0, 0, 0.052, 1),
+      end = new T.Vector3(),
+      other = new T.Vector3(),
+      origin = new T.Vector3(0, -0.135, 0),
+      forward = new T.Vector3(0, 0, 1);
+    return () => {
+      mesh.visible = active.id === "pickup" || active.id === "summit";
+      if (!mesh.visible) return;
+      end.lerpVectors(
+        wheels[i].position,
+        other.copy(wheels[i + 1].position),
+        0.5,
+      );
+      g.worldToLocal(end);
+      mesh.position.lerpVectors(origin, end, 0.5);
+      mesh.scale.z = end.distanceTo(origin);
+      mesh.quaternion.setFromUnitVectors(forward, end.sub(origin).normalize());
+    };
+  });
   const titan = titanFrame(g, wheels, bake);
   function alignAxles() {
+    belly.visible = active.id !== "monster";
+    belly.scale.z = fleet[active.id].length / 1.93;
+    for (const move of shafts) move();
     titan(active.id === "monster");
     for (const update of runningGear) update();
     for (const update of shocks) update();

@@ -71,3 +71,28 @@ test("one planar target follows desert pools, the river and frozen roads", () =>
   water.update(0, 0);
   assert.equal(plane.visible, false);
 });
+
+test("puddle impulses follow tyre rotation and stop at dry or frozen ground", () => {
+  const scene = new T.Scene(),
+    water = river(scene);
+  const { flow, rings } = scene.children[0].material.uniforms;
+  const w = tyrePositions[0],
+    tyres = [{ omega: 4 }];
+  w.set(road(2082), 3.45, 2082);
+  clock.value = 20;
+  water.update(0, 2082, tyres);
+  const slow = flow.value[0].z;
+  assert.ok(slow > 0);
+  w.z -= 0.15;
+  clock.value += 0.12;
+  tyres[0].omega = 23;
+  water.update(0, 2082, tyres);
+  assert.ok(flow.value[1].z > slow && flow.value[1].y < 0);
+  w.x += 30;
+  clock.value += 0.12;
+  water.update(9, 2082, tyres);
+  w.set(road(-2760), 209, -2760);
+  clock.value += 0.12;
+  water.update(9, -2760, tyres);
+  assert.equal(rings.value[2].z, -100);
+});

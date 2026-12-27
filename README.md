@@ -1,6 +1,6 @@
 # PROJECT TERRAIN — Beyond the Road
 
-Private browser-based off-road driving simulator. The [design brief](docs/DESIGN.md) describes the intended game. See [progress](PROGRESS.md) for implemented features. v1.1.3 connects desert dunes, mountain trails and a snowy summit.
+Private browser-based off-road driving simulator. The [design brief](docs/DESIGN.md) describes the intended game. See [progress](PROGRESS.md) for implemented features. v1.1.4 connects desert dunes, mountain trails and a snowy summit.
 
 Use Git, Git LFS and Node 24. Run `git lfs install --local` after cloning. Keep simulation and rendering in src, tests in tests and asset provenance in [assets](assets/README.md).
 
@@ -106,3 +106,10 @@ Press Escape to adjust graphics. High uses native resolution at 1080p with dynam
 - Leaf transmission affects backlit foliage. Vegetation and gravel controls local interaction. Surface detail governs close material normals and roughness.
 - Dynamic resolution adjusts rendering cost. Motion blur follows driving speed and direction. It fades in above 7 km/h and excludes the HUD.
 - The exterior speedometer reads longitudinal speed in km/h with a 0–160 dial, numeric readout, gear and RPM strip.
+
+## v1.1.4 driving and water
+
+- Press Escape, select Silk Pass • Hairpins and travel. Use G for low range. The marked spur climbs through eight tight bends and reconnects to the trunk.
+- Press 2 to watch the right-hand-drive driver's gloves follow steering. The left hand reaches for the selector during automatic gear changes. Passenger view shows the driver when looking right. The Trail Classic also has a visible driver through its transparent windows.
+- Drive into Glacial Ford, Amber Dunes or Dry Wash. Enable Waves and wakes for tyre splashes, propagating ripples and foam. Enable Planar water & ice for refracted terrain and reflections on capable GPUs.
+- Summit, Canyon and Trail Classic gain chassis rails, underbody armour, a strapped fuel tank and exhaust. Titan retains its dedicated frame.

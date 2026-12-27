@@ -1,3 +1,4 @@
+import { driver } from "./driver.ts";
 import * as T from "three";
 import { box, part, disc, bake, metal } from "./model.ts";
 import type { Drive } from "./drive.ts";
@@ -282,9 +283,17 @@ outgoingLight*=1.+dusk*8./(1.+18.*outgoingLight);
     ctx.font = "bold 25px Arial";
     ctx.fillText(label, x, 303);
   }
-  function update(d: Drive, blink: number, beam: number) {
+  const pose = driver(root, column, lever);
+  function update(
+    d: Drive,
+    blink: number,
+    beam: number,
+    dt: number,
+    first: boolean,
+  ) {
     wheel.rotation.z = d.wheelAngle;
     lever.rotation.x = d.gear < 0 ? -0.36 : 0.18 - d.gear * 0.065;
+    pose(d.wheelAngle, d.gear, dt, first);
     ctx.fillStyle = "#080d11";
     ctx.fillRect(0, 0, 1024, 432);
     ctx.textAlign = "center";

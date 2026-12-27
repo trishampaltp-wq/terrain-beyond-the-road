@@ -88,7 +88,7 @@ export function navigation(d: Drive, jump: (s: number, id: number) => void) {
         }
       }
     ctx.lineCap = "round";
-    for (const route of [0, 1, 2, 3]) {
+    for (const route of [0, 1, 2, 3, 4]) {
       ctx.beginPath();
       for (let j = 0; j <= 400; j += 2) {
         const b = z + (j - 242) / 1.15;

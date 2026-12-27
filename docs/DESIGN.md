@@ -812,3 +812,13 @@ Press 2 for Driver and look to either side. The centre camera clears the tail, w
 The post pass reconstructs world samples from resolved depth. Twenty jittered samples test the sun shadow map (middle cascade in CSM mode) and integrate both lamp cones up to 40 metres. Scattering follows visible depth. Light shafts require enabled shadows. The cones stop at camera depth but do not cast additional lamp shadows. Motion blur projects 24 ms of vehicle velocity, rejects depth jumps and protects a 3.55 m region around the chassis. It approximates translation only.
 
 A single 1024 by 576 reflection target serves the nearest water or ice site. Liquid depths use existing terrain heights. The ice mesh follows the road and reflects about its average slope, so reflections on curved stretches are approximate. Ice attenuates the reflection at tyre contacts. Snow uses anisotropic multiscale grain from the existing normal texture. No changes to collision, surface classes or tyre forces.
+
+### v1.1.4 water, vehicles and route
+
+Two alternating WebGL2 RG16F targets store height in metres and vertical velocity. A fixed 60 Hz damped wave equation uses a five-point Laplacian, local restoring force and shoreline damping. Grid spacing is 10 cm for pools and about 17 cm for the ford. Inputs use the greater of chassis speed and tyre peripheral speed, scaled by immersion. A travelling pressure dip and paired oblique forcing terms approximate a Kelvin wake at a 19.47 degree half angle. This is a shallow surface approximation, without fluid forces on the car. Simulation sleeps after four seconds of inactivity. Unsupported floating-point rendering uses analytic packets.
+
+Vertex displacement and central-difference normals share the field. A separate 640 × 360 render without the water provides the actual bed for screen-space Snell refraction, with Schlick reflectance and sunlight highlights. The normal routes keep the camera above water. Off-screen samples fade to bed colour. Ice rejects liquid impulses. A fixed pool of 2,304 ballistic droplets handles splash and spray.
+
+The procedural helmeted driver uses staggered regrips, a half-second left-hand reach and articulated sleeves. The driver camera omits head and torso to prevent clipping. The close exterior cabin is only shown on Trail Classic. Underbody additions are visual and use existing axle endpoints. The ground contact projection normalizes the horizontal axis for tipped vehicles.
+
+Silk Pass uses eight tangent circular fillets of radius 12 m and alternating traverses. Road mask, map and recovery use the same branch. Terrain samples feed both streamed collision and rendering. A low-range regression follows the bends with obstacles loaded.

@@ -1,4 +1,8 @@
 # Changelog
+## v1.1.4 - Silk Pass, driver and water
+
+From e7991ef through checkpoint b8afe81. Added eight switchbacks, articulated gloves and gear reach, underbody hardware, normalized rollover shadows, wheel-driven spray and a damped GPU heightfield. 78 tests passed. Amber Dunes GPU readback confirmed two alternating texture IDs and decaying waves. Silk Pass test completed all eight bends with no obstacle impacts. Next check long runs, external driver visibility on opaque vehicle assets and water performance on lower-end GPUs.
+
 ## v1.1.3 release
 
 Stable graphics revision bb6c81a. Resolve release with git rev-list -1 v1.1.3. Chrome RTX 5060 Ti High native 1080p, Titan desert / forest / snow. Earlier v1.1.2 tests averaged 119.8 / 120.0 / 120.0 FPS. Shorter 125 m runs capped near 8 m/s averaged 118.6 / 120.0 / 120.0 FPS, p99 13.8 / 11.4 / 11.3 ms. Five desert frames over 16.67 ms, none elsewhere. Test suite and camera, fleet, preset and travel checks passed. Different run lengths and speeds limit comparison. Resume from main for longer runs, including faster dune handling and lamp occlusion.

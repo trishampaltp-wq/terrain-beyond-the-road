@@ -6,6 +6,7 @@ export const forks = [
   { name: "Ibex Ridge", from: 110, to: 970, side: -1, rise: 64 },
   { name: "Eagle Traverse", from: 1280, to: 2460, side: 1, rise: 103 },
   { name: "Falcon Peak", from: 1190, to: 2390, side: -1, rise: 170 },
+  { name: "Silk Pass", from: 180, to: 1060, side: 1, rise: 86 },
 ];
 export const stops = [
   { name: "Amber Dunes", s: -2100, id: 0 },
@@ -20,6 +21,7 @@ export const stops = [
   { name: "Falcon Peak", s: 1320, id: 3 },
   { name: "Timberline Pass", s: 354, id: 1 },
   { name: "Pine Basin Vista", s: 1020, id: 0 },
+  { name: "Silk Pass • Hairpins", s: 345, id: 4 },
 ];
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const smooth = (v: number) => {
@@ -55,8 +57,56 @@ export function road(z: number) {
       (58 * Math.sin(s * 0.009) + 19 * Math.cos(s * 0.019))
   );
 }
+// Circular 12 m fillets tangent to alternating traverses. End ramps
+// meet the existing trunk with the same heading at both junctions.
+function silk(s: number) {
+  const n = Math.max(0, Math.min(7, Math.round((s - 380) / 68)));
+  const u = Math.abs(s - 380 - 68 * n),
+    k = 2.9,
+    r = 12,
+    h = Math.hypot(1, k);
+  const fall =
+    u < (r * k) / h ? r - Math.sqrt(r * r - u * u) : k * u - r * (h - 1);
+  const x = 167 + (n % 2 ? -1 : 1) * (34 * k - r * (h - 1) - fall);
+  if (s < 346)
+    return mix(
+      road(-s),
+      167 + k * (s - 346) * smooth((s - 300) / 46),
+      smooth((s - 180) / 166),
+    );
+  if (s > 890)
+    return mix(
+      167 + k * (s - 890) * smooth((936 - s) / 46),
+      road(-s),
+      smooth((s - 890) / 170),
+    );
+  return x;
+}
+const silkX = Float64Array.from({ length: 885 }, (_, j) => silk(j + 178));
+function silkDistance(x: number, s: number) {
+  const idx = Math.round(s) - 178,
+    dx = Math.abs(silkX[idx] - x);
+  if (dx > 55) return dx;
+  let best = Infinity;
+  for (
+    let j = Math.max(0, idx - 10);
+    j < Math.min(idx + 10, silkX.length - 1);
+    j++
+  ) {
+    const t = silkX[j + 1] - silkX[j],
+      a = x - silkX[j],
+      b = s - j - 178;
+    const u = clamp((a * t + b) / (1 + t * t)),
+      d = (a - t * u) ** 2 + (b - u) ** 2;
+    if (d < best) {
+      best = d;
+    }
+  }
+  return Math.sqrt(best);
+}
 export function branch(z: number, id: number) {
   if (!id) return road(z);
+  if (id === 4) return silk(-z);
   const f = forks[id - 1],
     u = clamp((-z - f.from) / (f.to - f.from));
   if (id === 3)
@@ -79,7 +129,7 @@ export function nearest(x: number, z: number) {
   for (let i = 0; i < forks.length; i++) {
     const f = forks[i];
     if (-z <= f.from || -z >= f.to) continue;
-    const d = Math.abs(x - branch(z, i + 1));
+    const d = i === 3 ? silkDistance(x, -z) : Math.abs(x - branch(z, i + 1));
     if (d < dist) {
       id = i + 1;
       dist = d;
@@ -129,6 +179,29 @@ export function height(x: number, z: number) {
     const f = forks[i];
     if (s <= f.from || s >= f.to) continue;
     if (dx * f.side < 4) continue;
+    if (i === 3) {
+      const dist = silkDistance(x, s),
+        rise =
+          f.rise * Math.sin((Math.PI * (s - f.from)) / (f.to - f.from)) ** 2;
+      const fade =
+        smooth((dx - 4) / 48) *
+        smooth((345 - x) / 75) *
+        smooth((s - f.from) / 80) *
+        smooth((f.to - s) / 80);
+      const t = (silk(s + 1) - silk(s - 1)) * 0.5;
+      const grade =
+        0.044 +
+        ((f.rise * Math.PI) / 880) *
+          Math.sin((2 * Math.PI * (s - f.from)) / 880) -
+        0.0432 * Math.cos(s * 0.036);
+      const cross = (grade * (x - silk(s)) * t) / (1 + t * t);
+      const shelf =
+        valley + rise + rough + cross * (1 - smooth((dist - 4) / 6));
+      const ridge =
+        (noise(x, s, 21) - 0.47) * 10 + (noise(x, s, 72) - 0.45) * 28;
+      y = mix(y, shelf + ridge * smooth((dist - 3.9) / 17), fade);
+      continue;
+    }
     const d = Math.abs(x - branch(z, i + 1));
     if (d > 126 && a > Math.abs(branch(z, i + 1) - road(z))) continue;
     const u = (s - f.from) / (f.to - f.from);

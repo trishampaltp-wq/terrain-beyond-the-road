@@ -160,7 +160,7 @@ let shadowDrop = 0;
 let quality = 2,
   scale = 1,
   stableSeconds = 0;
-const water = river(scene, caustics);
+const water = river(scene, caustics, renderer);
 const rig = shadowRig(scene, cam, sun);
 const controls = [
   ["shadows", "Sun shadows"],
@@ -475,6 +475,9 @@ function frame(now: number) {
   alignAxles();
   const p = g.position;
   const side = new T.Vector3(1, 0, 0).applyQuaternion(g.quaternion);
+  side.y = 0;
+  if (side.lengthSq() < 0.001) side.set(1, 0, 0);
+  side.normalize();
   chassisPose.set(p.x, p.z, side.x, side.z);
   brush.step(d, elapsed);
   const isTrail = d.vehicle === "classic",
@@ -488,7 +491,7 @@ function frame(now: number) {
   if (cockpit.root.visible) {
     cockpit.root.position.copy(p);
     cockpit.root.quaternion.copy(g.quaternion);
-    cockpit.update(d, blink, cycle.beam);
+    cockpit.update(d, blink, cycle.beam, elapsed, views.mode === 1);
   }
   views.update(cam, g, d, keys, elapsed);
   engine.update(d, views.inside);
@@ -586,7 +589,7 @@ function frame(now: number) {
     shadowPosition.copy(p);
     shadowTime = cycle.hour;
   }
-  water.update(d.speed, p.z);
+  water.update(d.speed, p.z, d.car.tyres);
   fx.render(rig.shaftLight, d.body.velocity, g.position);
 
   samples++;

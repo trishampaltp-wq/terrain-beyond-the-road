@@ -127,3 +127,35 @@ test("outer terrain streams twelve tiles ahead and releases stale meshes", () =>
   update(-span * 3, 0);
   assert.ok(disposed && !scene.children.includes(far));
 });
+
+test("Silk Pass completes eight hairpins with scenery", () => {
+  const d = new Drive();
+  globalThis.document = { createElement: () => ({ getContext: () => ctx }) };
+  try {
+    land(new Scene(), d.obstacles);
+  } finally {
+    delete globalThis.document;
+  }
+  d.reset(-335, 4);
+  d.low = true;
+  d.locks = 1;
+  let impacts = 0,
+    max = 0,
+    station = 335;
+  d.body.addEventListener("collide", () => impacts++);
+  for (let n = 0; n < 105000 && station < 900; n++) {
+    const p = d.body.position;
+    const distance = (s) => Math.hypot(p.x - branch(-s, 4), p.z + s);
+    while (distance(station + 0.2) < distance(station)) station += 0.2;
+    max = Math.max(max, distance(station));
+    if (max > 4) break;
+    let ahead = station;
+    while (distance(ahead) < 4.4) ahead += 0.4;
+    const aim = p.clone();
+    aim.set(branch(-ahead, 4), p.y, -ahead);
+    const local = d.body.pointToLocalFrame(aim);
+    d.step(d.speed < 4.6 ? 1 : 0, Math.max(-1, Math.min(1, -local.x * 0.52)));
+  }
+  console.log({ station, max, impacts });
+  assert.ok(station >= 900 && max < 3.5 && impacts === 0);
+});
