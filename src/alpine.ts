@@ -41,15 +41,22 @@ export function alpine(scene: T.Scene, geology: T.Texture, rock: T.Texture) {
  float gullies=texture2D(geology,uv*vec2(.014,.003)+strata*.042).r;
  float fracture=smoothstep(.26,.68,stone.r*.55+gullies*.5+strata*.24);
  n=normalize(n+vec3(.53*(fracture-.5),.29*(strata-.5),.28*(gullies-.5)));
+ // Vertical joint sets crossed by inclined bedding. Keep the scale fixed in metres.
+ vec2 bed=vec2(uv.x*.023,point.y*.038+uv.x*.004);
+ float cleft=texture2D(geology,vec2(bed.x*.42+bed.y*.027,bed.y*.047)+split*.032).r;
+ float shelf=texture2D(geology,bed*vec2(.039,.29)+folds*.052).r;
+ float cavity=smoothstep(.34,.59,cleft*.63+shelf*.37);
+ float slab=texture(rock,vec3(bed*vec2(.64,.36)+.08*split,2.)).g;
+ n=normalize(n+vec3(.48*(cleft-.5),.38*(shelf-.5),.57*(slab-.36)));
  float ice=smoothstep(805.,1010.,point.y+270.*(folds-.5)+120.*(split-.5));
- float snow=ice*smoothstep(.65,.94,n.y+.36*(fracture-.5)+.36*(folds-.5)+.38*(split-.5));
+ float snow=ice*smoothstep(.75,.94,n.y+.36*(fracture-.5)+.36*(folds-.5)+.38*(split-.5));
  vec3 base=mix(vec3(.047,.051,.055),vec3(.218,.207,.19),folds)*(.48+split*.52+stone*.71);
  base*=.48+.97*smoothstep(.22,.68,split*.43+folds*.57);base=mix(base,vec3(.12,.153,.083)*(.57+folds),smoothstep(.68,.92,n.y)*(1.-ice));
- base=mix(base*(.42+.81*fracture),vec3(.71,.79,.85),snow);
- float light=max(0.,dot(n,normalize(solar))+.27*(split-.52));
+ base=mix(base*(.29+.81*fracture)*(.55+.75*cavity+.44*slab),vec3(.71,.79,.85),snow);
+ float light=max(0.,dot(n,normalize(solar))+.27*(split-.52))*(.47+.53*cavity);
  vec3 color=base*(vec3(.28,.36,.47)+light*mix(vec3(1.31,1.11,.89),vec3(1.57,.87,.46),dusk));
  float haze=clamp(.025+dist*.000037+.25*exp(-max(0.,point.y-165.)*.004),.07,.73);
- vec3 air=mix(vec3(.421,.525,.61),vec3(.87,.59,.41),dusk);
+ vec3 air=mix(vec3(.308,.39,.472),vec3(.87,.59,.41),dusk);
  color=mix(color,air,haze);
  gl_FragColor=vec4(mix(color,color*vec3(.021,.034,.066),night),1.);
  #include <tonemapping_fragment>
@@ -83,8 +90,8 @@ export function alpine(scene: T.Scene, geology: T.Texture, rock: T.Texture) {
         const ridge = (scale: number) =>
           1 - Math.abs(2 * noise(a, b, scale) - 1);
         const relief =
-          0.64 * ridge(1450) +
-          0.22 * ridge(580) +
+          0.59 * ridge(1450) +
+          0.27 * ridge(580) +
           0.095 * ridge(240) +
           0.036 * ridge(104) +
           0.009 * ridge(47);
@@ -94,9 +101,19 @@ export function alpine(scene: T.Scene, geology: T.Texture, rock: T.Texture) {
           180,
         );
         const summit = T.MathUtils.smoothstep(r, 390, 1600);
+        // Differential weathering leaves steep headwalls and talus benches.
+        const ribs =
+          1 - Math.abs(2 * noise(x + z * 0.24, z - x * 0.15, 116) - 1);
+        const channel = Math.pow(1 - ribs, 3);
+        const scarp = T.MathUtils.smoothstep(
+          r + noise(x, z, 175) * 104,
+          172,
+          238,
+        );
         const y =
-          -45 +
-          wall * (175 + relief * 454) +
+          scarp * (34 + 105 * ribs - 84 * channel) * (1 - summit) -
+          45 +
+          wall * (143 + relief * 426) +
           summit * (70 + relief * 764) +
           48 * (noise(x, z, 98) - 0.5);
         pos.setXYZ(i, x, y, z);

@@ -37,3 +37,23 @@ test("Pine Basin Vista has a clear centre line", () => {
     if (a.z < -875 && a.kind < 3)
       assert.ok(nearest(a.x, a.z).dist - a.w * (a.kind === 2 ? 0.5 : 0.05) > 3);
 });
+
+import { grassClump } from "../src/foliage.ts";
+test("meadow LOD keeps blade tips and shaded roots in place", () => {
+  const low = grassClump(false),
+    high = grassClump(true);
+  assert.ok(high.index.count > low.index.count);
+  for (let i = 0; i < 22; i++) {
+    for (const j of [0, 1, 2]) {
+      const a = i * 3 + j,
+        b = i * 5 + (j === 2 ? 4 : j);
+      assert.deepEqual(
+        low.attributes.position.array.slice(3 * a, 3 * a + 3),
+        high.attributes.position.array.slice(3 * b, 3 * b + 3),
+      );
+    }
+    assert.ok(
+      high.attributes.color.getY(5 * i) < high.attributes.color.getY(5 * i + 4),
+    );
+  }
+});

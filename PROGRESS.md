@@ -1,4 +1,10 @@
 # Progress
+## v1.1.1 - Alpine detail
+
+From checkpoint b255130, rounded Trail Classic roof, bonnet, flared arches and bumper edges in Blender. Added HDR multisampling, stepped alpine rock formations, clustered forest stands, two conifer silhouettes and curved grass with distance-based detail. High now defaults to full resolution. Original road height and driving systems are unchanged. Additional trees use the obstacle index.
+
+Chrome High on RTX 5060 Ti, native 1920 x 1080. Same 600-frame throttle test on v1.1.0 and v1.1.1 measured 118.9 FPS in both runs. Frame time p95 improved from 9.3 to 8.9 ms. A separate automated 215 m route through the ford averaged 119.8 FPS across 2685 frames, p95 10 ms and p99 12.2 ms. These are short, refresh-limited results. Earlier sessions with v1.1.0 recorded much lower results. Check git log -1 and run git lfs pull, npm ci, npm test and npm run build to resume. Next examine distant tree transitions and long-run performance across biomes.
+
 ## v1.1.0 Alpine release
 
 Stable web release v1.1.0 combines the verified terrain fix 8b7bcf4, Trail Classic 653c3a3 and alpine landscape cd8ed36. Resolve the release commit with git rev-list -1 v1.1.0. Resume on a new feature branch from main after reading the latest log. The next priority is stable native 60 FPS, followed by richer cliff faces and conifer silhouettes.

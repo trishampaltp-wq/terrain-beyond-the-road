@@ -42,3 +42,7 @@ Original expedition body, tread and wheel hardware in scripts/coachwork.py. Run 
 ## Alpine v1.1.0
 
 The alpine perimeter and wildflower clusters are original geometry. Pine Basin reuses the CC0 Norway spruce, fir, fern and mossy boulder meshes listed above. The skyline and cliff shaders use the Rock Face 03 atlas layer. Texture arrays are split locally at load time. No reference photograph or third-party game data ships with the build.
+
+## Alpine v1.1.1
+
+Re-exported the original Trail Classic with rounded crown sections and rolled arch profiles via Blender 5.1. Two original conifer silhouettes and two grass mesh levels are generated locally by src/foliage.ts. No external assets were added.

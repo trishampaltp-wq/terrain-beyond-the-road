@@ -1,10 +1,10 @@
 # PROJECT TERRAIN — Beyond the Road
 
-Private browser-based off-road driving simulator. The [design brief](docs/DESIGN.md) describes the intended game. See [progress](PROGRESS.md) for implemented features. v1.1.0 connects desert dunes, mountain trails and a snowy summit.
+Private browser-based off-road driving simulator. The [design brief](docs/DESIGN.md) describes the intended game. See [progress](PROGRESS.md) for implemented features. v1.1.1 connects desert dunes, mountain trails and a snowy summit.
 
 Use Git, Git LFS and Node 24. Run `git lfs install --local` after cloning. Keep simulation and rendering in src, tests in tests and asset provenance in [assets](assets/README.md).
 
-## Alpine v1.1.0
+## Alpine v1.1.1
 
 Run git lfs pull, npm ci, npm test and npm run build. Open dist/index.html to start in the Trail Classic at Pine Basin Vista, 110 metres before the ford. Append #desert for the former Amber Dunes start. Escape opens travel, vehicle and camera settings. Use the Detail button to cycle presets. Expand Graphics settings for individual switches and exposure.
 
@@ -16,7 +16,7 @@ Run git lfs pull, npm ci, npm test and npm run build. Open dist/index.html to st
 | Ultra | 108% | 1792 per split | Three cascades |
 | Cinematic | 120% | 2048 per split | Three cascades and extended vegetation range |
 
-The base resolution uses device pixel ratio capped at 1.5. Low through High enable dynamic resolution by default. Below 57 FPS the scale drops in 10 point steps to a 70% floor, with reduced shadow resolution at 80%. Three seconds above 72 FPS allow recovery in 5 point steps. Preset selection resets individual switches.
+The base resolution uses device pixel ratio capped at 1.5. Low and Medium enable dynamic resolution by default. High opens at native scale with adaptive resolution off. HDR rendering combines hardware multisampling where supported with directional edge filtering. Below 57 FPS the scale drops in 10 point steps to a 70% floor, with reduced shadow resolution at 80%. Three seconds above 72 FPS allow recovery in 5 point steps. Preset selection resets individual switches.
 
 - Sun shadows use filtered depth maps. Cascaded shadows require sun shadows.
 - Ambient occlusion adds depth-based contact shade. Valley mist samples air density along each view ray. HDR bloom affects highlights above the brightness threshold. Exposure controls ACES output.
@@ -50,7 +50,7 @@ One full day takes 24 minutes of running simulation. Press L to skip to dusk, ni
 
 Lift off W while moving in gear to feel engine braking. The HUD indicates substantial overrun torque. The automatic clutch releases near idle. Use G at low speed for stronger downhill control. S applies the service brakes and then selects reverse near standstill. Space applies the rear parking brake. The simulated diesel has a torque curve, flywheel inertia, idle governor, delayed boost, a rev limiter, four forward ratios and reverse. Parameters are estimates. The fuel gauge tracks simulated combustion. Restart restores starting fuel. Press R to refuel if empty. Press 2 for the right-hand driving position. For loose gravel, select Karu Pass in the Escape menu. Watch from Rear wheel or Top-down as you accelerate. Snow and sand throw lighter particles while gravel bounces. Press I to watch the suspension travel. Free extension uses 54, 74 or 235 kg equivalent unsprung mass per wheel depending on chassis.
 
-The lower-right counter shows rendered frames per second. In Escape, click Detail to cycle High, Auto and Low. Auto adjusts pixel ratio in response to sustained frame rate. Low uses a fixed 0.7 pixel ratio. Simulated tyre contacts, lighting controls and route physics stay active. Lower panels pick up dust or snow per vehicle during the session. Driving through the ford washes the paint.
+The lower-right counter shows rendered frames per second. Press Escape and use Detail to cycle Low, Medium, High, Ultra and Cinematic. Dynamic resolution can be toggled under Graphics. Simulated tyre contacts, lighting controls and route physics stay active. Lower panels pick up dust or snow per vehicle during the session. Driving through the ford washes the paint.
 
 High detail uses shadow maps and a tinted rear-window camera refreshed at up to 10 Hz. A generated mountain panorama provides paint and glass highlights. Low detail disables the live rear-window camera and directional shadow maps.
 

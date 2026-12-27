@@ -44,6 +44,7 @@ export function foliageMaterial(
  vec2 limb=leaf.xz-instanceMatrix[3].xz;
  float flex=smoothstep(.04,.42,length(limb));
  vec3 push=vec3(side.x,.18,side.y)*sign(offset)*bend*flex*.79;
+ ${grass ? "push.x+=.052*smoothstep(-.44,.37,transformed.y)*sin(phaseTime*1.76+leaf.x*.71+leaf.z*1.2);" : ""}
  push.x+=.039*sin(phaseTime*1.84+leaf.z*1.2+leaf.x)*flex;
  transformed+=transpose(mat3(instanceMatrix))*push/vec3(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),dot(instanceMatrix[1].xyz,instanceMatrix[1].xyz),dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz));
  #include <project_vertex>`,

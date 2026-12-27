@@ -790,3 +790,7 @@ Validation uses Chrome with ANGLE D3D11 at 1920 × 1080. For the paired drive, o
 Pine Basin Vista at station 1020 is the initial web start. Timberline remains available with Canyon via Travel. Main and fork road geometry, tyre contact and the simulation timestep remain unchanged. New solid trees and rock pockets use the existing obstacle index. Distant mountain meshes meet at the four corners outside the playable rectangle. The shader compresses their depth behind local terrain. These peaks are scenery only.
 
 The stream worker samples world gradients and signed verge distance. Shared gradients feed slope blending at every LOD and the near mesh adds rut gradients. Repeating texture array layers isolate mipmaps for soil, foliage, mud and granite. Near-ground triplanar projections use one coverage vector across colour, normal and ARM. GPU grass instances fade from 48 to 79 metres. The ford fades planar reflections between 26 and 55 metres, retaining a sky approximation at distance.
+
+## Alpine v1.1.1
+
+Cliff buttresses use an extra weathered rock step on the outer apron. Foliage uses two generated branch textures with the existing three-dimensional conifers. Near grass uses three triangles per blade, switching to one beyond 43 metres and returning inside 36 metres. The plant roots and tips stay fixed between levels. Grass and branch generation are independent of the legacy obstacle seed. High defaults to native resolution.

@@ -1,3 +1,4 @@
+import { grassClump, firTexture } from "./foliage.ts";
 import { alpine } from "./alpine.ts";
 import { Brush, foliageMaterial } from "./brush.ts";
 import { sites } from "./sites.ts";
@@ -297,7 +298,8 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
   }[] = [];
   const batches: T.InstancedMesh[] = [];
   const obj = new T.Object3D();
-  const tuft = new T.BufferGeometry();
+  const tuft = grassClump(false),
+    closeGrass = grassClump(true);
   function batch(
     geo: T.BufferGeometry,
     count: number,
@@ -313,7 +315,8 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
       new Surface({
         side: T.DoubleSide,
         map: texture,
-        alphaTest: texture ? 0.42 : 0,
+        vertexColors: geo === tuft,
+        alphaTest: texture ? 0.31 : 0,
       }),
       count,
     );
@@ -404,85 +407,10 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
   }
   const rock = batch(stone, 14200, true, map);
   const trunk = batch(new T.CylinderGeometry(0.65, 1, 1, 6), 7500);
-  const pine = document.createElement("canvas");
-  pine.width = 512;
-  pine.height = 1024;
-  const pen = pine.getContext("2d")!;
-  for (let j = 0; j < 600; j++) {
-    const y = 20 + rand() * 855,
-      dx = (rand() - 0.5) * 497 * (y / 880) ** 0.72;
-    const shade = Math.floor(125 + rand() * 125);
-    pen.strokeStyle = "rgb(" + [shade, shade, shade].join(",") + ")";
-    pen.lineWidth = 2.5;
-    pen.beginPath();
-    for (let k = 0; k < 85; k++) {
-      const u = k / 85,
-        x = 256 + dx * u,
-        b = y + u * Math.abs(dx) * 0.28;
-      pen.moveTo(x, b);
-      pen.lineTo(x + rand() * 32 - 16, b - 38 * rand() + rand() * 45);
-    }
-    pen.stroke();
-  }
-  // Add irregular drooping boughs along the silhouette with an isolated detail seed.
-  const saved = seed;
-  seed = 3671;
-  for (let layer = 0; layer < 40; layer++)
-    for (const sign of [-1, 1]) {
-      const base = 20 + layer * 20 + rand() * 25;
-      const length = (0.62 + 0.36 * rand()) * 239 * Math.pow(base / 840, 0.72);
-      const drop = 35 + rand() * 77;
-      for (let n = 0; n < 160; n++) {
-        const u = rand(),
-          x = 256 + sign * u * length,
-          y = base + drop * (u - 0.32 * u * u) + Math.sin(17 * u) * 6;
-        const shade = 70 + Math.floor((1 - u) * 50 + rand() * 130);
-        pen.strokeStyle = "rgb(" + shade + "," + shade + "," + shade + ")";
-        pen.lineWidth = 1 + rand() * 3;
-        pen.beginPath();
-        pen.moveTo(x, y);
-        pen.lineTo(x + sign * (rand() * 26), y + rand() * 58 - 21);
-        pen.stroke();
-      }
-    }
-  // Break the silhouette into uneven tiers without changing the world seed.
-  pen.globalCompositeOperation = "destination-out";
-  for (let j = 0; j < 24; j++)
-    for (const sign of [-1, 1]) {
-      const base = 61 + j * 35 + Math.sin(j * sign * 21) * 12;
-      const span = 200 + Math.sin(j * 18) * 70;
-      pen.beginPath();
-      pen.moveTo(256 + sign * (18 + Math.sin(j * 2) * 14), base);
-      for (let k = 1; k < 26; k++)
-        pen.lineTo(
-          256 + (sign * span * k) / 25,
-          base + 0.9 * k + Math.sin(k * 8 + j) * 7,
-        );
-      pen.lineTo(256 + sign * span, base + 54);
-      pen.fill();
-    }
-  const blades = [];
-  for (let i = 0; i < 22; i++) {
-    const x = rand() - 0.5,
-      z = rand() - 0.5,
-      h = rand() * 0.6 + 0.4;
-    blades.push(
-      x - 0.024,
-      -0.5,
-      z,
-      x + 0.024,
-      -0.5,
-      z,
-      x * 1.46 + 0.09,
-      h - 0.5,
-      z * 1.46,
-    );
-  }
-
-  tuft.setAttribute("position", new T.Float32BufferAttribute(blades, 3));
-  tuft.computeVertexNormals();
-  seed = saved;
-  const needles = new T.CanvasTexture(pine);
+  // Preserve the exact v1.1.0 placement stream after retiring the old needle painter.
+  seed = 1411461646; // Park-Miller state after 574800 draws from seed 875.
+  const needles = firTexture(0),
+    spruce = firTexture(1);
   const foliage = batch(new T.PlaneGeometry(), 22500, true, needles);
   // Staggered whorls around each trunk add volume viewed from above and below.
   const boughs = new T.BufferGeometry(),
@@ -568,7 +496,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
           x,
           y + h * 0.5,
           z,
-          h * 0.62,
+          h * 0.48,
           h,
           1,
           0x426342,
@@ -795,10 +723,10 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
           a.x,
           a.y,
           a.z,
-          a.w * 0.87,
+          a.w * (a.kind === 0 ? 1.19 : 0.97),
           a.h * 0.96,
           1,
-          0x465e37,
+          0x51683c,
           0.85,
           angle,
         );
@@ -823,14 +751,14 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
     }
   }
   // Plant in irregular drifts on both sides of the existing trail network.
-  const meadow = batch(tuft, 140000, false);
+  const meadow = batch(tuft, 215000, false);
   const blossom = new T.OctahedronGeometry(1);
   const flowers = blossom.attributes.position;
   for (let i = 0; i < flowers.count; i++)
     if (flowers.getY(i) < 0) flowers.setY(i, -9);
-  const flower = batch(blossom, 6400, false);
-  for (let i = 0; i < 28000; i++) {
-    const z = 56 - hash(i, 41) * 2270;
+  const flower = batch(blossom, 9600, false);
+  for (let i = 0; i < 43000; i++) {
+    const z = i < 28000 ? 56 - hash(i, 41) * 2270 : -835 - hash(i, 41) * 436;
     const route = forks.findIndex((f) => -z > f.from && -z < f.to) + 1;
     const id = hash(i, 42) < 0.36 ? route : 0;
     const x =
@@ -843,7 +771,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
         v = z + hash(i, 57 + j) - 0.5;
       if (nearest(u, v).dist < (id ? 2.12 : 3.05)) continue;
       const y = surface(u, v),
-        h = 0.17 + 0.36 * hash(i, 67 + j);
+        h = 0.22 + 0.4 * hash(i, 67 + j);
       if (y > 190) continue;
       meadow(
         u,
@@ -852,8 +780,8 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
         0.52,
         h,
         0.52,
-        hue > 0.64 ? 0xab9a59 : 0x8b933e,
-        0.68 + 0.38 * hash(i, 87 + j),
+        hue > 0.64 ? 0xc2ab68 : 0x96994f,
+        0.83 + 0.47 * hash(i, 87 + j),
         hash(i, 97 + j) * 6.28,
       );
       if (
@@ -877,10 +805,10 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
   // Clustered stands beyond the shoulders. Trunk obstacles use the existing spatial index.
   const woodsGeometry = new T.PlaneGeometry(),
     barkGeometry = new T.CylinderGeometry(0.35, 1, 1, 6);
-  const woods = batch(woodsGeometry, 82000, false, needles);
-  const bark = batch(barkGeometry, 41000, false);
-  for (let i = 0; i < 40500; i++) {
-    const z = 78 - hash(i, 166) * 2520,
+  const woods = batch(woodsGeometry, 126000, false, spruce);
+  const bark = batch(barkGeometry, 63000, false);
+  for (let i = 0; i < 63000; i++) {
+    const z = i < 40500 ? 78 - hash(i, 166) * 2520 : -636 - hash(i, 166) * 804,
       x = road(z) + (i % 2 ? 1 : -1) * (18 + hash(i, 172) * 312);
     if (Math.abs(z + 1130) < 14 || nearest(x, z).dist < 16) continue;
     const humidity = 0.68 * noise(x, z, 56) + 0.32 * noise(x, z, 15);
@@ -904,7 +832,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
         w,
         h,
         1,
-        i % 3 ? 0x374f3a : 0x526337,
+        i % 3 ? 0x475946 : 0x707749,
         0.68 + hash(i, 177) * 0.52,
         turn,
       );
@@ -914,8 +842,8 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
   for (const batch of batches) {
     if (
       batch.geometry === tuft ||
-      (batch.material as T.MeshStandardMaterial | T.MeshLambertMaterial).map ===
-        needles
+      batch.geometry === woodsGeometry ||
+      (batch.material as T.MeshStandardMaterial).map === needles
     )
       foliageMaterial(
         batch.material as T.MeshStandardMaterial | T.MeshLambertMaterial,
@@ -1014,6 +942,10 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
       for (const cell of clusters) {
         const dist = (cell.x - x) ** 2 + (cell.z - z) ** 2;
         cell.mesh.visible = dist < cell.limit ** 2;
+        if (cell.mesh.geometry === tuft && dist < 36 ** 2)
+          cell.mesh.geometry = closeGrass;
+        else if (cell.mesh.geometry === closeGrass && dist > 43 ** 2)
+          cell.mesh.geometry = tuft;
         if (cell.rock)
           cell.mesh.geometry = dist > 122 ** 2 ? distantRock : stone;
       }

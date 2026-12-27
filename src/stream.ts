@@ -59,6 +59,7 @@ export function landscape(
     float exposure=smoothstep(.26,.97,length(rise)+blocks.g*.32);
     float fissure=smoothstep(.09,.32,cliff.r*.52+blocks.r*.48);
     vec3 bed=mix(vec3(.066,.063,.059),vec3(.382,.326,.284),fissure);
+    float joints=texture(rock,vec3(uv*vec2(.052,.009)+blocks.b*.072,2.)).r; bed*=.39+1.42*joints;
     float bare=exposure*(1.-smoothstep(190.,310.,wall.y)*(1.-exposure));
     diffuseColor.rgb=mix(diffuseColor.rgb,bed,bare*.88);
     diffuseColor.rgb*=.67+.61*fissure;

@@ -236,7 +236,7 @@ function preset() {
     quality >= 2,
     true,
     true,
-    quality <= 2,
+    quality < 2,
     quality > 0,
     true,
   ];
