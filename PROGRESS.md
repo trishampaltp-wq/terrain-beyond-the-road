@@ -1,4 +1,8 @@
 # Progress
+## v1.1.4 release
+
+Includes a715d8d. Browser checks covered steering, D2 shift, river spray, desert puddles and Silk Pass travel. Stable revision via git rev-list -1 v1.1.4. Resume from main for extended frame-time tests at crossings and further driver work.
+
 ## v1.1.4 - Silk Pass, driver and water
 
 From e7991ef through checkpoint b8afe81. Added eight switchbacks, articulated gloves and gear reach, underbody hardware, normalized rollover shadows, wheel-driven spray and a damped GPU heightfield. 78 tests passed. Amber Dunes GPU readback confirmed two alternating texture IDs and decaying waves. Silk Pass test completed all eight bends with no obstacle impacts. Next check long runs, external driver visibility on opaque vehicle assets and water performance on lower-end GPUs.
