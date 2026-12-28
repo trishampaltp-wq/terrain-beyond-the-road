@@ -858,3 +858,11 @@ Instrumented Chrome runs at native 1920 by 1080 with scripted road following tar
 Blender produces Briar, Atlas and Tempest in metres. GLB panels are grouped by material at load. Paint receives the existing wet and dirt shader. Named Head and Stop materials track the lighting and braking systems. Body and wheels remain separate. The truck has no bonnet in driver view. The three external shells still have dark opaque glass.
 
 The cockpit reuses seat positions, wheel pivot, gauges, controls, mirrors and hand animation. Each selection changes steering geometry, fascia, trim and instruments. Centre displays and the Atlas analogue clock follow simulation data. The solar clock advances one hour per 50 seconds of unpaused simulation, with sunrise at 06:00 and sunset at 18:00. Twilight and automatic headlights remain gradual.
+
+## v1.1.8 truck surfacing
+
+The existing Canyon procedural body and Tempest Blender export pass through a shared, one-time Catmull-Rom profile deformation in src/sculpt.ts. Indexed panels are adaptively subdivided on long edges before shaping. Material boundaries follow the same profile. Normals are rebuilt on the resulting geometry. This is an adaptive triangle split, not Catmull-Clark subdivision. Source chassis dimensions and steering limits are unchanged.
+
+Three.js filters the existing HDR panorama for physical clearcoat and transmissive glass. Exterior seats and dashboard are simplified for distant viewing. Head and brake emitters retain their original controls. A separate running strip and lens layer are fitted over the front housings. Terrain contact shading follows the projected track and wheelbase.
+
+The tread and alloy meshes rotate with the Cannon wheel. The caliper cancels local wheel spin while retaining steering. Prop shafts now use the unit cylinder's Y axis for both length and orientation. Endpoint tests cover front and rear articulation.

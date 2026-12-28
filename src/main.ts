@@ -482,7 +482,7 @@ function frame(now: number) {
     w.quaternion.copy(t.quaternion);
   });
 
-  alignAxles();
+  alignAxles(d.car.wheelInfos);
   const p = g.position;
   const side = new T.Vector3(1, 0, 0).applyQuaternion(g.quaternion);
   side.y = 0;

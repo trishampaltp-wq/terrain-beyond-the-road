@@ -1,3 +1,4 @@
+import { sculpt } from "./sculpt.ts";
 import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { fleet, type GarageId } from "./fleet.ts";
@@ -14,13 +15,13 @@ export function coachwork(id: Exclude<GarageId, "classic">, envMap: T.Texture) {
     wagon = short || id === "atlas",
     race = id === "tempest";
   const belt = race ? 1.08 : wagon ? 0.63 : 0.665,
-    top = race ? 2.16 : wagon ? 1.28 : 1.31;
+    top = race ? 2.16 : wagon ? 1.28 : 1.263;
   const toe = race ? 0.055 : -0.115,
     front = -l + 0.12,
     back = l - 0.102;
   const cabFront = wagon ? -0.87 : race ? front + 0.23 : -0.98,
     cabBack = wagon ? back - 0.055 : race ? -0.64 : 0.53;
-  const roofFront = cabFront + (race ? 0.32 : wagon ? 0.29 : 0.32),
+  const roofFront = cabFront + (race ? 0.32 : wagon ? 0.29 : 0.46),
     roofBack = cabBack - (wagon ? 0.12 : 0.13);
   const body = new T.Group();
   const paintwork = new T.MeshPhysicalMaterial({
@@ -729,6 +730,7 @@ export function coachwork(id: Exclude<GarageId, "classic">, envMap: T.Texture) {
     mesh.name = id + " " + material.color.getHexString();
     body.add(mesh);
   }
+  if (id === "pickup") sculpt(body, id, paintwork, smoked, envMap);
   return {
     body,
     paintwork,

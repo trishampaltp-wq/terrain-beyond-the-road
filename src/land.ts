@@ -175,8 +175,9 @@ export function land(
  vec2 delta=terrainPoint.xz-carPose.xy;
  if(dot(delta,delta)<12.){
  vec2 local=vec2(dot(delta,carPose.zw),dot(delta,vec2(-carPose.w,carPose.z)));
- float separation=abs(terrainPoint.y-wheels[0].y);
- diffuseColor.rgb*=1.-.47*(1.-smoothstep(.38,1.35,length(local*vec2(1.,.49))))*(1.-smoothstep(.65,1.9,separation));
+ float separation=abs(terrainPoint.y-.25*(wheels[0].y+wheels[1].y+wheels[2].y+wheels[3].y));
+ vec2 footprint=vec2(length(wheels[0].xz-wheels[1].xz),length(wheels[0].xz-wheels[2].xz));
+ diffuseColor.rgb*=1.-.47*(1.-smoothstep(.38,1.35,length(local*vec2(1.65,1.23)/max(footprint,vec2(1.)))))*(1.-smoothstep(.65,1.9,separation));
  for(int i=0;i<4;i++){
  vec3 r=terrainPoint-wheels[i];
  diffuseColor.rgb*=1.-.65*(1.-smoothstep(.09,.53,length(r.xz)*.405/wheelRadius))*(1.-smoothstep(wheelRadius+.045,wheelRadius+.415,abs(r.y)));

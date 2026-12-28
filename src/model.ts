@@ -1,3 +1,4 @@
+import { alignShaft, alloyWheel } from "./sculpt.ts";
 import { fleet, roster, type GarageId } from "./fleet.ts";
 import { finishPaint } from "./finish.ts";
 import hdr from "../assets/pass/dawn.hdr?url";
@@ -144,7 +145,15 @@ export async function vehicle() {
         roughness: 0.2,
         envMap: panorama,
       });
+      const alloy =
+        id === "pickup" || id === "tempest" ? alloyWheel(id, panorama) : null;
       const tyres = wheels.map((w, i) => {
+        if (alloy) {
+          const unit = alloy.clone();
+          unit.scale.x = i % 2 ? 1 : -1;
+          w.add(unit);
+          return unit;
+        }
         const t = tyre.clone();
         t.scale.set(
           ((i % 2 ? -1 : 1) * width) / size.x,
@@ -208,7 +217,9 @@ export async function vehicle() {
   function lights(mode: number, dark: number) {
     beam.value = mode === 2 ? 3 : mode ? 1.5 : 0;
     if (active.id !== "classic") active.light(beam.value, brake.value, dark);
-    active.paintwork.envMapIntensity = 0.44 * (1 - 0.94 * dark);
+    active.paintwork.envMapIntensity =
+      (active.id === "tempest" || active.id === "pickup" ? 0.81 : 0.44) *
+      (1 - 0.94 * dark);
   }
 
   // Position the running gear between each pair of simulated wheel hubs.
@@ -291,7 +302,9 @@ export async function vehicle() {
   const belly = new T.Group(),
     iron = metal(0x34393c, 0.38, 0.74),
     guard = metal(0x697173, 0.56, 0.58),
-    pipe = metal(0x8b7965, 0.61, 0.52);
+    pipe = metal(0xaaa9a2, 0.79, 0.29);
+  pipe.envMap = panorama;
+  pipe.envMapIntensity = 0.38;
   g.add(belly);
   // Ladder rails, flanged crossmembers, riveted sump guard and strapped fuel cell.
   for (const side of [-1, 1]) {
@@ -331,8 +344,7 @@ export async function vehicle() {
     const mesh = disc(g, iron, 0, 0, 0, 0.052, 1),
       end = new T.Vector3(),
       other = new T.Vector3(),
-      origin = new T.Vector3(0, -0.135, 0),
-      forward = new T.Vector3(0, 0, 1);
+      origin = new T.Vector3(0, -0.135, 0);
     return () => {
       mesh.visible = active.id !== "classic";
       if (!mesh.visible) return;
@@ -342,12 +354,14 @@ export async function vehicle() {
         0.5,
       );
       g.worldToLocal(end);
-      mesh.position.lerpVectors(origin, end, 0.5);
-      mesh.scale.z = end.distanceTo(origin);
-      mesh.quaternion.setFromUnitVectors(forward, end.sub(origin).normalize());
+      alignShaft(mesh, origin, end, other);
     };
   });
-  function alignAxles() {
+  function alignAxles(rotations: { rotation: number }[]) {
+    if (active.id === "pickup" || active.id === "tempest")
+      active.tyres.forEach((unit, i) => {
+        unit.getObjectByName("caliper")!.rotation.x = -rotations[i].rotation;
+      });
     belly.scale.z = fleet[active.id].length / 1.93;
     for (const move of shafts) move();
     for (const update of runningGear) update();

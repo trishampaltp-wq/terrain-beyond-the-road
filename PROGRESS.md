@@ -1,4 +1,8 @@
 # Progress
+## v1.1.8 truck surfacing
+
+Reshaped Canyon and Tempest with spline profiles, curved panels, tinted glass, clearcoat, running lights, arch liners and alloy wheels. Fixed downward-pointing driveshafts by aligning cylinder length with the differential. Added wheel diameter, material and shaft endpoint checks. Five vehicles remain. Exterior cabin details are simplified. Next step is checking full travel at maximum steering on rocky trails. Resume from main with Git LFS and npm ci.
+
 ## v1.1.7 release
 
 Includes b8442c2. All 95 tests passed. Inspected five vehicles in Chrome at 1920 by 1080, including the driver and centred dashboard cameras. The 20-minute cycle is covered by simulation tests. Resolve the stable commit with git rev-list -1 v1.1.7. Resume on a new branch from main for interior and glazing work.

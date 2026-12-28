@@ -1,3 +1,4 @@
+import { sculpt } from "./sculpt.ts";
 import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 // Batch the Blender panels once per material. Preserve local coordinates for the mud shader.
@@ -33,6 +34,8 @@ export function assemble(scene: T.Group, envMap: T.Texture) {
   const paintwork = [...paints.values()].find((m) => m.name.endsWith("Paint"))!;
   if (!paintwork || !paints.has("Head") || !paints.has("Stop"))
     throw Error("Missing vehicle materials");
+  if (paintwork.name === "tempestPaint")
+    sculpt(body, "tempest", paintwork, paints.get("Glass")!, envMap);
   function light(power: number, stop: number, night: number) {
     paints.get("Head")!.emissiveIntensity = power;
     paints.get("Stop")!.emissiveIntensity = stop;

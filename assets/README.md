@@ -66,3 +66,7 @@ Briar 70, Atlas Overland and Tempest 501 use original procedural bodywork in src
 Original meshes based on the three vehicle references supplied by the user. No external models, photographs, sponsor marks or new textures are included. Editable panels and materials are in fleet/Garage.blend. Each collection exports to its own GLB. The shared wheels, suspension and driver are fitted at runtime.
 
 Run Blender 5.1 in background mode with --factory-startup -P scripts/garage.py from the web repository to regenerate the scene and exports. This replaces the four generated assets, so preserve hand edits separately. The scene spaces the collections along X for editing after exporting at the origin. Pull Git LFS before building. Blender is optional for playing or building from the checked-in exports.
+
+## v1.1.8 trucks
+
+Canyon and Tempest reuse the existing body sources and local HDR panorama. New truck wheels, liners, lenses and cabin silhouettes are original runtime geometry in src/sculpt.ts. No third-party assets were added.

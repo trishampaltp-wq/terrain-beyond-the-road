@@ -1,8 +1,12 @@
 # PROJECT TERRAIN — Beyond the Road
 
-Private browser-based off-road driving simulator. The [design brief](docs/DESIGN.md) describes the intended game. See [progress](PROGRESS.md) for implemented features. v1.1.7 connects desert dunes, mountain trails and a snowy summit.
+Private browser-based off-road driving simulator. The [design brief](docs/DESIGN.md) describes the intended game. See [progress](PROGRESS.md) for implemented features. v1.1.8 connects desert dunes, mountain trails and a snowy summit.
 
 Use Git, Git LFS and Node 24. Run `git lfs install --local` after cloning. Keep simulation and rendering in src, tests in tests and asset provenance in [assets](assets/README.md).
+
+## v1.1.8 truck inspection
+
+Select Canyon with 6 or Tempest with 9. Orbit low to see the shafts track the axles. Look across the front quarter in daylight to see the curved shoulders, metallic paint and tinted glazing. All five vehicle choices and driving configurations remain available.
 
 ## Alpine v1.1.2
 
