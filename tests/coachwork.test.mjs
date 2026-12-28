@@ -1,3 +1,5 @@
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { assemble } from "../src/garage.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as T from "three";
@@ -15,8 +17,20 @@ test("garage exposes the five current vehicles", () => {
   assert.deepEqual(roster, ["classic", "pickup", "briar", "atlas", "tempest"]);
 });
 for (const id of roster.slice(1))
-  test(id + " body follows chassis dimensions", () => {
-    const { body, light } = coachwork(id, new T.Texture());
+  test(id + " body follows chassis dimensions", async () => {
+    const { body, light } =
+      id === "pickup"
+        ? coachwork(id, new T.Texture())
+        : assemble(
+            (
+              await new GLTFLoader().parseAsync(
+                Uint8Array.from(readFileSync("assets/fleet/" + id + ".glb"))
+                  .buffer,
+                "",
+              )
+            ).scene,
+            new T.Texture(),
+          );
     light(1, 2, 0.5);
     const b = new T.Box3().setFromObject(body);
     assert.ok(

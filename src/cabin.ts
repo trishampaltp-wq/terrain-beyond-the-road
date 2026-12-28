@@ -1,3 +1,4 @@
+import { roster, type GarageId } from "./fleet.ts";
 import { grainMap } from "./trail.ts";
 import { driver } from "./driver.ts";
 import * as T from "three";
@@ -52,7 +53,7 @@ export function cabin(renderer: T.WebGLRenderer, panorama: T.Texture) {
   const shell = new T.Group();
   root.add(shell, dash, column);
   // Windscreen, sill, bonnet and the inner door liners
-  box(shell, orange, 0, 0.61, -1.28, 1.73, 0.18, 1.24, 0.065);
+  const bonnet = box(shell, orange, 0, 0.61, -1.28, 1.73, 0.18, 1.24, 0.065);
   box(dash, dark, 0, 0.536, -0.607, 1.56, 0.39, 0.32, 0.038);
   box(dash, edge, 0, 0.719, -0.607, 1.56, 0.06, 0.36, 0.024);
 
@@ -122,7 +123,6 @@ outgoingLight*=1.+dusk*8./(1.+18.*outgoingLight);
     }
   }
   for (const s of [-1, 1]) {
-    box(shell, orange, s * 0.68, 0.694, -1.3, 0.06, 0.02, 1.03);
     box(shell, dark, s * 0.84, 0.993, -0.74, 0.091, 0.604, 0.106).rotation.x =
       0.14;
     box(dash, dark, s * 0.678, 0.32, 0.48, 0.076, 0.58, 2.5);
@@ -214,6 +214,50 @@ outgoingLight*=1.+dusk*8./(1.+18.*outgoingLight);
     previous = signature;
     panel.fillStyle = "#10171d";
     panel.fillRect(0, 0, 768, 320);
+    if (active !== "classic") {
+      const vintage = active === "atlas" || active === "briar";
+      panel.fillStyle = themes[active][4];
+      panel.textAlign = "center";
+      panel.font = "bold 41px monospace";
+      panel.fillText(
+        {
+          atlas: "ATLAS   OVERLAND",
+          briar: "BRIAR   70",
+          pickup: "CANYON   4x4",
+          tempest: "TEMPEST   501",
+        }[active],
+        384,
+        59,
+      );
+      if (vintage) {
+        for (let i = 0; i <= 50; i++) {
+          const x = 105 + i * 11;
+          panel.fillRect(x, 101, 2, i % 5 ? 19 : 40);
+          if (i % 10 === 0) {
+            panel.font = "24px monospace";
+            panel.fillText(String(88 + i * 0.4), x, 178);
+          }
+        }
+        panel.fillStyle = "#df632e";
+        panel.fillRect(321, 84, 6, 103);
+      } else {
+        panel.fillRect(50, 94, 668 * Math.min(1, d.rpm / 5000), 22);
+        panel.font = "bold 46px monospace";
+        panel.fillText(
+          active === "tempest" ? Math.round(d.rpm) + " RPM" : speed + " km/h",
+          384,
+          185,
+        );
+      }
+      panel.font = "bold 34px monospace";
+      panel.fillText(
+        d.driveMode + "   " + gear + "   " + fuel + "% FUEL",
+        384,
+        264,
+      );
+      screen.needsUpdate = true;
+      return;
+    }
     panel.fillStyle = "#be691c";
     panel.fillRect(0, 0, 768, 50);
     panel.font = "bold 23px Arial";
@@ -406,26 +450,18 @@ outgoingLight*=1.+dusk*8./(1.+18.*outgoingLight);
     ).rotation.z = a;
   }
   for (const side of [-1, 1]) {
+    // Wiper blades rest against a continuous lower windscreen seal.
+    box(dash, black, side * 0.358, 0.748, -0.765, 0.719, 0.029, 0.063);
     box(
       dash,
       black,
-      side * 0.338,
-      0.775,
-      -0.841,
-      0.49,
+      side * 0.345,
+      0.759,
+      -0.771,
+      0.48,
       0.011,
-      0.019,
-    ).rotation.z = 0.025;
-    box(
-      dash,
-      black,
-      side * 0.263,
-      0.77,
-      -0.828,
-      0.386,
-      0.009,
-      0.009,
-    ).rotation.z = 0.045;
+      0.014,
+    ).rotation.z = side * 0.018;
     box(
       dash,
       black,
@@ -619,9 +655,205 @@ outgoingLight*=1.+dusk*8./(1.+18.*outgoingLight);
     );
   }
   bake(hide);
+  shell.remove(bonnet);
   bake(shell);
+  shell.add(bonnet);
   bake(dash);
   bake(wheel);
+  const themes = {
+    classic: [0x404447, 0x565b5d, 0x282c30, 0x46454a, "#cc3329"],
+    briar: [0x394633, 0x999884, 0x754529, 0x9c724a, "#edca82"],
+    atlas: [0x503529, 0xc3a580, 0x845434, 0xb79a71, "#ecad52"],
+    pickup: [0x323535, 0x7a8390, 0x452c25, 0x755044, "#6bb6df"],
+    tempest: [0x212327, 0x973324, 0x212222, 0x90251c, "#ffc321"],
+  } as const;
+  // Keep the steering pivot and grip radius shared with the hand rig.
+  const clockHands: T.Group[] = [];
+  const kits = roster.map((id) => {
+    const trim = new T.Group(),
+      rim = new T.Group();
+    root.add(trim);
+    column.add(rim);
+    const vintage = id === "briar" || id === "atlas",
+      race = id === "tempest";
+    const leather = metal(id === "atlas" ? 0x874929 : 0x221f1d, 0.09, 0.48);
+    leather.normalMap = grain;
+    leather.envMap = panorama;
+    if (id !== "classic") {
+      part(
+        rim,
+        new T.TorusGeometry(0.193, vintage ? 0.014 : 0.021, 14, 72),
+        leather,
+        0,
+        0,
+        0,
+      );
+      const spokes = id === "atlas" ? 4 : id === "briar" ? 2 : 3;
+      for (let i = 0; i < spokes; i++) {
+        const angle =
+          (i * Math.PI * 2) / spokes +
+          (spokes === 4 ? 0.72 : spokes === 3 ? 0.52 : 0);
+        const x = Math.cos(angle),
+          y = Math.sin(angle);
+        box(
+          rim,
+          vintage || race ? satin : dark,
+          0.11 * x,
+          0.11 * y,
+          0,
+          0.164,
+          vintage ? 0.025 : 0.046,
+          0.019,
+        ).rotation.z = angle;
+        if (vintage || race)
+          for (const d of [0.08, 0.108, 0.136])
+            disc(rim, black, d * x, d * y, 0.011, 0.007, 0.004);
+      }
+      if (id === "pickup") {
+        box(rim, leather, 0, 0, 0.019, 0.194, 0.119, 0.063, 0.027);
+        box(rim, alloy, 0, 0.005, 0.052, 0.092, 0.028, 0.008);
+      } else {
+        disc(rim, satin, 0, 0, 0.008, 0.064, 0.034);
+        disc(rim, race ? red : leather, 0, 0, 0.029, 0.053, 0.018);
+        part(rim, new T.TorusGeometry(0.042, 0.002, 8, 40), satin, 0, 0, 0.039);
+      }
+      if (race) box(rim, metal(0xffc513), 0, 0.192, 0.001, 0.022, 0.046, 0.045);
+      const fascia = metal(
+        id === "atlas" ? 0x794329 : id === "briar" ? 0x535d3a : 0x24272a,
+        0.26,
+        0.4,
+      );
+      fascia.envMap = panorama;
+      box(trim, fascia, -0.417, 0.677, -0.325, 0.48, 0.187, 0.089, 0.023);
+      if (vintage) {
+        for (const y of [0.61, 0.749])
+          box(trim, satin, -0.417, y, -0.277, 0.447, 0.006, 0.009);
+        if (id === "atlas") {
+          for (let j = 0; j < 14; j++)
+            box(
+              trim,
+              leather,
+              -0.475,
+              0.614 + 0.0094 * j,
+              -0.279,
+              0.309,
+              0.002,
+              0.003,
+            );
+          disc(trim, satin, -0.254, 0.679, -0.269, 0.057, 0.019);
+          disc(trim, black, -0.254, 0.679, -0.255, 0.049, 0.012);
+          for (let j = 0; j < 12; j++) {
+            const a = (j * Math.PI) / 6;
+            disc(
+              trim,
+              alloy,
+              -0.254 + 0.042 * Math.sin(a),
+              0.679 + 0.042 * Math.cos(a),
+              -0.248,
+              0.002,
+              0.003,
+            );
+          }
+          for (const length of [0.024, 0.036]) {
+            const hand = new T.Group();
+            hand.position.set(-0.254, 0.679, -0.245);
+            box(hand, satin, 0, length / 2, 0, 0.003, length, 0.003);
+            trim.add(hand);
+            clockHands.push(hand);
+          }
+        } else {
+          for (let j = 0; j < 5; j++) {
+            disc(trim, satin, -0.574 + j * 0.079, 0.676, -0.268, 0.014, 0.017);
+            disc(trim, black, -0.574 + j * 0.079, 0.676, -0.252, 0.01, 0.018);
+          }
+        }
+        for (const x of [-0.11, 0.11])
+          disc(trim, satin, x, 0.717, -0.302, 0.022, 0.034);
+      } else if (race) {
+        for (const s of [-1, 1]) {
+          part(
+            trim,
+            new T.CylinderGeometry(0.022, 0.022, 0.85, 14),
+            red,
+            s * 0.677,
+            0.94,
+            -0.531,
+          ).rotation.x = -0.29;
+          box(trim, red, s * 0.398, 0.361, 0.166, 0.059, 0.042, 0.414);
+        }
+        for (let j = 0; j < 6; j++) {
+          const x = -0.58 + j * 0.066;
+          disc(trim, j < 2 ? red : alloy, x, 0.706, -0.269, 0.013, 0.018);
+          box(trim, black, x, 0.648, -0.267, 0.036, 0.042, 0.028);
+        }
+      } else {
+        for (let j = 0; j < 7; j++)
+          box(
+            trim,
+            satin,
+            -0.417,
+            0.625 + j * 0.017,
+            -0.275,
+            0.384,
+            0.006,
+            0.012,
+          );
+        box(trim, black, -0.417, 0.684, -0.264, 0.077, 0.128, 0.025);
+      }
+      if (id !== "atlas") {
+        const wide = id === "pickup";
+        box(trim, fascia, 0, 0.516, -0.297, 0.316, 0.147, 0.074, 0.016);
+        for (const side of [-1, 1]) {
+          const x = side * 0.076;
+          box(trim, black, x, 0.516, -0.256, 0.139, 0.107, 0.012);
+          for (let j = -2; j <= 2; j++) {
+            if (wide)
+              box(
+                trim,
+                edge,
+                x + j * 0.024,
+                0.516,
+                -0.247,
+                0.008,
+                0.094,
+                0.015,
+              );
+            else
+              box(
+                trim,
+                vintage ? satin : edge,
+                x,
+                0.516 + j * 0.018,
+                -0.247,
+                0.124,
+                0.005,
+                0.014,
+              );
+          }
+          box(trim, satin, x, 0.514, -0.235, 0.035, 0.013, 0.013);
+        }
+      }
+      bake(trim);
+      bake(rim);
+    }
+    return { id, rim, trim };
+  });
+  let active: GarageId = "classic";
+  function select(id: GarageId) {
+    active = id;
+    previous = "";
+    lastReadout = "";
+    wheel.visible = id === "classic";
+    bonnet.visible = id !== "tempest";
+    for (const kit of kits)
+      kit.rim.visible = kit.trim.visible = kit.id === id && id !== "classic";
+    const palette = themes[id];
+    [dark, edge, seat, fabric].forEach((m, i) => {
+      m.color.setHex(Number(palette[i]));
+      if (i < 3) m.emissive.copy(m.color);
+    });
+    red.color.setHex(id === "tempest" ? 0xb32b20 : orange.color.getHex());
+  }
   const canvas = document.createElement("canvas");
   canvas.width = 1024;
   canvas.height = 432;
@@ -654,7 +886,7 @@ outgoingLight*=1.+dusk*8./(1.+18.*outgoingLight);
       ctx.stroke();
     };
     arc(r, 0, 7, "#51555c", 9);
-    arc(r - 8, 0.77 * Math.PI, 2.23 * Math.PI, "#cc3329", 7);
+    arc(r - 8, 0.77 * Math.PI, 2.23 * Math.PI, themes[active][4], 7);
     arc(r - 16, 0.77 * Math.PI, 2.23 * Math.PI, "#eee9d7", 4);
     for (let i = 0; i <= 40; i++) {
       const a = (0.77 + (i * 1.46) / 40) * Math.PI;
@@ -701,13 +933,20 @@ outgoingLight*=1.+dusk*8./(1.+18.*outgoingLight);
     beam: number,
     dt: number,
     first: boolean,
+    hour: number,
   ) {
     for (const m of surfaces)
       m.envMapIntensity =
         (m === satin ? 0.42 : m === black ? 0.045 : 0.132) *
         (1 - night.value * 0.94);
+    if (active === "atlas") {
+      clockHands[0].rotation.z = (-hour * Math.PI) / 6;
+      clockHands[1].rotation.z = -hour * 2 * Math.PI;
+    }
     instruments(d);
     wheel.rotation.z = d.wheelAngle;
+    for (const kit of kits)
+      if (kit.rim.visible) kit.rim.rotation.z = d.wheelAngle;
     lever.rotation.x = T.MathUtils.damp(
       lever.rotation.x,
       d.gear < 0 ? -0.36 : 0.18 - d.gear * 0.065,
@@ -761,5 +1000,15 @@ outgoingLight*=1.+dusk*8./(1.+18.*outgoingLight);
     }
     map.needsUpdate = true;
   }
-  return { hide, occupant, glass, root, shell, update, reflect, paint: orange };
+  return {
+    select,
+    hide,
+    occupant,
+    glass,
+    root,
+    shell,
+    update,
+    reflect,
+    paint: orange,
+  };
 }

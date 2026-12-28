@@ -60,3 +60,9 @@ v1.1.5 cabin geometry, seat weave, controls and screen artwork were authored in 
 ## v1.1.6 vehicle artwork
 
 Briar 70, Atlas Overland and Tempest 501 use original procedural bodywork in src/coachwork.ts, based on the user-supplied short olive SUV, ivory expedition wagon and number 501 rally truck references. No photographs, manufacturer logos or sponsor artwork are bundled. Canyon uses the same local builder. The existing mud.glb tyre and panorama are reused. Trail Classic retains trail.glb. Superseded body files are retained for history and excluded from this bundle.
+
+## v1.1.7 Blender garage
+
+Original meshes based on the three vehicle references supplied by the user. No external models, photographs, sponsor marks or new textures are included. Editable panels and materials are in fleet/Garage.blend. Each collection exports to its own GLB. The shared wheels, suspension and driver are fitted at runtime.
+
+Run Blender 5.1 in background mode with --factory-startup -P scripts/garage.py from the web repository to regenerate the scene and exports. This replaces the four generated assets, so preserve hand edits separately. The scene spaces the collections along X for editing after exporting at the origin. Pull Git LFS before building. Blender is optional for playing or building from the checked-in exports.

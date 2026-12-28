@@ -15,7 +15,7 @@ export class Cycle {
   hour = 16;
   mode = 0;
   advance(seconds: number) {
-    this.hour = (this.hour + seconds / 60) % 24;
+    this.hour = (this.hour + seconds / 50) % 24;
   }
   skip() {
     this.hour = [5.8, 12, 17.6, 22].find((t) => t > this.hour + 0.1) ?? 5.8;

@@ -2,17 +2,17 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as T from "three";
 import { Cycle, daylight } from "../src/lighting.ts";
-test("continuous 24 minute day, midnight wrap, dawn and manual beam overrides", () => {
+test("continuous 20 minute day, midnight wrap, dawn and manual beam overrides", () => {
   const c = new Cycle();
   assert.equal(c.beam, 0);
-  c.advance(1440);
+  c.advance(1200);
   assert.equal(c.hour, 16);
   c.skip();
   c.skip();
   assert.equal(c.hour, 22);
   assert.equal(c.beam, 1);
   assert.equal(c.darkness, 1);
-  c.advance(120);
+  c.advance(100);
   assert.equal(c.hour, 0);
   c.mode = 3;
   assert.equal(c.beam, 0);
@@ -47,4 +47,13 @@ test("high beams reach farther and both cones turn with the vehicle", () => {
   c.mode = 3;
   render(2, c, car);
   assert.ok(lamps.every(({ light }) => light.intensity === 0));
+});
+
+test("ten minutes each from sunrise to sunset and back", () => {
+  const c = new Cycle();
+  c.hour = 6;
+  for (const hour of [12, 18, 0, 6]) {
+    c.advance(300);
+    assert.equal(c.hour, hour);
+  }
 });

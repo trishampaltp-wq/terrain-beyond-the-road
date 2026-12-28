@@ -86,6 +86,10 @@ function bake(g: T.Group) {
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import wheelUrl from "../assets/fleet/mud.glb?url";
 import { coachwork } from "./coachwork.ts";
+import { assemble } from "./garage.ts";
+import briar from "../assets/fleet/briar.glb?url";
+import atlas from "../assets/fleet/atlas.glb?url";
+import tempest from "../assets/fleet/tempest.glb?url";
 import classicUrl from "../assets/fleet/trail.glb?url";
 import { trail } from "./trail.ts";
 
@@ -111,75 +115,83 @@ export async function vehicle() {
   );
   const size = bounds.getSize(new T.Vector3());
   tyre.geometry.center();
-  const models = roster.map((id) => {
-    if (id === "classic") return classic;
+  const models = await Promise.all(
+    roster.map(async (id) => {
+      if (id === "classic") return classic;
 
-    const spec = fleet[id],
-      { body, paintwork, light } = coachwork(id, panorama);
-    const coat = finishPaint([paintwork]);
-    g.add(body);
+      const spec = fleet[id],
+        { body, paintwork, light } =
+          id === "pickup"
+            ? coachwork(id, panorama)
+            : assemble(
+                (await loader.loadAsync({ briar, atlas, tempest }[id])).scene,
+                panorama,
+              );
+      const coat = finishPaint([paintwork]);
+      g.add(body);
 
-    const width = id === "tempest" ? 0.4 : 0.27;
-    const vintage = id === "atlas" || id === "briar";
-    const rim = new T.MeshStandardMaterial({
-      color: 0xf6e2b7,
-      metalness: 0.48,
-      roughness: 0.37,
-      envMap: panorama,
-    });
-    const chrome = new T.MeshStandardMaterial({
-      color: 0xdce0e1,
-      metalness: 0.86,
-      roughness: 0.2,
-      envMap: panorama,
-    });
-    const tyres = wheels.map((w, i) => {
-      const t = tyre.clone();
-      t.scale.set(
-        ((i % 2 ? -1 : 1) * width) / size.x,
-        (2 * spec.radius) / size.y,
-        (2 * spec.radius) / size.z,
-      );
-      t.castShadow = t.receiveShadow = true;
-      const unit = new T.Group();
-      unit.add(t);
-      if (vintage) {
-        for (const side of [-1, 1]) {
-          const cap = new T.Mesh(
-            new T.SphereGeometry(spec.radius * 0.27, 24, 12),
-            chrome,
-          );
-          cap.scale.x = 0.45;
-          cap.position.x = side * 0.149;
-          const lip = new T.Mesh(
-            new T.TorusGeometry(
-              spec.radius * 0.38,
-              spec.radius * 0.103,
-              12,
-              36,
-            ),
-            rim,
-          );
-          lip.rotation.y = Math.PI / 2;
-          lip.position.x = side * 0.13;
-          unit.add(cap, lip);
+      const width = id === "tempest" ? 0.4 : 0.27;
+      const vintage = id === "atlas" || id === "briar";
+      const rim = new T.MeshStandardMaterial({
+        color: 0xf6e2b7,
+        metalness: 0.48,
+        roughness: 0.37,
+        envMap: panorama,
+      });
+      const chrome = new T.MeshStandardMaterial({
+        color: 0xdce0e1,
+        metalness: 0.86,
+        roughness: 0.2,
+        envMap: panorama,
+      });
+      const tyres = wheels.map((w, i) => {
+        const t = tyre.clone();
+        t.scale.set(
+          ((i % 2 ? -1 : 1) * width) / size.x,
+          (2 * spec.radius) / size.y,
+          (2 * spec.radius) / size.z,
+        );
+        t.castShadow = t.receiveShadow = true;
+        const unit = new T.Group();
+        unit.add(t);
+        if (vintage) {
+          for (const side of [-1, 1]) {
+            const cap = new T.Mesh(
+              new T.SphereGeometry(spec.radius * 0.27, 24, 12),
+              chrome,
+            );
+            cap.scale.x = 0.45;
+            cap.position.x = side * 0.149;
+            const lip = new T.Mesh(
+              new T.TorusGeometry(
+                spec.radius * 0.38,
+                spec.radius * 0.103,
+                12,
+                36,
+              ),
+              rim,
+            );
+            lip.rotation.y = Math.PI / 2;
+            lip.position.x = side * 0.13;
+            unit.add(cap, lip);
+          }
         }
+        w.add(unit);
+        return unit;
+      });
+      if (vintage || id === "tempest") {
+        const spare = tyres[0].clone();
+        spare.rotation.y = Math.PI / 2;
+        spare.position.set(
+          0,
+          id === "tempest" ? 1.19 : 0.59,
+          spec.length + width / 2 - 0.047,
+        );
+        body.add(spare);
       }
-      w.add(unit);
-      return unit;
-    });
-    if (vintage || id === "tempest") {
-      const spare = tyres[0].clone();
-      spare.rotation.y = Math.PI / 2;
-      spare.position.set(
-        0,
-        id === "tempest" ? 1.19 : 0.59,
-        spec.length + width / 2 - 0.047,
-      );
-      body.add(spare);
-    }
-    return { id, body, tyres, paintwork, coat, light };
-  });
+      return { id, body, tyres, paintwork, coat, light };
+    }),
+  );
   let active = models[0];
   function selectBody(id: GarageId) {
     for (const model of models) {

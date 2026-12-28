@@ -1,4 +1,8 @@
 # Progress
+## v1.1.7 vehicle and daylight update
+
+Added three Blender vehicle bodies, distinct right-hand steering wheels and dashboard fittings, and a working Atlas clock. Removed the bonnet strips and seated the wipers on a continuous seal. Day and night each take 600 simulation seconds. Added tests for Blender geometry and the solar clock. Shared cockpit structure and opaque exterior glazing remain. Next step is fitting visible interiors to the exterior windows. Resume with git lfs pull, npm ci and npm test.
+
 ## v1.1.6 release
 
 Includes 83ed737. All 94 tests passed. Chrome at 1920 by 1080 averaged 119 to 120 FPS on short desert, wash, ford, forest and snow drives. Occasional frames exceeded 16.67 ms. Resolve release with git rev-list -1 v1.1.6. Resume from main on a branch for cockpit alignment.

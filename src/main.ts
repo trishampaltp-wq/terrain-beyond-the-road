@@ -133,6 +133,7 @@ function pickBody() {
       tempest: 0xf1e6d2,
     }[id],
   );
+  cockpit.select(id);
 }
 bodyChoice.onchange = pickBody;
 pickBody();
@@ -503,7 +504,7 @@ function frame(now: number) {
   if (cockpit.root.visible) {
     cockpit.root.position.copy(p);
     cockpit.root.quaternion.copy(g.quaternion);
-    cockpit.update(d, blink, cycle.beam, elapsed, views.mode === 1);
+    cockpit.update(d, blink, cycle.beam, elapsed, views.mode === 1, cycle.hour);
   }
   views.update(cam, g, d, keys, elapsed);
   engine.update(d, views.inside);

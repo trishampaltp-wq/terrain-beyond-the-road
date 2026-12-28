@@ -1,6 +1,6 @@
 # PROJECT TERRAIN — Beyond the Road
 
-Private browser-based off-road driving simulator. The [design brief](docs/DESIGN.md) describes the intended game. See [progress](PROGRESS.md) for implemented features. v1.1.6 connects desert dunes, mountain trails and a snowy summit.
+Private browser-based off-road driving simulator. The [design brief](docs/DESIGN.md) describes the intended game. See [progress](PROGRESS.md) for implemented features. v1.1.7 connects desert dunes, mountain trails and a snowy summit.
 
 Use Git, Git LFS and Node 24. Run `git lfs install --local` after cloning. Keep simulation and rendering in src, tests in tests and asset provenance in [assets](assets/README.md).
 
@@ -34,7 +34,7 @@ Inspect a milestone safely with `git worktree add --detach ../terrain-review v0.
 
 Run npm ci and npm run dev, then open the local URL. For offline play run npm run build and open dist/index.html in a WebGL2 browser. Run npm test for the fixed-step driving suite.
 
-Click the driving area once to lock the mouse. Move it to orbit, or look around in the cabin. Escape releases the pointer. Dragging works without pointer lock. Press 1 to return to chase. Press 6 for Canyon, 7 for Briar 70, 8 for Atlas Overland or 9 for Tempest 501. Escape > Vehicle includes Trail Classic. Switching vehicles recovers on the current trail with the brake held. Press W to start. All five share the right-hand cockpit.
+Click the driving area once to lock the mouse. Move it to orbit, or look around in the cabin. Escape releases the pointer. Dragging works without pointer lock. Press 1 to return to chase. Press 6 for Canyon, 7 for Briar 70, 8 for Atlas Overland or 9 for Tempest 501. Escape > Vehicle includes Trail Classic. Switching vehicles recovers on the current trail with the brake held. Press W to start. Press J for a centred interior inspection or 2 to drive. All five use right-hand steering. Briar has a two-spoke wheel and tuning dial, Atlas a four-spoke wood wheel and working analogue clock, Tempest a rally wheel and cage, Canyon a three-spoke wheel and utility dash. Trail Classic retains its original controls.
 
 | Vehicle | Mass | Peak torque target | Tyre diameter | Wheelbase |
 | --- | --- | --- | --- | --- |
@@ -44,11 +44,11 @@ Click the driving area once to lock the mouse. Move it to orbit, or look around 
 | Atlas Overland | 2,250 kg | 475 Nm | 860 mm | 2.86 m |
 | Tempest 501 | 4,020 kg | 1,080 Nm | 1,220 mm | 3.45 m |
 
-These are fictional diesel calibrations. The trucks have different turbo response, reduction ratios, suspension travel, braking and wheel inertia. Trail Classic uses the packaged mesh. The other bodies are generated at startup. Engine audio uses pitch and load variants of the existing three recordings.
+These are fictional diesel calibrations. The trucks have different turbo response, reduction ratios, suspension travel, braking and wheel inertia. Trail Classic uses the packaged mesh. Briar, Atlas and Tempest use Blender exports. Canyon is generated at startup. Engine audio uses pitch and load variants of the existing three recordings.
 
 Follow the orange markers north for 5.6 km from Amber Dunes to the summit. Press R to restart after finishing.  The camera lifts over rising ground. Five contact samples per tyre follow the same fine relief rendered on the road.
 
-One full day takes 24 minutes of running simulation. Press L to skip to dusk, night, dawn or noon. H or the clock button cycles Auto, Low, High and Off. Auto selects low beams at twilight. High beams are narrower with greater reach. The game starts at 16:00 in Auto.
+One full day takes 20 minutes of running simulation (10 minutes from sunrise to sunset and 10 overnight). Press L to skip to dusk, night, dawn or noon. H or the clock button cycles Auto, Low, High and Off. Auto selects low beams at twilight. High beams are narrower with greater reach. The game starts at 16:00 in Auto.
 
 Lift off W while moving in gear to feel engine braking. The HUD indicates substantial overrun torque. The automatic clutch releases near idle. Use G at low speed for stronger downhill control. S applies the service brakes and then selects reverse near standstill. Space applies the rear parking brake. The simulated diesel has a torque curve, flywheel inertia, idle governor, delayed boost, a rev limiter, four forward ratios and reverse. Parameters are estimates. The fuel gauge tracks simulated combustion. Restart restores starting fuel. Press R to refuel if empty. Press 2 for the right-hand driving position. For loose gravel, select Karu Pass in the Escape menu. Watch from Rear wheel or Top-down as you accelerate. Snow and sand throw lighter particles while gravel bounces. Press I to watch the suspension travel. Free extension uses 54, 74 or 235 kg equivalent unsprung mass per wheel depending on chassis.
 

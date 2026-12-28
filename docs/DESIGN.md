@@ -852,3 +852,9 @@ The playable roster in fleet.ts excludes Ruby and Titan. Their old dynamics rema
 The near pine instances cast filtered sun shadows within 146 m. Snow coverage uses terrain slope and a separate upward-facing mask on high rocks. Existing environment lighting feeds the clear-coat and metal materials. Fog uses 4 to 20 depth-dependent ray samples. Water spray uses GPU ballistic motion and drag from wheel launch data. The simulation still runs at 120 Hz.
 
 Instrumented Chrome runs at native 1920 by 1080 with scripted road following targeted 8 m/s. Average FPS and p95 frame times in ms were 119.6 / 9.5 in desert, 120.1 / 10.4 in wash, 119.9 / 10.5 in forest. After the final truck collider and trim edits, Tempest repeated the 46 m ford at 119.0 / 10.7 and 106 m snow route at 120.0 / 10.2. Occasional frames exceeded 16.67 ms. Short runs do not establish sustained minimums.
+
+## v1.1.7 cabin and solar timing
+
+Blender produces Briar, Atlas and Tempest in metres. GLB panels are grouped by material at load. Paint receives the existing wet and dirt shader. Named Head and Stop materials track the lighting and braking systems. Body and wheels remain separate. The truck has no bonnet in driver view. The three external shells still have dark opaque glass.
+
+The cockpit reuses seat positions, wheel pivot, gauges, controls, mirrors and hand animation. Each selection changes steering geometry, fascia, trim and instruments. Centre displays and the Atlas analogue clock follow simulation data. The solar clock advances one hour per 50 seconds of unpaused simulation, with sunrise at 06:00 and sunset at 18:00. Twilight and automatic headlights remain gradual.
