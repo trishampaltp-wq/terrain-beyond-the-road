@@ -1,4 +1,8 @@
 # Changelog
+## v1.1.6 garage and rendering
+
+Replaced Ruby and Titan in the playable roster with Briar 70, Atlas Overland and Tempest 501. Added procedural Canyon bodywork, shaded pine instances, slope-based snow, adaptive light shafts and GPU water spray. Trail Classic remains available. Tested vehicle dynamics, menu options and mesh bounds. Shared cockpit and dark exterior glass remain. Next work is vehicle-specific cockpit alignment. Resume from the tagged release with npm ci and npm test.
+
 ## v1.1.5 release
 
 Includes b1006ff. Press J to inspect the cabin or 2 to drive. All 80 regression tests passed. See docs/DESIGN.md for the five-route benchmark. Resolve the stable commit with git rev-list -1 v1.1.5. Resume on a branch from main for extended testing and cabin material refinement.

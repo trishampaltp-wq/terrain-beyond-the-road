@@ -56,3 +56,7 @@ Titan frame rails, coilovers, mounting brackets, differential covers and articul
 The v1.1.4 driver, chassis detailing, droplet pool, wave shaders and Silk Pass geometry are generated locally in project code. No new third-party assets.
 
 v1.1.5 cabin geometry, seat weave, controls and screen artwork were authored in code with the supplied interior photograph as visual reference. No photo pixels are embedded. Trim uses the existing vehicle panorama and grain map.
+
+## v1.1.6 vehicle artwork
+
+Briar 70, Atlas Overland and Tempest 501 use original procedural bodywork in src/coachwork.ts, based on the user-supplied short olive SUV, ivory expedition wagon and number 501 rally truck references. No photographs, manufacturer logos or sponsor artwork are bundled. Canyon uses the same local builder. The existing mud.glb tyre and panorama are reused. Trail Classic retains trail.glb. Superseded body files are retained for history and excluded from this bundle.

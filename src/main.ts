@@ -3,7 +3,7 @@ import { pipeline } from "./effects.ts";
 import { river } from "./river.ts";
 import { transmission } from "./brush.ts";
 import { passAssets } from "./pass.ts";
-import type { VehicleId } from "./fleet.ts";
+import { roster, type GarageId } from "./fleet.ts";
 import { Cycle, daylight, chassisPose, tyrePositions } from "./lighting.ts";
 import { weather } from "./weather.ts";
 import { navigation } from "./navigation.ts";
@@ -114,9 +114,10 @@ locks.onchange = () => {
   d.locks = locks.selectedIndex;
 };
 const bodyChoice = $("bodyChoice") as HTMLSelectElement;
-let hold = true;
+let hold = true,
+  finished = false;
 function pickBody() {
-  const id = bodyChoice.value as VehicleId;
+  const id = bodyChoice.value as GarageId;
   if (id !== d.vehicle) {
     d.configure(id);
     hold = true;
@@ -125,10 +126,11 @@ function pickBody() {
   selectBody(id);
   cockpit.paint.color.setHex(
     {
-      summit: 0x9d1426,
+      briar: 0x485331,
+      atlas: 0xefd7a7,
       classic: 0x365b51,
       pickup: 0xe6c399,
-      monster: 0xffac15,
+      tempest: 0xf1e6d2,
     }[id],
   );
 }
@@ -263,8 +265,7 @@ preset();
 const keys = new Set<string>(),
   dialog = document.querySelector("dialog")!;
 let acc = 0,
-  last = performance.now(),
-  finished = false;
+  last = performance.now();
 function pause() {
   keys.clear();
   if (dialog.open) dialog.close();
@@ -345,7 +346,9 @@ window.onkeydown = (e) => {
       break;
     case "Digit6":
     case "Digit7":
-      bodyChoice.value = e.code === "Digit6" ? "pickup" : "monster";
+    case "Digit8":
+    case "Digit9":
+      bodyChoice.value = roster[Number(e.code.slice(-1)) - 5];
       pickBody();
       views.set(0);
       break;

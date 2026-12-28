@@ -844,3 +844,9 @@ Chrome on RTX 5060 Ti, High preset, native 1920 × 1080 drawing buffer, dynamic 
 | Snowline | 106 | 120.0 | 13.5 | 1 |
 
 These isolated results describe short scripted runs. With another demanding game running, High averaged 43–97 FPS. A lighter native run with shadows, occlusion, mist, motion blur and bloom off measured 50 and 47 FPS in the first two desert drives. The competing workload ended during that run, so the remaining lighter tests are unsuitable for comparison.
+
+## v1.1.6 garage and renderer
+
+The playable roster in fleet.ts excludes Ruby and Titan. Their old dynamics remain available to regression tests. Wheel arches use axle centres, tyre radii and estimated static compression. Rounded body sections, glazing, trim and lamps are merged by material. The spare is body-mounted. Tempest uses a taller collision box. The cockpit remains shared and exterior glazing is opaque.
+
+The near pine instances cast filtered sun shadows within 146 m. Snow coverage uses terrain slope and a separate upward-facing mask on high rocks. Existing environment lighting feeds the clear-coat and metal materials. Fog uses 4 to 20 depth-dependent ray samples. Water spray uses GPU ballistic motion and drag from wheel launch data. The simulation still runs at 120 Hz.

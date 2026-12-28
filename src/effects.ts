@@ -103,17 +103,20 @@ export function pipeline(
  }
  if(flags.y>.5){
  vec3 ray=normalize(mat3(world)*p),origin=world[3].xyz;
- float stepM=min(length(p),40.)/20.;
+ float steps=clamp(ceil(length(p)*.6),4.,20.);
+ float stepM=min(length(p),40.)/steps;
  float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
  float shafts=0.,beams=0.;
  if(lit||power>0.)for(int i=0;i<20;i++){
+ if(float(i)>=steps)break;
  vec3 samplePos=origin+ray*(float(i)+jitter)*stepM;
  if(lit){
  vec3 uvz=(sunMatrix*vec4(samplePos,1.)).xyz;
  float margin=max(abs(uvz.x-.5),abs(uvz.y-.5));
  if(margin<.5 && uvz.z>0. && uvz.z<1.){
  float blocker=unpackRGBAToDepth(texture2D(sunDepth,uvz.xy));
- shafts+=step(uvz.z-.0002,blocker)*(1.-smoothstep(.36,.5,margin));
+ float density=.82+.18*sin(dot(samplePos,vec3(.13,.37,.27))+clock*.11);
+ shafts+=density*step(uvz.z-.0002,blocker)*(1.-smoothstep(.36,.5,margin));
  }
  }
  if(power>0.)for(int j=0;j<2;j++){

@@ -113,15 +113,21 @@ export class Views {
     }
     const target = p.clone();
     target.y +=
-      d.vehicle === "monster" ? 0.06 : d.vehicle === "pickup" ? 0.37 : 0.55;
+      d.vehicle === "tempest" ? 1.02 : d.vehicle === "pickup" ? 0.37 : 0.55;
     if (mode >= 3 && mode <= 7) {
       if (mode === 3) {
-        cam.position.copy(local(0, 1.04, -0.91));
+        cam.position.copy(
+          local(
+            0,
+            d.vehicle === "tempest" ? 1.62 : 1.04,
+            d.vehicle === "tempest" ? -2.55 : -0.91,
+          ),
+        );
         target.copy(local(0, 0.35, -10));
       }
       if (mode === 4 || mode === 5) {
         const sign = mode === 4 ? -1 : 1;
-        cam.position.copy(local(0, 0.2, sign * (d.car.spec.length + 0.24)));
+        cam.position.copy(local(0, 0.2, sign * (d.car.spec.length + 0.47)));
         target.copy(local(0, 0.14, sign * 10));
       }
       if (mode === 6 || mode === 7) {
@@ -219,7 +225,7 @@ export class Views {
       );
       if (mode !== 11)
         target.y +=
-          (d.vehicle === "monster" ? 0.28 : 0.62) *
+          (d.vehicle === "tempest" ? 0.38 : 0.62) *
           T.MathUtils.smoothstep(lift, -0.16, 0.24);
     }
     cam.lookAt(target);

@@ -196,7 +196,10 @@ export function land(
  float strata=sin(terrainPoint.y*2.74+sin(terrainPoint.x*.34)+breakup*12.+channel*5.);
  float erosion=texture2D(geology,terrainPoint.xz*.014+terrainPoint.y*vec2(.009,.004)).r;
  float crags=smoothstep(.22,.78,erosion*.65+channel*.35);
- float exposed=smoothstep(.09,.34,incline)*(1.-biome.y);
+ float cover=biome.y*smoothstep(.49,.84,hillNormal.y+.13*(breakup-.5)+.07*hillNormal.z);
+ float shed=biome.y-cover;
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.178,.168,.163)*mottling,shed);
+ float exposed=smoothstep(.09,.34,incline)*(1.-cover);
  diffuseColor.rgb*=1.+(stoneGrain-.88)*.69*closeUp+(mottling-.91)*.43+exposed*(.085*strata-.22+.19*crags);
  float patina=smoothstep(.28,.69,breakup*.64+channel*.36);
  diffuseColor.rgb*=mix(vec3(.94,.88,.81),vec3(1.05,1.045,1.04),patina);
@@ -266,8 +269,8 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
           "#include <roughnessmap_fragment>",
           `
  float detailFade=materials*(1.-smoothstep(47.,126.,length(cameraPosition-terrainPoint)));
- float snowDetail=detailFade*biome.y;
- float localDetail=detailFade*(1.-biome.y);
+ float snowDetail=detailFade*cover;
+ float localDetail=detailFade*(1.-cover);
  vec3 soilBump=vec3(0.);
  float soilRough=.94;
  if(localDetail>.001){
@@ -351,13 +354,13 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
           shader.uniforms.boulderNormal = { value: maps[1] };
         }
         shader.vertexShader =
-          "varying vec3 rockPoint; varying float rockHeight;\n" +
+          "varying vec3 rockPoint; varying float rockHeight,rockUp;\n" +
           shader.vertexShader.replace(
             "#include <begin_vertex>",
-            "#include <begin_vertex>\nrockHeight=position.y;rockPoint=(instanceMatrix*vec4(position,1.)).xyz;",
+            "#include <begin_vertex>\nrockUp=normalize(transpose(inverse(mat3(instanceMatrix)))*normal).y;rockHeight=position.y;rockPoint=(instanceMatrix*vec4(position,1.)).xyz;",
           );
         shader.fragmentShader =
-          "uniform highp sampler2DArray boulderColor,boulderNormal;varying vec3 rockPoint; varying float rockHeight;\n" +
+          "uniform highp sampler2DArray boulderColor,boulderNormal;varying vec3 rockPoint; varying float rockHeight,rockUp;\n" +
           shader.fragmentShader.replace(
             "#include <color_fragment>",
             `#include <color_fragment>
@@ -371,6 +374,8 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
  vec3 graniteColor=texture(boulderColor,vec3(cliffUV,2.)).rgb;
  diffuseColor.rgb=mix(diffuseColor.rgb,graniteColor*vec3(.77,.85,.89)*(.58+.51*grain),.83);
  diffuseColor.rgb*=mix(vec3(1.),vec3(.48,.61,.275),smoothstep(.42,.85,grain*.44+rockHeight*.6)*smoothstep(.0,.82,sin(r.x+r.z)));
+ float cap=smoothstep(2500.,2630.,-r.z)*smoothstep(.47,.89,rockUp+.21*(grain-.5));
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.71,.79,.88)*(.87+.19*grain),cap);
  `,
           );
       };
@@ -1056,6 +1061,15 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
           cell.mesh.geometry = closeGrass;
         else if (cell.mesh.geometry === closeGrass && dist > 43 ** 2)
           cell.mesh.geometry = tuft;
+        // Reuse the same instanced groups for nearby sun shadow passes.
+        if (
+          cell.mesh.geometry === woodsGeometry ||
+          cell.mesh.geometry === nearFir ||
+          cell.mesh.geometry === snowFans ||
+          cell.mesh.geometry === snowBarkGeometry ||
+          cell.mesh.geometry === barkGeometry
+        )
+          cell.mesh.castShadow = dist < 146 ** 2;
         if (cell.mesh.geometry === woodsGeometry && dist < 145 ** 2)
           cell.mesh.geometry = nearFir;
         else if (cell.mesh.geometry === nearFir && dist > 168 ** 2)

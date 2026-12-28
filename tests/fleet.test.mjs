@@ -15,7 +15,7 @@ function rig() {
   d.car.sampleSurface = () => "Gravel";
   return d;
 }
-for (const id of ["pickup", "monster"]) {
+for (const id of ["pickup", "monster", "briar", "atlas", "tempest"]) {
   test(
     id + " carries static weight, shifts, coasts, brakes and reverses",
     () => {

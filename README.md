@@ -1,6 +1,6 @@
 # PROJECT TERRAIN — Beyond the Road
 
-Private browser-based off-road driving simulator. The [design brief](docs/DESIGN.md) describes the intended game. See [progress](PROGRESS.md) for implemented features. v1.1.5 connects desert dunes, mountain trails and a snowy summit.
+Private browser-based off-road driving simulator. The [design brief](docs/DESIGN.md) describes the intended game. See [progress](PROGRESS.md) for implemented features. v1.1.6 connects desert dunes, mountain trails and a snowy summit.
 
 Use Git, Git LFS and Node 24. Run `git lfs install --local` after cloning. Keep simulation and rendering in src, tests in tests and asset provenance in [assets](assets/README.md).
 
@@ -34,15 +34,17 @@ Inspect a milestone safely with `git worktree add --detach ../terrain-review v0.
 
 Run npm ci and npm run dev, then open the local URL. For offline play run npm run build and open dist/index.html in a WebGL2 browser. Run npm test for the fixed-step driving suite.
 
-Click the driving area once to lock the mouse. Move it to orbit, or look around in the cabin. Escape releases the pointer. Dragging works without pointer lock. Press 1 to return to chase. Press 6 for the Canyon pickup or 7 for the Titan monster truck. Escape > Vehicle selects any of the four models. Changing model recovers the vehicle on the current trail and applies the arrival brake. Press W to move. All four share the right-hand cockpit layout. The SUVs use the same chassis.
+Click the driving area once to lock the mouse. Move it to orbit, or look around in the cabin. Escape releases the pointer. Dragging works without pointer lock. Press 1 to return to chase. Press 6 for Canyon, 7 for Briar 70, 8 for Atlas Overland or 9 for Tempest 501. Escape > Vehicle includes Trail Classic. Switching vehicles recovers on the current trail with the brake held. Press W to start. All five share the right-hand cockpit.
 
 | Vehicle | Mass | Peak torque target | Tyre diameter | Wheelbase |
 | --- | --- | --- | --- | --- |
-| Summit V / Trail Classic | 1,950 kg | 365 Nm | 810 mm | 2.36 m |
+| Trail Classic | 1,950 kg | 365 Nm | 810 mm | 2.36 m |
 | Canyon pickup | 2,480 kg | 530 Nm | 904 mm | 2.97 m |
-| Titan monster truck | 4,370 kg | 1,420 Nm | 1,710 mm | 3.36 m |
+| Briar 70 | 1,650 kg | 320 Nm | 780 mm | 2.22 m |
+| Atlas Overland | 2,250 kg | 475 Nm | 860 mm | 2.86 m |
+| Tempest 501 | 4,020 kg | 1,080 Nm | 1,220 mm | 3.45 m |
 
-These are fictional diesel calibrations. The trucks have different turbo response, reduction ratios, suspension travel, braking and wheel inertia. All geometry is generated locally. Engine audio uses pitch and load variants of the existing three recordings.
+These are fictional diesel calibrations. The trucks have different turbo response, reduction ratios, suspension travel, braking and wheel inertia. Trail Classic uses the packaged mesh. The other bodies are generated at startup. Engine audio uses pitch and load variants of the existing three recordings.
 
 Follow the orange markers north for 5.6 km from Amber Dunes to the summit. Press R to restart after finishing.  The camera lifts over rising ground. Five contact samples per tyre follow the same fine relief rendered on the road.
 
@@ -88,7 +90,7 @@ Generated trees and rocks share placement with src/obstacles.ts. A moving 3 by 3
 
 The game opens with the Alpine Green SUV. Use [ and ] for the left and right indicators, X for hazards, H for the headlight cycle and 2 for the driver seat. The side and centre mirrors refresh in rotation. Detailed hardware drops out beyond 17 m and the cockpit beyond 14 m.
 
-### Titan suspension inspection
+### Archived Titan suspension inspection (through v1.1.5)
 
 Press 7 to select Titan. Use Orbit and lower the camera behind the truck to view both shocks, spring seats, axle and four-link mounts. Drive slowly over uneven ground to watch the axle tilt between the simulated hubs.
 

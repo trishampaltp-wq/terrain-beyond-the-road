@@ -21,6 +21,52 @@ const suv = {
   footprint: 1,
 };
 export const fleet = {
+  briar: {
+    ...suv,
+    mass: 1650,
+    base: 2.22,
+    length: 1.83,
+    bodyWidth: 0.85,
+    halfTrack: 0.79,
+    radius: 0.39,
+    torque: 320,
+  },
+  atlas: {
+    ...suv,
+    mass: 2250,
+    base: 2.86,
+    length: 2.3,
+    bodyWidth: 0.93,
+    halfTrack: 0.86,
+    radius: 0.43,
+    torque: 475,
+    rest: 0.49,
+    spring: 42200,
+    damper: 3800,
+    tank: 92,
+  },
+  tempest: {
+    ...suv,
+    mass: 4020,
+    base: 3.45,
+    length: 2.78,
+    bodyWidth: 1.18,
+    halfTrack: 1.04,
+    radius: 0.61,
+    rest: 0.73,
+    spring: 64600,
+    damper: 5900,
+    hub: 98,
+    travel: 0.46,
+    inertia: 11,
+    torque: 1080,
+    peak: 1820,
+    final: 1.42,
+    tank: 185,
+    footprint: 1.52,
+    flywheel: 1.2,
+  },
+  // Legacy physics fixtures remain available for regression comparisons.
   summit: suv,
   classic: suv,
   pickup: {
@@ -67,3 +113,12 @@ export const fleet = {
   },
 };
 export type VehicleId = keyof typeof fleet;
+
+export const roster = [
+  "classic",
+  "pickup",
+  "briar",
+  "atlas",
+  "tempest",
+] as const;
+export type GarageId = (typeof roster)[number];

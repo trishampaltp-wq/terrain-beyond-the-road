@@ -48,7 +48,7 @@ export class Engine {
     const now = this.ctx.currentTime;
     const rpm =
         d.rpm *
-        (d.vehicle === "monster" ? 0.78 : d.vehicle === "pickup" ? 0.92 : 1),
+        (d.vehicle === "tempest" ? 0.78 : d.vehicle === "pickup" ? 0.92 : 1),
       load = d.engine.cut ? 0 : d.throttle * (0.74 + 0.26 * d.engine.boost),
       blend = Math.min(1, Math.max(0, (rpm - 900) / 1250));
     const shift = this.gear !== d.gear;

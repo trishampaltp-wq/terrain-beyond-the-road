@@ -96,7 +96,7 @@ export class Drive {
     this.car.addToWorld(this.world);
     this.reset(0);
   }
-  vehicle: VehicleId = "summit";
+  vehicle: VehicleId = "classic";
   configure(id: VehicleId) {
     const s = fleet[id],
       b = this.body;
@@ -104,9 +104,10 @@ export class Drive {
     this.car.spec = s;
     b.mass = s.mass;
     b.removeShape(b.shapes[0]);
+    const halfHeight = id === "tempest" ? 1.13 : 0.62;
     b.addShape(
-      new Box(new Vec3(s.bodyWidth, 0.62, s.length)),
-      new Vec3(0, 0.36, 0),
+      new Box(new Vec3(s.bodyWidth, halfHeight, s.length)),
+      new Vec3(0, halfHeight - 0.26, 0),
     );
     b.updateMassProperties();
     this.car.wheelInfos.forEach((w, i) => {

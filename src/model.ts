@@ -1,5 +1,4 @@
-import { titanFrame } from "./titan.ts";
-import { fleet, type VehicleId } from "./fleet.ts";
+import { fleet, roster, type GarageId } from "./fleet.ts";
 import { finishPaint } from "./finish.ts";
 import hdr from "../assets/pass/dawn.hdr?url";
 import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
@@ -86,9 +85,7 @@ function bake(g: T.Group) {
 }
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import wheelUrl from "../assets/fleet/mud.glb?url";
-import canyonUrl from "../assets/fleet/pickup.glb?url";
-import titanUrl from "../assets/fleet/monster.glb?url";
-import summitUrl from "../assets/fleet/summit.glb?url";
+import { coachwork } from "./coachwork.ts";
 import classicUrl from "../assets/fleet/trail.glb?url";
 import { trail } from "./trail.ts";
 
@@ -99,12 +96,6 @@ export async function vehicle() {
     wheels = Array.from({ length: 4 }, () => new T.Group());
   const gold = metal(0xb4812a);
   const loader = new GLTFLoader();
-  const urls = {
-    pickup: canyonUrl,
-    classic: classicUrl,
-    monster: titanUrl,
-    summit: summitUrl,
-  };
   const brake = { value: 0 },
     beam = { value: 0 };
   const tread = await loader.loadAsync(wheelUrl);
@@ -115,106 +106,96 @@ export async function vehicle() {
     wheels,
     panorama,
   );
-  const models = await Promise.all(
-    (Object.keys(urls) as VehicleId[]).map(async (id) => {
-      if (id === "classic") return classic;
-      const { scene } = await loader.loadAsync(urls[id]);
-      const spec = fleet[id],
-        body = scene.getObjectByName("Body") as T.Mesh;
-      const src = body.material as T.MeshStandardMaterial;
-      const paintwork = new T.MeshPhysicalMaterial({
-        map: src.map,
-        normalMap: src.normalMap,
-        roughnessMap: src.roughnessMap,
-        metalnessMap: src.metalnessMap,
-        metalness: src.metalness,
-        roughness: src.roughness,
-        envMap: panorama,
-        clearcoat: 0.28,
-        clearcoatRoughness: 0.32,
-        side: T.DoubleSide,
-      });
-      const coat = finishPaint([paintwork]);
-      const film = paintwork.onBeforeCompile;
-      paintwork.onBeforeCompile = (s, r) => {
-        film.call(paintwork, s, r);
-        s.uniforms.stopPower = brake;
-        s.uniforms.beamPower = beam;
-        s.fragmentShader =
-          "uniform float stopPower,beamPower;\n" +
-          s.fragmentShader.replace(
-            "#include <emissivemap_fragment>",
-            `#include <emissivemap_fragment>
-       float rear=step(panel.z,-1.25)*smoothstep(.59,.74,abs(panel.x))*smoothstep(.12,.35,diffuseColor.r-max(diffuseColor.g,diffuseColor.b));
-       float front=step(1.32,panel.z)*(1.-smoothstep(1.22,1.56,panel.y))*smoothstep(.46,.68,abs(panel.x))*smoothstep(.33,.75,min(diffuseColor.r,diffuseColor.g));
-       totalEmissiveRadiance+=vec3(1.,.016,.003)*rear*stopPower+vec3(1.,.91,.72)*front*beamPower;`,
-          );
-      };
-      body.material = paintwork;
-      body.rotation.y = Math.PI;
-      // Keep wheel arches at the axle centres while fitting front and rear overhangs.
-      const vertices = body.geometry.attributes.position;
-      body.geometry.computeBoundingBox();
-      const box = body.geometry.boundingBox!;
-      for (let i = 0; i < vertices.count; i++) {
-        const z = vertices.getZ(i),
-          end = z > 0 ? box.max.z : -box.min.z;
-        if (Math.abs(z) > 1)
-          vertices.setZ(
-            i,
-            Math.sign(z) *
-              (1 +
-                ((Math.abs(z) - 1) * ((2 * spec.length) / spec.base - 1)) /
-                  (end - 1)),
-          );
-      }
-      body.geometry.computeBoundingSphere();
-      body.scale.set(
-        spec.bodyWidth / Math.max(box.max.x, -box.min.x),
-        id === "pickup" ? 0.405 : id === "monster" ? 0.73 : spec.radius,
-        spec.base / 2,
-      );
-      body.position.y =
-        0.02 -
-        spec.rest +
-        (spec.mass * 9.81) / (4 * spec.spring) +
-        (id === "pickup" ? -0.034 : id === "monster" ? -0.12 : 0);
-      body.castShadow = body.receiveShadow = true;
-      g.add(body);
-      const bounds = new T.Box3().setFromBufferAttribute(
-        tyre.geometry.attributes.position as T.BufferAttribute,
-      );
-      const size = bounds.getSize(new T.Vector3());
-      tyre.geometry.center();
-      const tyres = wheels.map((w, i) => {
-        const t = tyre.clone();
-        t.scale.set(
-          ((i % 2 ? -1 : 1) * (id === "monster" ? 0.72 : 0.27)) / size.x,
-          (2 * spec.radius) / size.y,
-          (2 * spec.radius) / size.z,
-        );
-        t.castShadow = t.receiveShadow = true;
-        w.add(t);
-        return t;
-      });
-      return { id, body, tyres, paintwork, coat };
-    }),
+  const bounds = new T.Box3().setFromBufferAttribute(
+    tyre.geometry.attributes.position as T.BufferAttribute,
   );
+  const size = bounds.getSize(new T.Vector3());
+  tyre.geometry.center();
+  const models = roster.map((id) => {
+    if (id === "classic") return classic;
+
+    const spec = fleet[id],
+      { body, paintwork, light } = coachwork(id, panorama);
+    const coat = finishPaint([paintwork]);
+    g.add(body);
+
+    const width = id === "tempest" ? 0.4 : 0.27;
+    const vintage = id === "atlas" || id === "briar";
+    const rim = new T.MeshStandardMaterial({
+      color: 0xf6e2b7,
+      metalness: 0.48,
+      roughness: 0.37,
+      envMap: panorama,
+    });
+    const chrome = new T.MeshStandardMaterial({
+      color: 0xdce0e1,
+      metalness: 0.86,
+      roughness: 0.2,
+      envMap: panorama,
+    });
+    const tyres = wheels.map((w, i) => {
+      const t = tyre.clone();
+      t.scale.set(
+        ((i % 2 ? -1 : 1) * width) / size.x,
+        (2 * spec.radius) / size.y,
+        (2 * spec.radius) / size.z,
+      );
+      t.castShadow = t.receiveShadow = true;
+      const unit = new T.Group();
+      unit.add(t);
+      if (vintage) {
+        for (const side of [-1, 1]) {
+          const cap = new T.Mesh(
+            new T.SphereGeometry(spec.radius * 0.27, 24, 12),
+            chrome,
+          );
+          cap.scale.x = 0.45;
+          cap.position.x = side * 0.149;
+          const lip = new T.Mesh(
+            new T.TorusGeometry(
+              spec.radius * 0.38,
+              spec.radius * 0.103,
+              12,
+              36,
+            ),
+            rim,
+          );
+          lip.rotation.y = Math.PI / 2;
+          lip.position.x = side * 0.13;
+          unit.add(cap, lip);
+        }
+      }
+      w.add(unit);
+      return unit;
+    });
+    if (vintage || id === "tempest") {
+      const spare = tyres[0].clone();
+      spare.rotation.y = Math.PI / 2;
+      spare.position.set(
+        0,
+        id === "tempest" ? 1.19 : 0.59,
+        spec.length + width / 2 - 0.047,
+      );
+      body.add(spare);
+    }
+    return { id, body, tyres, paintwork, coat, light };
+  });
   let active = models[0];
-  function selectBody(id: VehicleId) {
+  function selectBody(id: GarageId) {
     for (const model of models) {
       model.body.visible = model.id === id;
       for (const t of model.tyres) t.visible = model.body.visible;
       if (model.body.visible) active = model;
     }
   }
-  selectBody("summit");
+  selectBody("classic");
   const coat: typeof active.coat = (d, dt) => {
     active.coat(d, dt);
     brake.value = d.braking ? 2.5 : beam.value ? 0.68 : 0.06;
   };
   function lights(mode: number, dark: number) {
     beam.value = mode === 2 ? 3 : mode ? 1.5 : 0;
+    if (active.id !== "classic") active.light(beam.value, brake.value, dark);
     active.paintwork.envMapIntensity = 0.44 * (1 - 0.94 * dark);
   }
 
@@ -248,7 +229,6 @@ export async function vehicle() {
       a = new T.Vector3(),
       b = new T.Vector3();
     return () => {
-      damper.visible = active.id !== "monster";
       if (!damper.visible) return;
       const track = fleet[active.id].halfTrack;
       const sign = i % 2 ? 1 : -1;
@@ -287,7 +267,6 @@ export async function vehicle() {
       right = new T.Vector3(),
       across = new T.Vector3(1, 0, 0);
     return () => {
-      axle.visible = active.id !== "monster";
       if (!axle.visible) return;
       g.worldToLocal(left.copy(wheels[i].position));
       g.worldToLocal(right.copy(wheels[i + 1].position));
@@ -343,7 +322,7 @@ export async function vehicle() {
       origin = new T.Vector3(0, -0.135, 0),
       forward = new T.Vector3(0, 0, 1);
     return () => {
-      mesh.visible = active.id === "pickup" || active.id === "summit";
+      mesh.visible = active.id !== "classic";
       if (!mesh.visible) return;
       end.lerpVectors(
         wheels[i].position,
@@ -356,12 +335,9 @@ export async function vehicle() {
       mesh.quaternion.setFromUnitVectors(forward, end.sub(origin).normalize());
     };
   });
-  const titan = titanFrame(g, wheels, bake);
   function alignAxles() {
-    belly.visible = active.id !== "monster";
     belly.scale.z = fleet[active.id].length / 1.93;
     for (const move of shafts) move();
-    titan(active.id === "monster");
     for (const update of runningGear) update();
     for (const update of shocks) update();
   }
