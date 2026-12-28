@@ -25,6 +25,7 @@ const tyre = () => ({
 });
 
 export class Chassis extends RaycastVehicle {
+  condition = 1;
   spec = fleet.summit;
   tyres = Array.from({ length: 4 }, tyre);
   sampleSurface: (x: number, z: number, y: number) => Surface = () => "Gravel";
@@ -200,7 +201,7 @@ export class Chassis extends RaycastVehicle {
           w.raycastResult.body?.shapes[0] instanceof ConvexPolyhedron
             ? "Rock"
             : this.sampleSurface(p.x, p.z, p.y);
-        const mu = compounds[t.surface].mu;
+        const mu = compounds[t.surface].mu * this.condition;
         t.grip =
           mu *
           t.load *

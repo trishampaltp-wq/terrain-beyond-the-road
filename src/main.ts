@@ -1,3 +1,4 @@
+import { expedition } from "./expedition.ts";
 import { shadowRig } from "./shadows.ts";
 import { pipeline } from "./effects.ts";
 import { river } from "./river.ts";
@@ -57,8 +58,17 @@ const d = new Drive(),
     new WorkerTerrain(),
     pass.maps,
   ),
-  { panorama, g, wheels, classic, lights, selectBody, alignAxles, coat } =
-    await vehicle();
+  {
+    repaint,
+    panorama,
+    g,
+    wheels,
+    classic,
+    lights,
+    selectBody,
+    alignAxles,
+    coat,
+  } = await vehicle();
 const soil = d.car.soil,
   storageKey = "terrain.ruts.v1";
 let saved = 0;
@@ -290,7 +300,36 @@ if (location.hash !== "#desert") {
   d.reset(-1020, 0);
 }
 syncControls();
+const career = await expedition(
+  d,
+  scene,
+  (id) => {
+    bodyChoice.value = id;
+    pickBody();
+  },
+  (z, path) => {
+    d.reset(z, path);
+    hold = true;
+    views.set(0);
+    finished = false;
+    if (dialog.open) pause();
+  },
+  (color) => {
+    repaint(color);
+    if (color) cockpit.paint.color.set(color);
+  },
+);
+if (location.hash === "#desert") {
+  career.cancel();
+  d.reset(2100, 0);
+}
+bodyChoice.onchange = () => {
+  pickBody();
+  career.sync();
+  career.persist();
+};
 const navigate = navigation(d, (s, id) => {
+  career.cancel();
   if (s === 354 || s === 1020) {
     bodyChoice.value = s === 354 ? "pickup" : "classic";
     pickBody();
@@ -304,6 +343,7 @@ const navigate = navigation(d, (s, id) => {
 dialog.oncancel = (e) => e.preventDefault();
 $("pause").onclick = $("resume").onclick = pause;
 $("restart").onclick = () => {
+  career.cancel();
   d.fuel = 0.86;
   d.reset(2100, 0);
   hold = true;
@@ -356,9 +396,13 @@ window.onkeydown = (e) => {
     case "KeyI":
       $("telemetry").hidden = !$("telemetry").hidden;
       break;
+    case "KeyN":
+      career.attach();
+      break;
     case "Digit5":
     case "Digit3":
     case "Digit4":
+      career.cancel();
       if (e.code === "Digit5") {
         d.setDrive("4WD");
         d.low = true;
@@ -467,11 +511,13 @@ function frame(now: number) {
   acc += elapsed;
   last = now;
   while (acc >= dt) {
-    if (keys.has("KeyW") || keys.has("KeyS")) hold = false;
+    career.step(dt, keys.has("KeyU"));
+    if (keys.has("KeyW") || keys.has("KeyS") || keys.has("KeyU")) hold = false;
     if (views.mode === 14 || hold) d.step(0, 0, true);
     else d.step(axis("W", "S"), axis("A", "D"), keys.has("Space"));
     acc -= dt;
   }
+  career.frame(elapsed);
   g.position.copy(d.body.position);
   g.quaternion.copy(d.body.quaternion);
   wheels.forEach((w, i) => {

@@ -290,7 +290,12 @@ export async function vehicle() {
       return { id, body, tyres, paintwork, coat, light };
     }),
   );
+  const originals = models.map((m) => m.paintwork.color.clone());
   let active = models[0];
+  function repaint(color: string) {
+    if (color) active.paintwork.color.set(color);
+    else active.paintwork.color.copy(originals[models.indexOf(active)]);
+  }
   function selectBody(id: GarageId) {
     for (const model of models) {
       model.body.visible = model.id === id;
@@ -491,6 +496,16 @@ export async function vehicle() {
     for (const update of runningGear) update();
     for (const update of shocks) update();
   }
-  return { panorama, g, wheels, classic, lights, selectBody, alignAxles, coat };
+  return {
+    repaint,
+    panorama,
+    g,
+    wheels,
+    classic,
+    lights,
+    selectBody,
+    alignAxles,
+    coat,
+  };
 }
 export { box, part, disc, bake, metal };

@@ -17,6 +17,7 @@ export class Drive {
     indexUpAxis: 1,
     indexForwardAxis: 2,
   });
+  power = 1;
   speed = 0;
   steer = 0;
   sensitivity = 1;
@@ -235,7 +236,8 @@ export class Drive {
         i,
       );
       this.car.applyEngineForce(
-        (force * (i < 2 ? this.frontShare : 1 - this.frontShare)) / 2,
+        (force * this.power * (i < 2 ? this.frontShare : 1 - this.frontShare)) /
+          2,
         i,
       );
       this.car.setBrake(

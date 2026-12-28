@@ -1,4 +1,12 @@
 # Development progress
+## v1.3.0 Contracts and recovery
+
+Open Escape then Contracts and garage. Choose supply, ice, ascent, survey or winch training. Drive through four orange gates. N attaches or releases a ray-tested anchor and U reels. Contract damage reduces power and grip. Repair, repaint or spend credits on torque. IndexedDB and localStorage preserve career and trail position. Verified 8.2 kN pull and contract reload in Chrome. Short 1080p samples averaged 118.2 and 119.9 FPS.
+
+Known limits and pending work. Loads reduce available acceleration. No physical cargo pickup, stranded NPC rescue, procedural mission generation, full upgrades or save transfer across browser origins.
+
+Next. Optimize UI and startup. Resume from the tag on a feature branch after git lfs pull and npm ci. Resolve the release commit with git rev-list -1 v1.3.0.
+
 ## v1.2.0 Environmental rendering
 
 Periodic sediment transport on the material field, world-space rotated texture blending, rock fissures, slope moss, forest spacing, shore foam and atmospheric scattering approximation. Vintage seat ribs and rally harnesses follow the reference sheets. Matched short Chrome samples at 1080p averaged 118.7 and 120.1 FPS.
