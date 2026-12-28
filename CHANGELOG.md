@@ -1,4 +1,8 @@
 # Changelog
+## v1.1.7 release
+
+Includes b8442c2. All 95 tests passed. Inspected five vehicles in Chrome at 1920 by 1080, including the driver and centred dashboard cameras. The 20-minute cycle is covered by simulation tests. Resolve the stable commit with git rev-list -1 v1.1.7. Resume on a new branch from main for interior and glazing work.
+
 ## v1.1.7 vehicle and daylight update
 
 Added three Blender vehicle bodies, distinct right-hand steering wheels and dashboard fittings, and a working Atlas clock. Removed the bonnet strips and seated the wipers on a continuous seal. Day and night each take 600 simulation seconds. Added tests for Blender geometry and the solar clock. Shared cockpit structure and opaque exterior glazing remain. Next step is fitting visible interiors to the exterior windows. Resume with git lfs pull, npm ci and npm test.
