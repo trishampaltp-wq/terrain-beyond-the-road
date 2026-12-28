@@ -292,9 +292,25 @@
         cursor: pointer;
         color: #ffb274;
       }
-    </style>
+
+#boot{position:fixed;inset:0;z-index:20;display:grid;align-content:end;padding:8vh 8vw;background:linear-gradient(15deg,#081117f5,#17232799 50%,transparent),radial-gradient(ellipse at 70% 0%,#bf9260,#1a323b 62%)}
+#boot h1{font:italic 950 clamp(42px,8vw,106px)/.92 Arial;margin:12px 0;letter-spacing:-.06em}
+#boot small,#landing small{letter-spacing:.24em;color:#ffc17e}
+#boot progress{width:min(440px,80vw);accent-color:#ff843c;margin:22px 0}
+#landing{position:fixed;inset:0;z-index:10;padding:12vh 7vw;background:linear-gradient(90deg,#07121aed,transparent 80%);display:flex;align-items:start;justify-content:center;flex-direction:column;gap:10px}
+#landing h1{font:italic 950 clamp(44px,6vw,99px)/1 Arial;letter-spacing:-.06em;margin:7px 0 17px}
+#landing button{width:min(272px,80vw);padding:13px 20px;text-align:left;font-weight:bold;font-size:15px;background:#111b22de}
+#landing button:first-of-type,#landing button:hover{background:#ff8538;color:#121c20}
+#landing[hidden],#boot[hidden],body.home main,body.home #tracker{display:none}
+dialog{max-height:88dvh;overflow:auto}dialog select{max-width:57%}dialog summary{padding:4px 0}
+#runtime{position:fixed;left:12px;bottom:8px;z-index:25;background:#32190c;color:white}
+@media(max-height:540px){#landing{padding:4vh 5vw;gap:3px}#landing button{padding:7px 16px}}
+</style>
   </head>
   <body>
+<div id="boot"><small>BEYOND THE ROAD</small><h1>TERRAIN</h1><progress id="loading" value="1" max="5"></progress><div id="phase">Checking graphics</div></div>
+<div id="runtime" role="alert"></div>
+<section hidden id="landing"><small>BEYOND THE ROAD</small><h1>TERRAIN</h1><button id="continue">Continue</button><button id="free">Free roam</button><button id="garageMenu">Contracts &amp; garage</button><button id="optionsMenu">Settings</button><button id="newGame">New career</button></section>
     <main>
       <header>
         <section>
@@ -395,7 +411,7 @@
     </main>
     <div id="tracker" style="position:fixed;top:14%;left:50%;transform:translateX(-50%);color:white;text-shadow:0 2px 4px black;font:700 15px system-ui;pointer-events:none"></div>
     <dialog>
-      <small>PROJECT TERRAIN &nbsp; / &nbsp; 1.3.0 ALPINE</small>
+      <small>PROJECT TERRAIN &nbsp; / &nbsp; 1.4.0 ALPINE</small>
       <h1>Drive paused</h1>
       <details id="jobs"><summary>Contracts &amp; garage</summary>
       <div id="wallet"></div><label>Contract<select id="contract"></select></label>
@@ -470,7 +486,8 @@
       </p>
       <details id="graphics">
         <summary>Graphics settings</summary>
-        <div id="features"></div>
+        <label>Profile<select id="profile"><option>Low</option><option>Medium</option><option selected>High</option><option>Ultra</option><option>Cinematic</option><option>Custom</option></select></label>
+<div id="tuning"></div><div id="features"></div>
         <label
           >Exposure<input
             id="exposure"
@@ -481,7 +498,7 @@
             value="1.06"
         /></label>
       </details>
-      <button id="clearRuts">Clear ruts</button>
+      <details><summary>Driving keys</summary><div id="bindings"></div></details><button id="home">Main menu</button><details><summary>Credits and licenses</summary><pre id="licenses" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details><button id="clearRuts">Clear ruts</button>
       <small id="rutStatus">Local tracks</small><br /><button id="resume">
         Resume</button
       ><button id="restart">Restart</button

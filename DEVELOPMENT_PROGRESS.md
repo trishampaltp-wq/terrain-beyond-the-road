@@ -1,4 +1,12 @@
 # Development progress
+## v1.4.0 Production optimization and browser beta
+
+Main menu, staged startup, concurrent loading, shader warm-up, WebGL2 checks, context recovery, key alternatives, six graphics profiles and independent settings. Added runtime credits, frame and GPU timings and static hosting configuration. Chrome restored the Ford contract after forced context loss. High at native 1080p averaged 118.9 FPS on Tempest and 120 on Canyon over short runs.
+
+Known limits and pending work. Beta. No production cutover. Firefox, WebKit, Lighthouse, extended profiling, long-session memory and independent asset rights verification remain untested. Compression codecs, physics interpolation, full controls editor and earlier open items remain pending.
+
+Next. Run cross-browser staging and long-session validation before switching traffic. Resume from the tag on a feature branch after git lfs pull and npm ci. Resolve the release commit with git rev-list -1 v1.4.0.
+
 ## v1.3.0 Contracts and recovery
 
 Open Escape then Contracts and garage. Choose supply, ice, ascent, survey or winch training. Drive through four orange gates. N attaches or releases a ray-tested anchor and U reels. Contract damage reduces power and grip. Repair, repaint or spend credits on torque. IndexedDB and localStorage preserve career and trail position. Verified 8.2 kN pull and contract reload in Chrome. Short 1080p samples averaged 118.2 and 119.9 FPS.

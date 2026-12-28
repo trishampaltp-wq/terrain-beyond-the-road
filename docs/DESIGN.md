@@ -870,3 +870,11 @@ The tread and alloy meshes rotate with the Cannon wheel. The caliper cancels loc
 ## Roadmap audit and publishing
 
 At 079e23c the web project includes five vehicle configurations, 120 Hz Cannon physics, two-link driver IK, an offline Vite build, streaming terrain workers, instanced forests, shadow and water passes. It lacks mission progression and save storage. The only authorized remote is trishampaltp-wq/terrain-beyond-the-road. For the owner-authorized public repository append --public to the finish command. The default remains private. Both paths verify visibility before and after pushing. Never stage credentials or local builds.
+
+## v1.4.0 browser beta
+
+Use the main menu or append #drive for immediate play. The player can continue at the nearest trail point, open contracts, choose free roam, or confirm a career reset. Press Escape to pause and I to see frame timing. W/S/A/D and Space have optional arrow and left Shift alternatives. Local save keys are scoped to browser storage. File URLs may not share saves across file paths. Browser storage removal can erase progress.
+
+The loader reflects initialization stages and waits for shader compilation. Context restoration reloads the page using the saved trail position. The HDR pass uses selectable multisampling when available. The scenery slider changes culling of instanced clusters. Grass density excludes collision obstacles. Texture filtering adjusts anisotropy. Haze, adaptive scaling, water refraction refresh, shadows, AO and reflections are individually adjustable. GPU queries sample the main render pass every 20 frames when available. The frame percentile uses active simulation intervals capped at 120 ms.
+
+Build with Node 24 and hydrated Git LFS assets. The static hosting configuration publishes dist. Serve with HTTPS, compression, and revalidation for index.html. Keep the previous deployment accessible and verify clean load, saved career migration, a wet crossing, pause, and recovery on staging before switching traffic. No production host was changed as part of this release.

@@ -334,6 +334,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
     x: number;
     z: number;
     limit: number;
+    capacity: number;
     rock: boolean;
   }[] = [];
   const batches: T.InstancedMesh[] = [];
@@ -1041,6 +1042,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
       )
         brush.register(mesh, mesh.geometry !== tuft);
       clusters.push({
+        capacity: mesh.count,
         mesh,
         x: (a + 0.5) * cellSize,
         z: (b + 0.5) * cellSize,
@@ -1070,12 +1072,18 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
     caustics,
     materials,
     brush,
-    update: (x: number, z: number) => {
+    update: (x: number, z: number, density = 1, reach = 1) => {
       update(x, z);
       refine(x, z);
       for (const cell of clusters) {
         const dist = (cell.x - x) ** 2 + (cell.z - z) ** 2;
-        cell.mesh.visible = dist < cell.limit ** 2;
+        cell.mesh.visible = dist < (cell.limit * reach) ** 2;
+        if (
+          cell.mesh.geometry === tuft ||
+          cell.mesh.geometry === closeGrass ||
+          cell.mesh.geometry === twigs
+        )
+          cell.mesh.count = Math.floor(cell.capacity * density);
         if (cell.mesh.geometry === tuft && dist < 36 ** 2)
           cell.mesh.geometry = closeGrass;
         else if (cell.mesh.geometry === closeGrass && dist > 43 ** 2)

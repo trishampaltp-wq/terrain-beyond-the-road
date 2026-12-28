@@ -157,6 +157,14 @@ export function pipeline(
   return {
     hdr,
     settings,
+    antialias(samples: number) {
+      const n = hdr ? Math.min(samples, renderer.capabilities.maxSamples) : 0;
+      if (n !== target.samples) {
+        target.dispose();
+        target.samples = n;
+        allocated = false;
+      }
+    },
     render(
       light: T.DirectionalLight,
       velocity: { x: number; y: number; z: number },

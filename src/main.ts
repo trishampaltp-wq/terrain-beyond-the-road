@@ -1,3 +1,6 @@
+import { frameMeter } from "./timing.ts";
+import notices from "../THIRD_PARTY_NOTICES.md?raw";
+import credits from "../assets/README.md?raw";
 import { expedition } from "./expedition.ts";
 import { shadowRig } from "./shadows.ts";
 import { pipeline } from "./effects.ts";
@@ -18,7 +21,34 @@ import { Drive, dt, road } from "./drive.ts";
 import { land } from "./land.ts";
 import { vehicle } from "./model.ts";
 const $ = (id: string) => document.getElementById(id)!;
-const renderer = new T.WebGLRenderer({ antialias: true });
+$("licenses").textContent = notices + "\n" + credits;
+function loading(n: number, label: string) {
+  ($("loading") as HTMLProgressElement).value = n;
+  $("phase").textContent = label;
+}
+window.addEventListener("error", () => {
+  $("runtime").textContent = "Rendering error. Reload to try again.";
+});
+window.addEventListener("unhandledrejection", () => {
+  $("runtime").textContent =
+    "Game initialization or background task failed. Please reload.";
+});
+const surface = document.createElement("canvas");
+const context = surface.getContext("webgl2", { antialias: true, alpha: false });
+if (!context) {
+  loading(
+    1,
+    "WebGL 2 is unavailable. Enable hardware acceleration or try another browser.",
+  );
+  throw new Error("WebGL2 unavailable");
+}
+const meter = frameMeter(context);
+const renderer = new T.WebGLRenderer({
+  canvas: surface,
+  context,
+  antialias: true,
+});
+loading(2, "Loading vehicle and landscape assets");
 document.body.append(renderer.domElement);
 renderer.toneMapping = T.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.06;
@@ -49,7 +79,9 @@ $("beam").onclick = () => {
   $("beam").blur();
 };
 const fx = pipeline(renderer, scene, cam);
-const pass = await passAssets(scene);
+const [pass, garage] = await Promise.all([passAssets(scene), vehicle()]);
+loading(3, "Growing the forest");
+await new Promise<void>((resolve) => setTimeout(resolve, 16));
 const d = new Drive(),
   { sky, update, brush, caustics, materials } = land(
     scene,
@@ -68,7 +100,8 @@ const d = new Drive(),
     selectBody,
     alignAxles,
     coat,
-  } = await vehicle();
+  } = garage;
+loading(4, "Building trails and instruments");
 const soil = d.car.soil,
   storageKey = "terrain.ruts.v1";
 let saved = 0;
@@ -199,21 +232,67 @@ for (const [id, label] of controls) {
   row.append(box, label);
   panel.append(row);
   box.disabled = (id === "bloom" || id === "mirror") && !fx.hdr;
-  box.onchange = () => applyGraphics(id === "shadows" || id === "csm");
+  box.onchange = () => {
+    custom();
+    applyGraphics(id === "shadows" || id === "csm");
+  };
 }
 const option = (id: string) => $("fx-" + id) as HTMLInputElement;
 const on = (id: string) => option(id).checked;
+const profile = $("profile") as HTMLSelectElement;
+function custom() {
+  profile.value = "Custom";
+  $("quality").textContent = "Detail: Custom";
+}
+function choice(name: string, values: number[], initial: number) {
+  const label = document.createElement("label"),
+    select = document.createElement("select");
+  label.append(name, select);
+  $("tuning").append(label);
+  for (const v of values) select.add(new Option(String(v)));
+  select.value = String(initial);
+  select.onchange = () => {
+    custom();
+    applyGraphics(true);
+  };
+  return select;
+}
+const resolution = choice("Resolution %", [68, 85, 100, 108, 120], 100);
+const foliage = choice("Grass %", [35, 55, 75, 100], 100);
+const distance = choice("Scenery range %", [60, 80, 100, 115, 130], 100);
+const shadows = choice("Shadow size", [512, 1024, 1536, 1792, 2048], 1536);
+const filtering = choice("Texture filtering", [1, 2, 4, 8, 16], 4);
+const fogLevel = choice("Haze %", [50, 75, 100, 125, 150], 100);
+const refraction = choice("Water refresh Hz", [10, 15, 30, 45, 60], 30);
+const aa = choice("HDR MSAA", [0, 2, 4], 2);
+aa.disabled = !fx.hdr;
+profile.onchange = () => {
+  if (profile.selectedIndex < 5) {
+    quality = profile.selectedIndex;
+    preset();
+  } else custom();
+};
 function resize() {
   cam.aspect = innerWidth / innerHeight;
   cam.updateProjectionMatrix();
   renderer.setPixelRatio(
-    Math.min(devicePixelRatio, 1.5) *
-      scale *
-      [0.68, 0.85, 1, 1.08, 1.2][quality],
+    Math.min(devicePixelRatio, 1.5) * scale * (Number(resolution.value) / 100),
   );
   renderer.setSize(innerWidth, innerHeight);
 }
 function applyGraphics(changeShadows: boolean) {
+  fx.antialias(Number(aa.value));
+  water.refreshRate = Number(refraction.value);
+  for (const map of pass.maps) {
+    const an = Math.min(
+      Number(filtering.value),
+      renderer.capabilities.getMaxAnisotropy(),
+    );
+    if (map.anisotropy !== an) {
+      map.anisotropy = an;
+      map.needsUpdate = true;
+    }
+  }
   fx.settings.motion = on("motion");
   fx.settings.ao = on("ao");
   fx.settings.mist = on("mist");
@@ -232,7 +311,9 @@ function applyGraphics(changeShadows: boolean) {
     renderer.shadowMap.enabled = on("shadows");
     option("csm").disabled = !on("shadows");
     rig.configure(
-      [512, 1024, 1536, 1792, 2048][Math.max(0, quality - shadowDrop)],
+      [512, 1024, 1536, 1792, 2048][
+        Math.max(0, shadows.selectedIndex - shadowDrop)
+      ],
       on("shadows") && on("csm"),
     );
     renderer.shadowMap.needsUpdate = true;
@@ -241,6 +322,16 @@ function applyGraphics(changeShadows: boolean) {
   resize();
 }
 function preset() {
+  profile.selectedIndex = quality;
+  shadows.selectedIndex = quality;
+  resolution.selectedIndex = quality;
+  distance.selectedIndex = quality;
+  filtering.selectedIndex = quality;
+  refraction.selectedIndex = quality;
+  fogLevel.value = "100";
+  aa.value = quality < 2 ? "0" : quality === 4 ? "4" : "2";
+  foliage.selectedIndex = [0, 1, 3, 3, 3][quality];
+
   const enabled = [
     quality > 0,
     quality > 2,
@@ -357,11 +448,81 @@ $("quality").onclick = () => {
 };
 window.onblur = () => {
   keys.clear();
-  if (!dialog.open) pause();
+  if (!home && !dialog.open) pause();
 };
+const mapping = new Map<string, string>();
+for (const [label, code, alt] of [
+  ["Throttle", "KeyW", "ArrowUp"],
+  ["Brake", "KeyS", "ArrowDown"],
+  ["Left", "KeyA", "ArrowLeft"],
+  ["Right", "KeyD", "ArrowRight"],
+  ["Handbrake", "Space", "ShiftLeft"],
+]) {
+  const row = document.createElement("label"),
+    input = document.createElement("select");
+  row.append(label, input);
+  $("bindings").append(row);
+  for (const key of [code, alt])
+    input.add(new Option(key.replace("Key", ""), key));
+  try {
+    if (localStorage.getItem("terrain.key." + code) === alt) input.value = alt;
+  } catch {}
+  const remap = () => {
+    mapping.set(input.value, code);
+    mapping.set(input.value === alt ? code : alt, "");
+    keys.clear();
+  };
+  remap();
+  input.onchange = () => {
+    remap();
+    try {
+      localStorage.setItem("terrain.key." + code, input.value);
+    } catch {}
+  };
+}
+let home = false;
+function landing(state: boolean) {
+  home = state;
+  document.body.classList.toggle("home", state);
+  $("landing").hidden = !state;
+  keys.clear();
+  engine.quiet();
+  last = performance.now();
+  windowStart = last;
+  samples = 0;
+}
+$("continue").onclick = () => landing(false);
+$("home").onclick = () => {
+  pause();
+  landing(true);
+};
+for (const [id, action] of [
+  ["free", "roam"],
+  ["newGame", "newCareer"],
+  ["garageMenu", "jobs"],
+  ["optionsMenu", "graphics"],
+]) {
+  $(id).onclick = () => {
+    landing(false);
+    if (action === "jobs" || action === "graphics") {
+      pause();
+      const item = $(action) as HTMLDetailsElement;
+      item.open = true;
+      item.scrollIntoView({ block: "start" });
+    } else $(action).click();
+  };
+}
+surface.addEventListener("webglcontextlost", (e) => {
+  e.preventDefault();
+  career.persist();
+  engine.quiet();
+  $("boot").hidden = false;
+  loading(1, "Graphics interrupted. Waiting for recovery…");
+});
+surface.addEventListener("webglcontextrestored", () => location.reload());
 let turnSignal = 0;
 window.onkeydown = (e) => {
-  if (e.repeat) return;
+  if (home || e.repeat) return;
   sound();
   if (e.code === "Escape") {
     e.preventDefault();
@@ -370,7 +531,7 @@ window.onkeydown = (e) => {
   }
   if (dialog.open) return;
   if (e.code === "Space") e.preventDefault();
-  keys.add(e.code);
+  keys.add(mapping.get(e.code) ?? e.code);
   switch (e.code) {
     case "BracketLeft":
     case "BracketRight":
@@ -456,7 +617,7 @@ window.onkeydown = (e) => {
       break;
   }
 };
-window.onkeyup = (e) => keys.delete(e.code);
+window.onkeyup = (e) => keys.delete(mapping.get(e.code) ?? e.code);
 const canvas = renderer.domElement;
 let dragging = false,
   travelled = 0;
@@ -506,7 +667,7 @@ const shadowPosition = new T.Vector3(Infinity, 0, 0);
 let shadowTime = -Infinity;
 function frame(now: number) {
   requestAnimationFrame(frame);
-  if (dialog.open) return;
+  if (dialog.open || home || context!.isContextLost()) return;
   const elapsed = Math.max(0, Math.min(0.12, (now - last) / 1000));
   acc += elapsed;
   last = now;
@@ -559,11 +720,17 @@ function frame(now: number) {
     cam.position.z,
     [0.48, 0.72, 1, 1.24, 1.45][quality],
   );
-  update(cam.position.x, cam.position.z);
+  update(
+    cam.position.x,
+    cam.position.z,
+    Number(foliage.value) / 100,
+    Number(distance.value) / 100,
+  );
   sky.position.copy(cam.position);
   effects(cam, now * 0.001, elapsed);
   cycle.advance(elapsed);
   illuminate(now * 0.001, cycle, g, d.car.spec.length, d.car.spec.radius);
+  (scene.fog as T.FogExp2).density *= Number(fogLevel.value) / 100;
   coat(d, elapsed);
   lights(cycle.beam, cycle.darkness);
 
@@ -649,14 +816,31 @@ function frame(now: number) {
     shadowTime = cycle.hour;
   }
   water.update(d.speed, p.z, d.car.tyres);
+  meter.begin(elapsed * 1000);
   fx.render(rig.shaftLight, d.body.velocity, g.position);
 
+  meter.end();
+  if (firstFrame) {
+    firstFrame = false;
+    $("boot").hidden = true;
+    landing(location.hash !== "#drive" && location.hash !== "#desert");
+    return;
+  }
   samples++;
   if (now - windowStart >= 1000) {
     fps = Math.round((samples * 1000) / (now - windowStart));
     samples = 0;
     windowStart = now;
-    $("fps").textContent = fps + " FPS";
+    const stats = meter.sample();
+    $("fps").textContent =
+      fps + " FPS" + ($("telemetry").hidden ? "" : " · " + stats);
+    $("fps").title =
+      stats +
+      " · " +
+      renderer.info.memory.geometries +
+      " geometries · " +
+      renderer.info.memory.textures +
+      " textures";
     // Wait for sustained headroom before restoring pixels after a slow patch.
     if (on("adaptive")) {
       stableSeconds = fps >= 73 ? stableSeconds + 1 : 0;
@@ -679,4 +863,8 @@ function frame(now: number) {
     }
   }
 }
+let firstFrame = true;
+loading(5, "Warming up shaders");
+await renderer.compileAsync(scene, cam);
+last = performance.now();
 requestAnimationFrame(frame);

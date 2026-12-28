@@ -245,7 +245,8 @@ vec3 wake(vec2 delta,vec3 motion,float age){
     if (nearWater)
       transmit.value = 1 - T.MathUtils.smoothstep(distance, 20, 32);
     const refreshBed =
-      nearWater && (lastBed < 0 || clock.value - lastBed >= 1 / 30);
+      nearWater &&
+      (lastBed < 0 || clock.value - lastBed >= 1 / settings.refreshRate);
     if (refreshBed) {
       lastBed = clock.value;
       const [renderer, world, camera] = args;
@@ -287,6 +288,7 @@ vec3 wake(vec2 delta,vec3 motion,float age){
   let next = 0;
   const settings = {
     reflect: true,
+    refreshRate: 30,
     ripples: true,
     update(speed: number, z = -1130, tyres?: { omega: number }[]) {
       const nearest = sites.reduce((a, b) =>
