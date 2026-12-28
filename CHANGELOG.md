@@ -1,4 +1,8 @@
 # Changelog
+## v1.1.8 release
+
+Includes 7a20503. Verified both truck profiles in Chrome. Short native 1080p driving samples averaged 118.9 FPS on Tempest and 120 on Canyon. Resolve release with git rev-list -1 v1.1.8. Resume on a branch from main for extended articulation checks.
+
 ## v1.1.8 truck surfacing
 
 Reshaped Canyon and Tempest with spline profiles, curved panels, tinted glass, clearcoat, running lights, arch liners and alloy wheels. Fixed downward-pointing driveshafts by aligning cylinder length with the differential. Added wheel diameter, material and shaft endpoint checks. Five vehicles remain. Exterior cabin details are simplified. Next step is checking full travel at maximum steering on rocky trails. Resume from main with Git LFS and npm ci.
