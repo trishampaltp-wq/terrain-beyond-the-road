@@ -1,3 +1,4 @@
+import { sleeve } from "./sleeve.ts";
 import * as T from "three";
 import { part, bake, metal } from "./model.ts";
 const V = T.Vector3;
@@ -75,26 +76,10 @@ export function driver(
   pivot.add(head);
   head.position.copy(pivot.position).negate();
 
-  const axis = new V(0, 1, 0),
-    delta = new V();
-  function sleeve(r: number) {
-    const mesh = part(
-      body,
-      new T.CapsuleGeometry(r, 0.16, 5, 14),
-      suit,
-      0,
-      0,
-      0,
-    );
-    return (a: T.Vector3, b: T.Vector3) => {
-      mesh.position.lerpVectors(a, b, 0.5);
-      mesh.scale.y = (a.distanceTo(b) + 0.046) / (0.16 + 2 * r);
-      mesh.quaternion.setFromUnitVectors(
-        axis,
-        delta.subVectors(b, a).normalize(),
-      );
-    };
-  }
+  let lean = 0,
+    nod = 0,
+    bounce = 0,
+    previousSpeed = 0;
   const arms = [-1, 1].map((side) => {
     const glove = new T.Group();
     body.add(glove);
@@ -134,17 +119,17 @@ export function driver(
       elbow = new V(),
       wrist = new V(),
       knob = new V(),
-      upper = sleeve(0.066),
-      lower = sleeve(0.051);
+      flex = sleeve(body,suit);
     const axisArm = new V(),
       pole = new V(),
       rotation = new T.Quaternion();
     return (angle: number, reach: number) => {
       const turn = grips[side < 0 ? 0 : 1].turn;
       const lift = grips[side < 0 ? 0 : 1].lift;
+      shoulder.x = 0.382 + side * 0.172 + lean;
       shoulder.z =
-        0.304 - side * 0.022 * Math.tanh(angle * 0.48) - 0.037 * reach;
-      shoulder.y = 0.824 - 0.015 * reach;
+        nod + 0.304 - side * 0.022 * Math.tanh(angle * 0.48) - 0.037 * reach;
+      shoulder.y = bounce + 0.824 - 0.015 * reach;
       const a = turn + side * 0.16;
       glove.position
         .set(side * rim * Math.cos(a), side * rim * Math.sin(a), 0.047 * lift)
@@ -182,8 +167,7 @@ export function driver(
           pole,
           Math.sqrt(Math.max(0, 0.31 * 0.31 - along * along)),
         );
-      upper(shoulder, elbow);
-      lower(elbow, wrist);
+      flex(shoulder, elbow, wrist);
     };
   });
   const zAxis = new V(0, 0, 1),
@@ -199,7 +183,39 @@ export function driver(
   }));
   let last = 0,
     time = 1;
-  return (angle: number, gear: number, dt: number, firstPerson: boolean) => {
+  return (
+    angle: number,
+    gear: number,
+    dt: number,
+    firstPerson: boolean,
+    speed = 0,
+    yaw = 0,
+    vertical = 0,
+  ) => {
+    const accel = T.MathUtils.clamp(
+      (speed - previousSpeed) / Math.max(0.008, dt),
+      -8,
+      6,
+    );
+    previousSpeed = speed;
+    lean = T.MathUtils.damp(
+      lean,
+      T.MathUtils.clamp(speed * yaw * 0.006, -0.056, 0.056),
+      6,
+      dt,
+    );
+    nod = T.MathUtils.damp(nod, accel * 0.005, 7, dt);
+    bounce = T.MathUtils.damp(
+      bounce,
+      T.MathUtils.clamp(-vertical * 0.006, -0.021, 0.021),
+      12,
+      dt,
+    );
+    pivot.position.set(0.38 + lean, 0.97 + bounce, 0.346 + nod);
+    pivot.rotation.z = -lean * 1.6;
+    for (const piece of torso)
+      piece.position.set(lean * 0.6, bounce, nod * 0.6);
+
     head.visible = !firstPerson;
     for (const piece of torso) piece.visible = !firstPerson;
     if (last && gear !== last) time = 0;
@@ -214,7 +230,12 @@ export function driver(
       5,
       dt,
     );
-    pivot.rotation.x = T.MathUtils.damp(pivot.rotation.x, -0.14 * reach, 8, dt);
+    pivot.rotation.x = T.MathUtils.damp(
+      pivot.rotation.x,
+      nod * 1.6 - 0.14 * reach,
+      8,
+      dt,
+    );
     for (const g of grips) {
       const target = angle - g.offset;
       if (

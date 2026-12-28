@@ -1,4 +1,10 @@
 # Progress
+## v1.5.0 Vehicle bodywork and driver animation
+
+Briar 70, Atlas Overland and Tempest 501 have revised Blender bodies with tapered upper panels, inset window trim and revised lamps. Atlas carries strapped luggage. The vintage cabins have analogue auxiliary gauges and pleated seats. The driver uses skinned sleeves with shoulder, elbow and wrist joints and reacts to turning, acceleration and bumps. Existing physics and cameras remain in place.
+
+Checkpoint v1.5.0. Chrome checks covered five vehicles and steering in driver view. Short native 1080p runs averaged 118.5 FPS in Tempest and 119.9 in Canyon with 95th percentile frame times of 10.9 and 11.4 ms. These samples do not cover every biome. Models remain approximate and the driver has no facial animation. Resume by reviewing git log and testing the fleet on rough ground before the next environment pass.
+
 ## v1.4.0 Production optimization and browser beta
 
 Main menu, staged startup, concurrent loading, shader warm-up, WebGL2 checks, context recovery, key alternatives, six graphics profiles and independent settings. Added runtime credits, frame and GPU timings and static hosting configuration. Chrome restored the Ford contract after forced context loss. High at native 1080p averaged 118.9 FPS on Tempest and 120 on Canyon over short runs.

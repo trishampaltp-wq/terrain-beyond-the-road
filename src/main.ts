@@ -706,9 +706,20 @@ function frame(now: number) {
   cockpit.occupant.visible = !views.showcase;
   cockpit.glass.visible = views.inside;
   cockpit.shell.visible = !isTrail;
+  const external = !views.inside && !isTrail;
   cockpit.root.visible = views.inside || (isTrail && range < 14);
+  const riderParent = external ? g : cockpit.root;
+  if (cockpit.riding.parent !== riderParent) riderParent.add(cockpit.riding);
+  cockpit.riding.visible = !external || range < 22;
+  const truck = d.vehicle === "tempest";
+  cockpit.riding.scale.setScalar(external ? (truck ? 1.08 : 0.89) : 1);
+  cockpit.riding.position.set(
+    0,
+    external ? (truck ? 0.515 : 0.027) : 0,
+    external ? (truck ? -1.525 : -0.146) : 0,
+  );
   document.body.classList.toggle("inside", views.inside);
-  if (cockpit.root.visible) {
+  if (cockpit.root.visible || cockpit.riding.visible) {
     cockpit.root.position.copy(p);
     cockpit.root.quaternion.copy(g.quaternion);
     cockpit.update(d, blink, cycle.beam, elapsed, views.mode === 1, cycle.hour);

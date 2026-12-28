@@ -39,13 +39,14 @@ export function assemble(scene: T.Group, envMap: T.Texture) {
   if (paintwork.name !== "tempestPaint") {
     const glass = paints.get("Glass")!;
     Object.assign(glass, {
-      transmission: 0.43,
+      transmission: 0.73,
       thickness: 0.015,
       ior: 1.48,
       metalness: 0.04,
       clearcoat: 1,
-      roughness: 0.11,
+      roughness: 0.075,
     });
+    glass.color.setHex(0x91a69e);
     const seat = new T.MeshStandardMaterial({
       color: 0x322825,
       roughness: 0.84,

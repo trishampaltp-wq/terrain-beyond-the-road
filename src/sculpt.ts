@@ -76,12 +76,12 @@ export function sculpt(
     roughness: 0.087,
     clearcoat: 1,
     clearcoatRoughness: 0.08,
-    transmission: 0.56,
+    transmission: 0.69,
     thickness: 0.018,
     ior: 1.49,
     side: T.FrontSide,
   });
-  glass.color.setHex(0x344957);
+  glass.color.setHex(0x708994);
   // Longitudinal stations give beam, shoulder rise and roof sweep in metres.
   const curve = new T.CatmullRomCurve3(
     (truck

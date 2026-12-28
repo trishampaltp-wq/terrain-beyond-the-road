@@ -1,4 +1,10 @@
 # PROJECT TERRAIN — Beyond the Road
+## v1.5.0 Vehicle bodywork and driver animation
+
+Briar 70, Atlas Overland and Tempest 501 have revised Blender bodies with tapered upper panels, inset window trim and revised lamps. Atlas carries strapped luggage. The vintage cabins have analogue auxiliary gauges and pleated seats. The driver uses skinned sleeves with shoulder, elbow and wrist joints and reacts to turning, acceleration and bumps. Existing physics and cameras remain in place.
+
+Choose a vehicle from the pause menu. Press J for the cabin overview or 2 to drive from the seat.
+
 ## v1.4.0 Production optimization and browser beta
 
 Main menu, staged startup, concurrent loading, shader warm-up, WebGL2 checks, context recovery, key alternatives, six graphics profiles and independent settings. Added runtime credits, frame and GPU timings and static hosting configuration. Chrome restored the Ford contract after forced context loss. High at native 1080p averaged 118.9 FPS on Tempest and 120 on Canyon over short runs.

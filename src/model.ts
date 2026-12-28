@@ -255,7 +255,7 @@ export async function vehicle() {
         if (vintage) {
           for (const side of [-1, 1]) {
             const cap = new T.Mesh(
-              new T.SphereGeometry(spec.radius * 0.27, 24, 12),
+              new T.SphereGeometry(spec.radius * 0.201, 24, 12),
               chrome,
             );
             cap.scale.x = 0.45;
@@ -272,6 +272,31 @@ export async function vehicle() {
             lip.rotation.y = Math.PI / 2;
             lip.position.x = side * 0.13;
             unit.add(cap, lip);
+            const fittings = new T.Group();
+            for (let j = 0; j < 10; j++) {
+              const a = (j * Math.PI) / 5;
+              const radial = (r: number) => [r * Math.cos(a), r * Math.sin(a)];
+              const [y, z] = radial(spec.radius * 0.36);
+              part(
+                fittings,
+                new T.CylinderGeometry(0.019, 0.019, 0.009, 12),
+                rubber,
+                side * (0.13 + spec.radius * 0.102),
+                y,
+                z,
+              ).rotation.z = Math.PI / 2;
+              if (j % 2 === 0)
+                part(
+                  fittings,
+                  new T.CylinderGeometry(0.012, 0.012, 0.025, 6),
+                  chrome,
+                  side * 0.176,
+                  y * 0.675,
+                  z * 0.675,
+                ).rotation.z = Math.PI / 2;
+            }
+            bake(fittings);
+            unit.add(fittings);
           }
         }
         w.add(unit);

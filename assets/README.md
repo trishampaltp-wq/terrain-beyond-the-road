@@ -74,3 +74,6 @@ Canyon and Tempest reuse the existing body sources and local HDR panorama. New t
 ## v1.1.9 steps
 
 Original diamond tread. Run Blender 5.1 in background mode with -P scripts/bake-step.py to bake normal and ambient occlusion maps from the bevelled high-resolution mesh onto a UV plane. Both maps are embedded in the web build.
+
+### v1.5.0
+The three revised fleet models and Garage.blend were generated locally with Blender 5.1 using scripts/garage.py. The user supplied visual references for proportions and trim. No reference images were embedded. Sleeve geometry, weights and joint animation are original runtime work.

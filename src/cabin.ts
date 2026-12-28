@@ -209,7 +209,15 @@ outgoingLight*=1.+dusk*8./(1.+18.*outgoingLight);
     const preview = !occupant.visible;
     const signature = preview
       ? "preview"
-      : [speed, gear, fuel, d.driveMode, d.low, d.locks].join();
+      : [
+          speed,
+          Math.round(d.rpm / 50),
+          gear,
+          fuel,
+          d.driveMode,
+          d.low,
+          d.locks,
+        ].join();
     if (previous === signature) return;
     previous = signature;
     panel.fillStyle = "#10171d";
@@ -248,6 +256,46 @@ outgoingLight*=1.+dusk*8./(1.+18.*outgoingLight);
           384,
           185,
         );
+      }
+      if (vintage) {
+        panel.fillStyle = "#241a11";
+        panel.fillRect(0, 0, 768, 320);
+        for (let j = 0; j < 80; j++) {
+          panel.fillStyle = "rgba(190,114,62,.18)";
+          panel.fillRect(0, 4 * j, 768, 1 + Math.sin(j * 9));
+        }
+        for (const [i, value] of [
+          speed / 160,
+          d.rpm / 5000,
+          d.fuel,
+        ].entries()) {
+          panel.save();
+          panel.translate(146 + i * 238, 155);
+          for (const [r, col] of [
+            [112, "#bdb8a8"],
+            [106, "#514639"],
+            [101, "#111415"],
+          ] as const) {
+            panel.fillStyle = col;
+            panel.beginPath();
+            panel.arc(0, 0, r, 0, Math.PI * 2);
+            panel.fill();
+          }
+          panel.fillStyle = "#f3deb0";
+          panel.font = "bold 23px Arial";
+          panel.fillText(["KM/H", "RPM", "FUEL"][i], 0, 62);
+          panel.rotate(-2.3);
+          for (let j = 0; j <= 24; j++) {
+            panel.fillRect(-2, -94, 4, j % 4 ? 9 : 18);
+            panel.rotate(4.6 / 24);
+          }
+          panel.rotate((-4.6 * 25) / 24 + 4.6 * Math.min(1, value));
+          panel.fillStyle = "#ff7030";
+          panel.fillRect(-3, -75, 6, 97);
+          panel.restore();
+        }
+        screen.needsUpdate = true;
+        return;
       }
       panel.font = "bold 34px monospace";
       panel.fillText(
@@ -662,8 +710,8 @@ outgoingLight*=1.+dusk*8./(1.+18.*outgoingLight);
   bake(wheel);
   const themes = {
     classic: [0x404447, 0x565b5d, 0x282c30, 0x46454a, "#cc3329"],
-    briar: [0x394633, 0x999884, 0x754529, 0x9c724a, "#edca82"],
-    atlas: [0x503529, 0xc3a580, 0x845434, 0xb79a71, "#ecad52"],
+    briar: [0x252825, 0x635541, 0x17191b, 0x292a2b, "#edca82"],
+    atlas: [0x422c23, 0x977452, 0x845434, 0xb79a71, "#ecad52"],
     pickup: [0x323535, 0x7a8390, 0x452c25, 0x755044, "#6bb6df"],
     tempest: [0x212327, 0x973324, 0x212222, 0x90251c, "#ffc321"],
   } as const;
@@ -688,7 +736,7 @@ outgoingLight*=1.+dusk*8./(1.+18.*outgoingLight);
         0,
         0,
       );
-      const spokes = id === "atlas" ? 4 : id === "briar" ? 2 : 3;
+      const spokes = id === "atlas" ? 4 : 3;
       for (let i = 0; i < spokes; i++) {
         const angle =
           (i * Math.PI * 2) / spokes +
@@ -768,7 +816,7 @@ outgoingLight*=1.+dusk*8./(1.+18.*outgoingLight);
           }
         }
         for (const x of [-0.11, 0.11])
-          disc(trim, satin, x, 0.717, -0.302, 0.022, 0.034);
+          disc(trim, satin, x, 0.632, -0.302, 0.013, 0.034);
       } else if (race) {
         for (const s of [-1, 1]) {
           part(
@@ -832,6 +880,38 @@ outgoingLight*=1.+dusk*8./(1.+18.*outgoingLight);
           }
           box(trim, satin, x, 0.514, -0.235, 0.035, 0.013, 0.013);
         }
+      }
+      for (const side of [-1, 1]) {
+        // Piped seat bolsters and individual stitched pleats.
+        for (let j = -3; j <= 3; j++) {
+          const x = 0.38 * side + 0.047 * j;
+          box(trim, fabric, x, 0.338, 0.216, 0.046, 0.022, 0.47, 0.01);
+          box(trim, leather, x - 0.022, 0.346, 0.216, 0.002, 0.003, 0.454);
+        }
+        for (const s of [-1, 1])
+          box(
+            trim,
+            seat,
+            0.38 * side + s * 0.211,
+            0.331,
+            0.22,
+            0.083,
+            0.094,
+            0.51,
+            0.039,
+          );
+        for (let j = 0; j < 5; j++)
+          box(
+            trim,
+            seat,
+            side * 0.631,
+            0.359 + j * 0.036,
+            0.061,
+            0.03,
+            0.033,
+            0.682,
+            0.014,
+          );
       }
       bake(trim);
       bake(rim);
@@ -953,7 +1033,15 @@ outgoingLight*=1.+dusk*8./(1.+18.*outgoingLight);
       14,
       dt,
     );
-    pose(d.wheelAngle, d.gear, dt, first);
+    pose(
+      d.wheelAngle,
+      d.gear,
+      dt,
+      first,
+      d.speed,
+      d.body.angularVelocity.y,
+      d.body.velocity.y,
+    );
     const rpm = Math.round(d.rpm / 10),
       readout = [
         Math.round(Math.abs(d.speed) * 3.6),
@@ -1000,7 +1088,11 @@ outgoingLight*=1.+dusk*8./(1.+18.*outgoingLight);
     }
     map.needsUpdate = true;
   }
+  const riding = new T.Group();
+  root.add(riding);
+  riding.add(occupant, column, lever);
   return {
+    riding,
     select,
     hide,
     occupant,
