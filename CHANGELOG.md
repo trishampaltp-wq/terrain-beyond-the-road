@@ -1,4 +1,8 @@
 # Changelog
+## v1.6.0 Local landscape release
+
+The mountains beyond the drivable map now have recessed basins, sharper ridges, slope-dependent snow and three-axis cliff projection. Conifers have tiered boughs, varied silhouettes and moisture-dependent colour. Meadow spacing, height, colour and coverage vary with moisture and grade. Driving surfaces and colliders are unchanged.
+
 ## v1.5.0 Vehicle bodywork and driver animation
 
 Briar 70, Atlas Overland and Tempest 501 have revised Blender bodies with tapered upper panels, inset window trim and revised lamps. Atlas carries strapped luggage. The vintage cabins have analogue auxiliary gauges and pleated seats. The driver uses skinned sleeves with shoulder, elbow and wrist joints and reacts to turning, acceleration and bumps. Existing physics and cameras remain in place.

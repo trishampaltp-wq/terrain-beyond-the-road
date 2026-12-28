@@ -29,6 +29,13 @@ export function alpine(scene: T.Scene, geology: T.Texture, rock: T.Texture) {
  uniform vec3 solar;
  uniform float night,dusk;
  varying vec3 point,face;
+ // Blend independent cliff projections to keep detail along oblique walls.
+ vec3 granite(vec3 p,vec3 n){
+ vec3 w=n*n;w*=w;w/=max(.001,w.x+w.y+w.z);
+ return texture(rock,vec3(p.zy,2.)).rgb*w.x+
+ texture(rock,vec3(p.xz,2.)).rgb*w.y+
+ texture(rock,vec3(p.xy,2.)).rgb*w.z;
+ }
  void main(){
  vec3 n=normalize(face); if(n.y<0.)n=-n;
  vec3 ray=point-cameraPosition;
@@ -54,12 +61,18 @@ export function alpine(scene: T.Scene, geology: T.Texture, rock: T.Texture) {
  float flute=texture2D(geology,jointUV*.42+folds*.048).r;
  float crack=1.-smoothstep(.015,.125,abs(flute-.47));
  vec2 seamUV=vec2(uv.x*.024,point.y*.031+point.x*.004-point.z*.002);
- vec3 mineral=texture(rock,vec3(seamUV+cleft*.062,2.)).rgb;
+ vec3 mineral=granite(point*.036+vec3(split,folds,cleft)*.18,n);
+ float fault=texture2D(geology,seamUV*vec2(.36,.21)+vec2(shelf,split)*.17).r;
+ float joint=1.-smoothstep(.018,.12+fwidth(fault),abs(fault-.48));
+ float talus=smoothstep(.27,.73,n.y);
+ float recess=joint*(1.-talus)*(.38+.62*crack);
+ vec3 edge=normalize(cross(dFdx(point),dFdy(point)));
+ n=normalize(mix(n,edge*sign(dot(edge,n)),.32*(1.-talus)));
  float outcrop=(1.-smoothstep(.36,.88,n.y));
  float occlusion=1.-outcrop*(.42*crack+.23*(1.-cavity));
  n=normalize(n+outcrop*vec3((flute-.5)*1.7,.46*(mineral.g-.38),(.5-cleft)*.63));
- float ice=smoothstep(805.,1010.,point.y+270.*(folds-.5)+120.*(split-.5));
- float snow=ice*smoothstep(.75,.94,n.y+.36*(fracture-.5)+.36*(folds-.5)+.38*(split-.5));
+ float ice=smoothstep(685.,965.,point.y+270.*(folds-.5)+120.*(split-.5));
+ float snow=ice*smoothstep(.53,.89,n.y+.36*(fracture-.5)+.36*(folds-.5)+.38*(split-.5));
  vec3 base=mix(vec3(.047,.051,.055),vec3(.218,.207,.19),folds)*(.48+split*.52+stone*.71);
  base*=.48+.97*smoothstep(.22,.68,split*.43+folds*.57);base=mix(base,vec3(.12,.153,.083)*(.57+folds),smoothstep(.68,.92,n.y)*(1.-ice));
  base=mix(base*(.29+.81*fracture)*(.55+.75*cavity+.44*slab),vec3(.71,.79,.85),snow);
@@ -68,9 +81,11 @@ export function alpine(scene: T.Scene, geology: T.Texture, rock: T.Texture) {
  float iron=smoothstep(.28,.66,shelf*.42+flute*.58);
  vec3 sandstone=mix(vec3(.27,.111,.055),vec3(.62,.347,.161),iron)*(.57+mineral.r)*occlusion;
  base=mix(base,sandstone,desertBlend);
+ base*=1.-.56*recess;
+ base*=.81+.39*smoothstep(.24,.72,fault*.6+strata*.4);
  float light=max(0.,dot(n,normalize(solar))+.27*(split-.52))*(.47+.53*cavity);
  vec3 color=base*(vec3(.28,.36,.47)+light*mix(vec3(1.31,1.11,.89),vec3(1.57,.87,.46),dusk));
- float haze=clamp(.025+dist*.000037+.25*exp(-max(0.,point.y-165.)*.004),.07,.73);
+ float haze=clamp(.025+dist*.000075+.25*exp(-max(0.,point.y-165.)*.004),.07,.73);
  vec3 air=mix(vec3(.308,.39,.472),vec3(.87,.59,.41),dusk);
  air=mix(air,vec3(.83,.588,.359),desertBlend*.77); color=mix(color,air,haze);
  gl_FragColor=vec4(mix(color,color*vec3(.021,.034,.066),night),1.);
@@ -129,7 +144,12 @@ export function alpine(scene: T.Scene, geology: T.Texture, rock: T.Texture) {
           172,
           238,
         );
+        // Retreat in broad cirques, then break the skyline with narrow aretes.
+        const basin = T.MathUtils.smoothstep(noise(a, b, 610), 0.26, 0.79);
+        const crest = Math.pow(ridge(372), 3) * (0.57 + 0.43 * ridge(97));
         const y =
+          summit * (186 * crest - 129 * basin) +
+          wall * (1 - summit) * (63 * crest - 182 * basin) +
           scarp * (42 + 105 * ribs - 84 * channel + spurs) * (1 - summit) -
           45 +
           wall * (143 + relief * 426) +

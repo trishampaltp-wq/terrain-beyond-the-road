@@ -21,9 +21,16 @@ export function firTexture(variant: number) {
     const u = 1 - j / 176;
     const y = 17 + u * (variant ? 810 : 865);
     const d = Math.sin(j * 2.39996 + variant);
-    const span = (0.58 + 0.42 * rand()) * 230 * Math.pow(u, 0.73) * d;
+    const whorl =
+      0.77 + 0.17 * Math.cos(97 * u + variant) + 0.09 * Math.sin(43 * u);
+    const span =
+      (0.53 + 0.47 * rand()) *
+      252 *
+      Math.pow(u, variant ? 0.86 : 0.65) *
+      d *
+      whorl;
     const fall = (0.3 + 0.62 * rand()) * (variant ? 148 : 93) * Math.sqrt(u);
-    const light = 112 + 98 * rand() + 26 * (1 - u);
+    const light = 78 + 95 * rand() + 46 * (1 - u) + 29 * Math.abs(d);
     const at = (t: number) => [
       256 + t * span,
       y + fall * t * (1.36 - 0.64 * t) - 13 * t * t + 5 * Math.sin(t * 9 + j),
@@ -44,7 +51,7 @@ export function firTexture(variant: number) {
       const dx = (rand() - 0.42) * len + span * 0.056,
         dy = len * (rand() - 0.38);
       ctx.strokeStyle = tone(light * (0.63 + 0.5 * rand()));
-      ctx.lineWidth = 1.5 + 2 * rand();
+      ctx.lineWidth = 1.1 + 1.75 * rand();
       ctx.beginPath();
       for (let n = 0; n < 16; n++) {
         const f = n / 16,
@@ -81,9 +88,9 @@ export function grassClump(detailed: boolean) {
     function vertex(t: number, side: number) {
       const f = 1 + lean * t * t;
       pos.push(
-        x * f + dx * side + t * t * 0.074,
+        x * f + dx * side + t * t * (0.025 + 0.11 * hash(i, 27)),
         t * h - 0.5,
-        z * f + dz * side,
+        z * f + dz * side + t * t * 0.13 * (hash(i, 28) - 0.5),
       );
       const shade = (0.39 + t * 0.91) * (0.78 + 0.32 * hash(i, 18));
       rgb.push(shade * (0.87 + t * 0.24), shade, shade * 0.79);

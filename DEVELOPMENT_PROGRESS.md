@@ -1,4 +1,10 @@
 # Development progress
+## v1.6.0 Local landscape release
+
+The mountains beyond the drivable map now have recessed basins, sharper ridges, slope-dependent snow and three-axis cliff projection. Conifers have tiered boughs, varied silhouettes and moisture-dependent colour. Meadow spacing, height, colour and coverage vary with moisture and grade. Driving surfaces and colliders are unchanged.
+
+Resume from local tag v1.6.0. All 103 tests and the build passed. Chrome at native 1080p averaged 117.8, 118.6 and 120.1 FPS over short desert, forest and snow drives. Some distant cliff streaking remains. Next inspect the cliff faces in low sunlight and test longer routes. No remote deployment.
+
 ## v1.5.0 Vehicle bodywork and driver animation
 
 Briar 70, Atlas Overland and Tempest 501 have revised Blender bodies with tapered upper panels, inset window trim and revised lamps. Atlas carries strapped luggage. The vintage cabins have analogue auxiliary gauges and pleated seats. The driver uses skinned sleeves with shoulder, elbow and wrist joints and reacts to turning, acceleration and bumps. Existing physics and cameras remain in place.

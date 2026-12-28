@@ -210,6 +210,14 @@ export function land(
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.178,.168,.163)*mottling,shed);
  float exposed=smoothstep(.09,.34,incline)*(1.-cover);
  diffuseColor.rgb*=1.+(stoneGrain-.88)*.69*closeUp+(mottling-.91)*.43+exposed*(.085*strata-.22+.19*crags);
+ // Weathered ledges and broad bands of dry and green meadow beyond the detail LOD.
+ vec2 slopeUV=terrainPoint.xz*.006+vec2(channel,erosion)*.067;
+ float drainage=texture2D(geology,slopeUV).r;
+ float pasture=smoothstep(.36,.68,.52*drainage+.29*breakup+.19*channel);
+ float upland=(1.-biome.x)*(1.-biome.y)*smoothstep(.55,3.3,landField.z);
+ diffuseColor.rgb*=mix(vec3(1.),mix(vec3(1.17,1.01,.77),vec3(.72,.87,.79),pasture),upland*(1.-exposed));
+ float ledge=smoothstep(.12,.31,incline+.11*(drainage-.5)+.056*(channel-.5));
+ diffuseColor.rgb*=1.-.22*ledge*(1.-cover)*smoothstep(.35,.7,erosion);
  float patina=smoothstep(.28,.69,breakup*.64+channel*.36);
  diffuseColor.rgb*=mix(vec3(.94,.88,.81),vec3(1.05,1.045,1.04),patina);
  diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.114,.089,.071),vec3(.39,.318,.241),crags)*(.52+.82*channel+.16*strata),exposed*.7);
@@ -822,13 +830,23 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
       branch(z, id) +
       (i % 2 ? 1 : -1) * ((id ? 2.63 : 3.6) + hash(i, 43) ** 1.8 * 11);
     if (Math.abs(z + 1130) < 9 || noise(x, z, 5) < 0.3) continue;
-    const hue = hash(i, 46);
+    const moisture = 0.65 * noise(x, z, 18) + 0.35 * noise(x, z, 4);
+    const grade = Math.hypot(
+      height(x + 1, z) - height(x, z),
+      height(x, z + 1) - height(x, z),
+    );
+    if (grade > 0.48 + 0.42 * hash(i, 73)) continue;
+    const spread = 0.66 + 1.18 * hash(i, 74);
+    const hue = hash(i, 46) * 0.55 + 0.45 * (1 - moisture);
     for (let j = 0; j < 5; j++) {
-      const u = x + hash(i, 47 + j) - 0.5,
-        v = z + hash(i, 57 + j) - 0.5;
+      const u = x + spread * (hash(i, 47 + j) - 0.5),
+        v = z + spread * (hash(i, 57 + j) - 0.5);
       if (nearest(u, v).dist < (id ? 2.12 : 3.05)) continue;
       const y = surface(u, v),
-        h = 0.19 + 0.43 * hash(i, 67 + j) * (0.48 + noise(x, z, 3));
+        h =
+          (0.14 + 0.51 * hash(i, 67 + j)) *
+          (0.54 + moisture) *
+          Math.max(0.42, 1 - grade * 0.67);
       if (y > 190) continue;
       meadow(
         u,
@@ -837,13 +855,13 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
         0.52,
         h,
         0.52,
-        hue > 0.84 ? 0xc6aa69 : hue > 0.51 ? 0x98984c : 0x7b8c43,
+        hue > 0.68 ? 0xbba36a : hue > 0.48 ? 0x939151 : 0x697941,
         0.83 + 0.47 * hash(i, 87 + j),
         hash(i, 97 + j) * 6.28,
       );
       if (
         j < 2 &&
-        hue > 0.91 &&
+        hue > 0.73 &&
         y < 151 &&
         Math.abs(height(u + 1, v) - y) < 0.4
       ) {
@@ -889,7 +907,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
     const h = (5 + hash(i, 174) * 11) * (0.68 + humidity * 0.57);
     if (!spacing.accept(x, z, 1.2 + 0.128 * h)) continue;
     const angle = hash(i, 175) * Math.PI,
-      w = h * (0.29 + 0.17 * hash(i, 176));
+      w = h * (0.23 + 0.18 * hash(i, 176));
     shadeField.plant(x, z, h);
     obstacles.add("tree", x, y + h * 0.37 - 0.31, z, h * 0.012, h * 0.79);
     bark(x, y + h * 0.37 - 0.31, z, h * 0.012, h * 0.79, h * 0.012, 0x43362e);
@@ -901,7 +919,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
         w,
         h,
         w,
-        i % 3 ? 0x475946 : 0x707749,
+        humidity > 0.63 ? 0x3d5749 : i % 3 ? 0x536344 : 0x787e4f,
         0.68 + hash(i, 177) * 0.52,
         turn,
       );
