@@ -218,7 +218,9 @@ vec3 wake(vec2 delta,vec3 motion,float age){
  if(kind>1.5)for(int i=0;i<4;i++)iceFilm*=smoothstep(.15,1.1,distance(q,contacts[i].xz));
  gl_FragColor=vec4(mix(bed,env,weight)+vec3(3.1,2.8,2.2)*glint*(1.-night),
  smoothstep(.001,kind>.5?.058:.078,depthM)*(kind>1.5?iceFilm:min(1.,.21+max(0.,depthM)*1.32+weight)));
- float crest=waves*min(.87,foam)*step(kind,1.);
+ float wash=.5+.5*sin(14.*q.y+sin(q.x*6.-t*2.)*2.+t*1.4);
+ float shore=smoothstep(.006,.033,depthM)*(1.-smoothstep(.036,.115,depthM));
+ float crest=waves*min(.87,foam+shore*.38*smoothstep(.42,.95,wash))*step(kind,1.);
  gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.76,.86,.88)*(1.-.85*night),crest);
  gl_FragColor.a=max(gl_FragColor.a,crest*smoothstep(.005,.06,depthM));
  #include <tonemapping_fragment>

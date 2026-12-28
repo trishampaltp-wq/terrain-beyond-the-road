@@ -1,4 +1,12 @@
 # Changelog
+## v1.2.0 Environmental rendering
+
+Periodic sediment transport on the material field, world-space rotated texture blending, rock fissures, slope moss, forest spacing, shore foam and atmospheric scattering approximation. Vintage seat ribs and rally harnesses follow the reference sheets. Matched short Chrome samples at 1080p averaged 118.7 and 120.1 FPS.
+
+Known limits and pending work. No erosion of driving heights. Parallax occlusion, temporal AA, SSR and full biome seam certification remain pending.
+
+Next. Build missions, saves and winching. Resume from the tag on a feature branch after git lfs pull and npm ci. Resolve the release commit with git rev-list -1 v1.2.0.
+
 ## v1.1.9 Automotive geometry and materials
 
 Blender-baked tread plates, wheel-driven shaft rotation, moving links, telescoping shock sleeves, paint flakes, and transmissive vintage glazing. Short Chrome 1080p samples before and after averaged 118.8 to 118.0 FPS on Tempest and 120.0 to 120.1 on Canyon.

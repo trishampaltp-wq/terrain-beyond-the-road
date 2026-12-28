@@ -1,3 +1,4 @@
+import { weather, Spacing } from "./weathering.ts";
 import { routeTable, wearShader } from "./routeWear.ts";
 import {
   willow,
@@ -72,6 +73,10 @@ export function land(
  float cloud=noise(q)*.54+noise(q*2.1)*.26+noise(q*5.)*.13+noise(q*13.)*.07;
  cloud+=.048*noise(q*27.)+.021*noise(q*62.)+.012*noise(q*133.);
  vec3 vapor=mix(vec3(.95,.94,.92),vec3(.99,.55,.35),dusk)*(1.-smoothstep(.57,.85,cloud)*.38);
+ float mu=dot(d,normalize(solar));
+ float air=1.-smoothstep(.0,.62,d.y);
+ float phase=.36/pow(max(.045,1.64-1.6*mu),1.5);
+ c+=vec3(.095,.151,.22)*air*.36*(1.+mu*mu)+vec3(1.,.844,.656)*min(.49,phase*.021);
  c=mix(c,vapor,smoothstep(.495,.65,cloud)*smoothstep(.04,.24,d.y)*.91);
  c+=vec3(1.,.92,.74)*smoothstep(.9997,.99989,s);
  c+=vec3(1.,.79,.44)*(.5*pow(s,12.)+2.*pow(s,700.));
@@ -125,6 +130,9 @@ export function land(
       }
       field[j * side + i] = Math.min(255, Math.max(0, 128 + sum * 330));
     }
+  const drift = weather(field, side);
+  for (let i = 0; i < field.length; i++)
+    field[i] = Math.round(field[i] * 0.32 + drift[i] * 0.68);
   const strataMap = new T.DataTexture(field, side, side, T.RedFormat);
   strataMap.wrapS = strataMap.wrapT = T.RepeatWrapping;
   strataMap.magFilter = T.LinearFilter;
@@ -286,6 +294,10 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
   vec4 coverage=vec4(leaf,(1.-leaf)*(1.-mud),0.,(1.-leaf)*mud)*(1.-stoneMix);
   coverage.z=stoneMix;
   vec3 detailColor=blendGround(soilColor,p,weights,coverage)*mix(vec3(1.23,1.14,1.08),vec3(.72,.87,.68),coverage.x);
+  // Rotate the second sample continuously across world-space patches.
+  vec3 alt=vec3(.8*p.x-.6*p.z,p.y,.6*p.x+.8*p.z)*.719+vec3(12.81,0.,9.47);
+  float variation=.46*smoothstep(.24,.76,erosion*.62+channel*.38);
+  detailColor=mix(detailColor,blendGround(soilColor,alt,weights,coverage)*mix(vec3(1.23,1.14,1.08),vec3(.72,.87,.68),coverage.x),variation);
   vec3 channels=blendGround(soilARM,p,weights,coverage);
   soilRough=mix(channels.g,.76+.22*channel,biome.x);
   soilBump=blendGround(soilNormal,p,weights,coverage)*2.-1.;
@@ -375,6 +387,10 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
  vec3 graniteColor=texture(boulderColor,vec3(cliffUV,2.)).rgb;
  diffuseColor.rgb=mix(diffuseColor.rgb,graniteColor*vec3(.77,.85,.89)*(.58+.51*grain),.83);
  diffuseColor.rgb*=mix(vec3(1.),vec3(.48,.61,.275),smoothstep(.42,.85,grain*.44+rockHeight*.6)*smoothstep(.0,.82,sin(r.x+r.z)));
+ float fault=abs(sin(dot(r,vec3(.73,1.63,.57))+grain*1.22+.44*sin(r.z*2.)));
+ float fissure=(1.-smoothstep(.012,.096+fwidth(fault),fault))*smoothstep(.24,.63,grain);
+ float moss=smoothstep(.24,.74,rockUp)*smoothstep(.33,.64,grain+.13*sin(.41*r.z+.54*r.x))*smoothstep(-80.,120.,-r.z);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.083,.104,.043)*(.6+grain),.46*moss)*(1.-.37*fissure);
  float cap=smoothstep(2500.,2630.,-r.z)*smoothstep(.47,.89,rockUp+.21*(grain-.5));
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.71,.79,.88)*(.87+.19*grain),cap);
  `,
@@ -848,6 +864,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
     barkGeometry = new T.CylinderGeometry(0.35, 1, 1, 6);
   const woods = batch(woodsGeometry, 196000, false, spruce);
   const bark = batch(barkGeometry, 98000, false);
+  const spacing = new Spacing();
   for (let i = 0; i < 98000; i++) {
     const z =
         i >= 63000
@@ -869,6 +886,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
     )
       continue;
     const h = (5 + hash(i, 174) * 11) * (0.68 + humidity * 0.57);
+    if (!spacing.accept(x, z, 1.2 + 0.128 * h)) continue;
     const angle = hash(i, 175) * Math.PI,
       w = h * (0.29 + 0.17 * hash(i, 176));
     shadeField.plant(x, z, h);

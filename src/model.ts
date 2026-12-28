@@ -163,6 +163,60 @@ export async function vehicle() {
           0,
         );
       }
+      if (id === "briar" || id === "atlas" || id === "tempest") {
+        const cabinDetail = new T.Group();
+        const upholstery = metal(
+          id === "atlas" ? 0x633b24 : 0x17191c,
+          0.04,
+          0.72,
+        );
+        const truck = id === "tempest",
+          y = truck ? 1.1 : 0.658,
+          z = truck ? -1.06 : 0.302;
+        for (const s of [-1, 1]) {
+          for (let k = -3; k <= 3; k++)
+            box(
+              cabinDetail,
+              upholstery,
+              s * 0.37 + 0.049 * k,
+              y + 0.064,
+              z - 0.072,
+              0.048,
+              0.356,
+              0.036,
+              0.014,
+            );
+          if (truck)
+            for (const offset of [-0.097, 0.097])
+              box(
+                cabinDetail,
+                red,
+                s * 0.37 + offset,
+                y + 0.075,
+                z - 0.094,
+                0.042,
+                0.391,
+                0.019,
+              );
+          else {
+            box(
+              cabinDetail,
+              upholstery,
+              s * 0.297,
+              0.687,
+              id === "atlas" ? 1.32 : 1.109,
+              0.588,
+              0.384,
+              0.129,
+              0.054,
+            );
+            const x = s * (spec.bodyWidth - 0.111);
+            box(cabinDetail, trim, x, 0.937, -0.19, 0.044, 0.549, 0.033);
+          }
+        }
+        bake(cabinDetail);
+        body.add(cabinDetail);
+      }
       const coat = finishPaint([paintwork]);
       g.add(body);
 
