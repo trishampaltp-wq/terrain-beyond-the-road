@@ -1,4 +1,8 @@
 # Progress
+## v1.1.6 release
+
+Includes 83ed737. All 94 tests passed. Chrome at 1920 by 1080 averaged 119 to 120 FPS on short desert, wash, ford, forest and snow drives. Occasional frames exceeded 16.67 ms. Resolve release with git rev-list -1 v1.1.6. Resume from main on a branch for cockpit alignment.
+
 ## v1.1.6 garage and rendering
 
 Replaced Ruby and Titan in the playable roster with Briar 70, Atlas Overland and Tempest 501. Added procedural Canyon bodywork, shaded pine instances, slope-based snow, adaptive light shafts and GPU water spray. Trail Classic remains available. Tested vehicle dynamics, menu options and mesh bounds. Shared cockpit and dark exterior glass remain. Next work is vehicle-specific cockpit alignment. Resume from the tagged release with npm ci and npm test.
