@@ -1,3 +1,4 @@
+import { temporal } from "./resolve.ts";
 import * as T from "three";
 import { sunVector, night, clock } from "./lighting.ts";
 export function pipeline(
@@ -11,7 +12,14 @@ export function pipeline(
     type: hdr ? T.HalfFloatType : T.UnsignedByteType,
     depthTexture: new T.DepthTexture(1, 1),
   });
-  const settings = { ao: true, motion: true, mist: true, bloom: hdr };
+  const resolve = temporal(renderer, camera, target);
+  const settings = {
+    temporal: false,
+    ao: true,
+    motion: true,
+    mist: true,
+    bloom: hdr,
+  };
   const pixel = new T.Vector2(),
     size = new T.Vector2(),
     flags = new T.Vector3();
@@ -168,7 +176,8 @@ export function pipeline(
     render(
       light: T.DirectionalLight,
       velocity: { x: number; y: number; z: number },
-      center: T.Vector3,
+      body: T.Object3D,
+      view: number,
     ) {
       flags.set(+settings.ao, +settings.mist, +(settings.bloom && hdr));
       const u = mat.uniforms,
@@ -176,8 +185,10 @@ export function pipeline(
       v.multiplyScalar(
         settings.motion ? 0.024 * T.MathUtils.smoothstep(v.length(), 2, 11) : 0,
       );
-      u.carCenter.value.copy(center);
-      if (!flags.lengthSq() && !v.lengthSq()) {
+      u.carCenter.value.copy(body.position);
+      const taa = hdr && settings.temporal;
+      if (!taa) resolve.reset();
+      if (!taa && !flags.lengthSq() && !v.lengthSq()) {
         if (allocated) {
           target.dispose();
           allocated = false;
@@ -189,8 +200,10 @@ export function pipeline(
       pixel.set(1 / size.x, 1 / size.y);
       target.setSize(size.x, size.y);
       allocated = true;
+      if (taa) resolve.begin(size.x, size.y);
       renderer.setRenderTarget(target);
       renderer.render(scene, camera);
+      u.image.value = taa ? resolve.end(body, view) : target.texture;
       renderer.setRenderTarget(null);
       v.applyMatrix3(viewRotation.setFromMatrix4(camera.matrixWorldInverse));
       u.sunDepth.value = light.shadow.map?.texture ?? null;

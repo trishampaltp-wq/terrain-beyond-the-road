@@ -222,6 +222,7 @@ const controls = [
   ["caustics", "River caustics"],
   ["materials", "Surface detail"],
   ["motion", "Motion blur"],
+  ["temporal", "Temporal AA"],
 ] as const;
 const panel = $("features");
 for (const [id, label] of controls) {
@@ -293,6 +294,8 @@ function applyGraphics(changeShadows: boolean) {
       map.needsUpdate = true;
     }
   }
+  fx.settings.temporal = on("temporal") && fx.hdr;
+  option("temporal").disabled = !fx.hdr;
   fx.settings.motion = on("motion");
   fx.settings.ao = on("ao");
   fx.settings.mist = on("mist");
@@ -346,6 +349,7 @@ function preset() {
     quality > 0,
     true,
     quality >= 2,
+    quality >= 2 && fx.hdr,
   ];
   controls.forEach(
     ([id], i) =>
@@ -828,7 +832,7 @@ function frame(now: number) {
   }
   water.update(d.speed, p.z, d.car.tyres);
   meter.begin(elapsed * 1000);
-  fx.render(rig.shaftLight, d.body.velocity, g.position);
+  fx.render(rig.shaftLight, d.body.velocity, g, views.mode);
 
   meter.end();
   if (firstFrame) {
