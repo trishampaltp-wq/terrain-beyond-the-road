@@ -22,6 +22,10 @@ export function finishPaint(
     amount = { value: 0 },
     sample = new T.Color();
   for (const [i, material] of materials.entries()) {
+    if (i < wheelStart) {
+      material.clearcoat = 1;
+      material.clearcoatRoughness = 0.13;
+    }
     material.onBeforeCompile = (shader) => {
       shader.uniforms.film = { value: tint };
       shader.uniforms.dirt = amount;
@@ -41,6 +45,10 @@ export function finishPaint(
             `#include <color_fragment>
  vec2 uvBody=vec2(panel.x+panel.z,panel.y);
  float grain=fract(52.982*fract(dot(floor(uvBody*148.),vec2(.06711,.00584))));
+ float fade=1.-smoothstep(.002,.009,length(fwidth(uvBody)));
+ float fleck=fract(43758.54*sin(dot(floor(uvBody*515.),vec2(23.4,47.8))));
+ float lacquer=(1.-onWheel)*fade;
+ diffuseColor.rgb*=1.+lacquer*(smoothstep(.82,.99,fleck)*.19-.016);
  float splash=.075*sin(uvBody.x*14.+2.*sin(uvBody.x*7.))+.115*grain;
  float coating=mix(1.-smoothstep(-.14,.52,panel.y-splash),.52,onWheel);float deposit=dirt*coating; diffuseColor.rgb*=1.-.26*wetFilm*coating;
  diffuseColor.rgb=mix(diffuseColor.rgb,film,deposit*(.32+.61*grain));
@@ -48,7 +56,7 @@ export function finishPaint(
           )
           .replace(
             "#include <roughnessmap_fragment>",
-            "#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.91,deposit)*(1.-.58*wetFilm*coating);",
+            "#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor+lacquer*(fleck-.5)*.046,.91,deposit)*(1.-.58*wetFilm*coating);",
           );
     };
   }

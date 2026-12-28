@@ -1,3 +1,5 @@
+import stepNormal from "../assets/fleet/step-NORMAL.png?url";
+import stepAO from "../assets/fleet/step-AO.png?url";
 import { alignShaft, alloyWheel } from "./sculpt.ts";
 import { fleet, roster, type GarageId } from "./fleet.ts";
 import { finishPaint } from "./finish.ts";
@@ -13,7 +15,7 @@ const trim = metal(0x24292c),
   silver = metal(0xa9aca5, 0.62),
   red = metal(0xd71608);
 function part(
-  g: T.Group,
+  g: T.Object3D,
   geo: T.BufferGeometry,
   m: T.Material,
   x: number,
@@ -116,6 +118,23 @@ export async function vehicle() {
   );
   const size = bounds.getSize(new T.Vector3());
   tyre.geometry.center();
+  const [normalMap, aoMap] = await Promise.all(
+    [stepNormal, stepAO].map((url) => new T.TextureLoader().loadAsync(url)),
+  );
+  for (const t of [normalMap, aoMap]) {
+    t.wrapT = T.RepeatWrapping;
+    t.repeat.y = 7;
+    t.anisotropy = 4;
+  }
+  const treadPlate = new T.MeshStandardMaterial({
+    color: 0x898987,
+    roughnessMap: aoMap,
+    roughness: 0.63,
+    metalness: 0.69,
+    normalMap,
+    aoMap,
+    envMap: panorama,
+  });
   const models = await Promise.all(
     roster.map(async (id) => {
       if (id === "classic") return classic;
@@ -128,6 +147,22 @@ export async function vehicle() {
                 (await loader.loadAsync({ briar, atlas, tempest }[id])).scene,
                 panorama,
               );
+      const span = spec.base - 2 * spec.radius - 0.48;
+      for (const side of [-1, 1]) {
+        const x = side * (spec.bodyWidth - 0.03),
+          y = id === "tempest" ? -0.13 : -0.155;
+        box(body, trim, x, y, 0, 0.199, 0.053, span, 0.018);
+        for (const z of [-span * 0.35, span * 0.35])
+          box(body, trim, x * 0.78, y + 0.026, z, 0.48, 0.05, 0.086);
+        part(
+          body,
+          new T.PlaneGeometry(0.177, span - 0.044).rotateX(-Math.PI / 2),
+          treadPlate,
+          x,
+          y + 0.027,
+          0,
+        );
+      }
       const coat = finishPaint([paintwork]);
       g.add(body);
 
@@ -245,7 +280,25 @@ export async function vehicle() {
       0,
       0,
     );
-    part(damper, new T.CylinderGeometry(0.038, 0.038, 1, 10), silver, 0, 0, 0);
+    part(damper, new T.CylinderGeometry(0.021, 0.021, 1, 12), silver, 0, 0, 0);
+    const sleeve = part(
+      g,
+      new T.CylinderGeometry(0.043, 0.043, 0.217, 16),
+      trim,
+      0,
+      0,
+      0,
+    );
+    const link = part(
+      g,
+      new T.CylinderGeometry(0.025, 0.025, 1, 12),
+      trim,
+      0,
+      0,
+      0,
+    );
+    const mount = new T.Vector3(),
+      dir = new T.Vector3();
     bake(damper);
     g.add(damper);
     const axis = new T.Vector3(0, 1, 0),
@@ -259,6 +312,16 @@ export async function vehicle() {
       g.worldToLocal(b);
       b.x = sign * (track - 0.19);
       a.set(sign * (track - 0.27), 0.135, b.z * 0.83);
+      mount.set(sign * 0.47, -0.13, b.z * 0.48);
+      alignShaft(link, mount, b, dir);
+      sleeve.scale.y = Math.min(1, a.distanceTo(b) / 0.225);
+      sleeve.position
+        .copy(b)
+        .addScaledVector(
+          dir.subVectors(a, b).normalize(),
+          0.108 * sleeve.scale.y,
+        );
+      sleeve.quaternion.setFromUnitVectors(axis, dir);
       damper.position.lerpVectors(a, b, 0.5);
       damper.scale.y = a.distanceTo(b);
       damper.quaternion.setFromUnitVectors(axis, a.sub(b).normalize());
@@ -345,7 +408,8 @@ export async function vehicle() {
       end = new T.Vector3(),
       other = new T.Vector3(),
       origin = new T.Vector3(0, -0.135, 0);
-    return () => {
+    part(mesh, new T.BoxGeometry(0.007, 0.85, 0.015), silver, 0.051, 0, 0);
+    return (rotations: { rotation: number }[]) => {
       mesh.visible = active.id !== "classic";
       if (!mesh.visible) return;
       end.lerpVectors(
@@ -355,6 +419,12 @@ export async function vehicle() {
       );
       g.worldToLocal(end);
       alignShaft(mesh, origin, end, other);
+      mesh.rotateY(
+        (rotations[i].rotation + rotations[i + 1].rotation) *
+          0.5 *
+          3.9 *
+          fleet[active.id].final,
+      );
     };
   });
   function alignAxles(rotations: { rotation: number }[]) {
@@ -363,7 +433,7 @@ export async function vehicle() {
         unit.getObjectByName("caliper")!.rotation.x = -rotations[i].rotation;
       });
     belly.scale.z = fleet[active.id].length / 1.93;
-    for (const move of shafts) move();
+    for (const move of shafts) move(rotations);
     for (const update of runningGear) update();
     for (const update of shocks) update();
   }

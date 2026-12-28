@@ -70,3 +70,7 @@ Run Blender 5.1 in background mode with --factory-startup -P scripts/garage.py f
 ## v1.1.8 trucks
 
 Canyon and Tempest reuse the existing body sources and local HDR panorama. New truck wheels, liners, lenses and cabin silhouettes are original runtime geometry in src/sculpt.ts. No third-party assets were added.
+
+## v1.1.9 steps
+
+Original diamond tread. Run Blender 5.1 in background mode with -P scripts/bake-step.py to bake normal and ambient occlusion maps from the bevelled high-resolution mesh onto a UV plane. Both maps are embedded in the web build.

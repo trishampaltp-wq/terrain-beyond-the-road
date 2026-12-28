@@ -36,6 +36,27 @@ export function assemble(scene: T.Group, envMap: T.Texture) {
     throw Error("Missing vehicle materials");
   if (paintwork.name === "tempestPaint")
     sculpt(body, "tempest", paintwork, paints.get("Glass")!, envMap);
+  if (paintwork.name !== "tempestPaint") {
+    const glass = paints.get("Glass")!;
+    Object.assign(glass, {
+      transmission: 0.43,
+      thickness: 0.015,
+      ior: 1.48,
+      metalness: 0.04,
+      clearcoat: 1,
+      roughness: 0.11,
+    });
+    const seat = new T.MeshStandardMaterial({
+      color: 0x322825,
+      roughness: 0.84,
+    });
+    for (const x of [-0.365, 0.365]) {
+      const back = new T.Mesh(new T.CapsuleGeometry(0.127, 0.207, 6, 16), seat);
+      back.scale.set(1.58, 1, 0.64);
+      back.position.set(x, 0.713, 0.312);
+      body.add(back);
+    }
+  }
   function light(power: number, stop: number, night: number) {
     paints.get("Head")!.emissiveIntensity = power;
     paints.get("Stop")!.emissiveIntensity = stop;

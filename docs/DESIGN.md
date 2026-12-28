@@ -866,3 +866,7 @@ The existing Canyon procedural body and Tempest Blender export pass through a sh
 Three.js filters the existing HDR panorama for physical clearcoat and transmissive glass. Exterior seats and dashboard are simplified for distant viewing. Head and brake emitters retain their original controls. A separate running strip and lens layer are fitted over the front housings. Terrain contact shading follows the projected track and wheelbase.
 
 The tread and alloy meshes rotate with the Cannon wheel. The caliper cancels local wheel spin while retaining steering. Prop shafts now use the unit cylinder's Y axis for both length and orientation. Endpoint tests cover front and rear articulation.
+
+## Roadmap audit and publishing
+
+At 079e23c the web project includes five vehicle configurations, 120 Hz Cannon physics, two-link driver IK, an offline Vite build, streaming terrain workers, instanced forests, shadow and water passes. It lacks mission progression and save storage. The only authorized remote is trishampaltp-wq/terrain-beyond-the-road. For the owner-authorized public repository append --public to the finish command. The default remains private. Both paths verify visibility before and after pushing. Never stage credentials or local builds.

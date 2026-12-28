@@ -2,7 +2,10 @@ import {execFileSync} from 'node:child_process'
 import {existsSync, readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 const git = (...args) => execFileSync('git',args,{encoding:'utf8'}).trim()
-const [message, tag] = process.argv.slice(2)
+const args=process.argv.slice(2)
+const approvedPublic=args.at(-1)==='--public'
+if(approvedPublic)args.pop()
+const [message,tag]=args
 const branch = git('branch','--show-current')
 assert(branch && message && !message.startsWith('-') || (branch && message === '--push'))
 if(tag) assert(branch==='main' && /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(tag))
@@ -10,7 +13,14 @@ const repo='trishampaltp-wq/terrain-beyond-the-road'
 const url='https://github.com/'+repo+'.git'
 assert(git('remote','get-url','--push','--all','origin')===url)
 assert(git('remote','get-url','origin')===url)
-async function checkPrivate(){
+async function checkVisibility(){
+  if(approvedPublic){
+    const res=await fetch('https://api.github.com/repos/'+repo,{redirect:'error'})
+    assert(res.ok,'Unable to check public repository')
+    const data=await res.json()
+    assert(data.full_name===repo && data.private===false && data.visibility==='public')
+    return
+  }
   const auth=execFileSync('git',['-c','credential.interactive=false','credential','fill'],{
     input:'protocol=https\nhost=github.com\nusername=trishampaltp-wq\n\n',encoding:'utf8',stdio:['pipe','pipe','ignore']
   }).match(/^password=(.+)$/m)
@@ -45,10 +55,10 @@ const hash=git('rev-parse','HEAD')
 const head='refs/heads/'+branch
 const ref='refs/tags/'+tag
 if(tag) assert(git('rev-parse',ref+'^{commit}')===hash)
-await checkPrivate()
+await checkVisibility()
 git('push','--atomic','-u','origin',head,...(tag?[ref]:[]))
 const remote=git('ls-remote','origin',head,...(tag?[ref,ref+'^{}']:[])).split('\n')
 assert(remote.includes(hash+'\t'+head))
 if(tag) assert(remote.includes(hash+'\t'+ref+'^{}') && remote.includes(git('rev-parse',ref)+'\t'+ref))
-await checkPrivate()
-console.log('Verified private backup',branch,hash,tag||'')
+await checkVisibility()
+console.log(approvedPublic?'Verified public backup':'Verified private backup',branch,hash,tag||'')
