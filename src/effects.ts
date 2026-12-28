@@ -140,8 +140,9 @@ export function pipeline(
  float wisps=.59+.16*sin(q.x*.041+q.z*.052+clock*.063)+.13*sin(q.z*.088-q.y*.11-clock*.09);
  fog+=wisps*exp(-max(0.,q.y-origin.y+8.)*.048);
  }
+ float twilight=1.-smoothstep(.02,.45,abs(normalize(sunVector).y));
  float forward=pow(max(dot(ray,normalize(sunVector)),0.),6.);
- vec3 haze=mix(vec3(.48,.58,.64)+forward*vec3(1.,.78,.42),vec3(.022,.038,.073),night);
+ vec3 haze=mix(mix(vec3(.42,.54,.67),vec3(.57,.48,.43),twilight)+forward*mix(vec3(.81,.85,.92),vec3(1.,.61,.29),twilight),vec3(.022,.038,.073),night);
  c=mix(c,haze,(1.-exp(-span*fog*.00032))*(1.-smoothstep(400.,1050.,dist)));
  c+=stepM*(shafts*(.00085+.004*forward)*(1.-night)*vec3(1.,.84,.59)+beams*.042*power*mix(vec3(1.,.78,.49),vec3(.92,.96,1.),power));
  }
@@ -152,7 +153,7 @@ export function pipeline(
  vec3 bright=texture2D(image,coord+dir*pixel*(1.+float(i)*1.42)).rgb;
  glow+=max(bright-vec3(1.25),vec3(0.))*(1.-.08*float(i));
  }
- c+=glow*.019;
+ c+=glow*.016;
  }
  gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>

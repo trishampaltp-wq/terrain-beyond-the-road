@@ -237,6 +237,8 @@ export function land(
  float seam=1.-smoothstep(.0,.18,abs(strata+.65));
  diffuseColor.rgb*=1.-.23*seam*exposed*(1.-crags);
  diffuseColor.rgb+=biome.y*(.5-channel)*vec3(.095,.08,.05);
+ float moss=upland*ledge*(1.-smoothstep(.28,.54,incline))*smoothstep(.48,.74,drainage*.58+channel*.42);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.077,.096,.039)*(.58+.78*channel),.68*moss);
  float ford=wet*(1.-smoothstep(-.025,.025,terrainPoint.y-${waterY.toFixed(4)}));
  vec2 causticUV=terrainPoint.xz*6.;
  float caustic=sin(causticUV.x+sin(causticUV.y*.7+wind)+wind*.87)+cos(causticUV.y+cos(causticUV.x*.46-wind*.75));
@@ -294,7 +296,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
   vec3 p=terrainPoint*.338+breakup*.053+vec3(erosion,channel,breakup)*.12;
   vec3 weights=pow(abs(hillNormal),vec3(5.));
   weights/=max(.001,weights.x+weights.y+weights.z);
-  float moisture=.52+.22*sin(terrainPoint.x*.24+terrainPoint.z*.37)+.17*cos(terrainPoint.z*.63-terrainPoint.x*.21)+.44*(breakup-.5)+.27*(channel-.5);
+  float moisture=.38+.74*(drainage-.5)+.47*(breakup-.5)+.21*(channel-.5);
   float verge=smoothstep(-.72,1.14,landField.z+1.25*(channel-.5)+.91*(breakup-.5));
   float leaf=verge*smoothstep(.04,.48,moisture)*(1.-smoothstep(140.,218.,terrainPoint.y));
   float stoneMix=smoothstep(.073,.32,incline+.105*(erosion-.5)+.09*(channel-.5))*verge;
@@ -321,6 +323,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
  vec2 frost=texture2D(sandDetail,frostUV).xy*2.-1.;
  frost+=.37*(texture2D(sandDetail,frostUV.yx*3.7).yx*2.-1.);
  soilBump+=vec3(frost.x,0.,frost.y)*snowDetail*mix(.34,.063,glazing);
+ roughnessFactor=mix(roughnessFactor,.29+.31*channel,wet*(1.-ford));
  roughnessFactor=mix(roughnessFactor,mix(.68+.24*channel,.11+.13*breakup,glazing),snowDetail);
  }
  `,

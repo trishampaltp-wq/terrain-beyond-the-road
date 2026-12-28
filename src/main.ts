@@ -1,3 +1,4 @@
+import { vehicleProbe } from "./probe.ts";
 import { frameMeter } from "./timing.ts";
 import notices from "../THIRD_PARTY_NOTICES.md?raw";
 import credits from "../assets/README.md?raw";
@@ -134,6 +135,7 @@ const views = new Views(),
   cockpit = cabin(renderer, panorama),
   engine = new Engine();
 scene.add(g, ...wheels, cockpit.root);
+const capture = vehicleProbe(renderer, scene, [g, ...wheels, cockpit.root]);
 const effects = weather(scene, sun, d);
 d.reset(2100, 0);
 
@@ -201,7 +203,7 @@ $("sound").onclick = () => {
   $("sound").textContent = engine.muted ? "Sound off" : "Sound on";
 };
 
-const levels = ["Low", "Medium", "High", "Ultra", "Cinematic"];
+const levels = ["Low", "Medium", "High", "X-High", "Ultra"];
 let shadowDrop = 0;
 let quality = 2,
   scale = 1,
@@ -258,17 +260,29 @@ function choice(name: string, values: number[], initial: number) {
   };
   return select;
 }
-const resolution = choice("Resolution %", [68, 85, 100, 108, 120], 100);
+const resolution = choice("Resolution %", [74, 93.5, 100, 106.7, 117], 100);
 const foliage = choice("Grass %", [35, 55, 75, 100], 100);
 const distance = choice("Scenery range %", [60, 80, 100, 115, 130], 100);
-const shadows = choice("Shadow size", [512, 1024, 1536, 1792, 2048], 1536);
+const shadows = choice("Shadow size", [1280, 1792, 2304, 3072, 3840], 2304);
 const filtering = choice("Texture filtering", [1, 2, 4, 8, 16], 4);
 const fogLevel = choice("Haze %", [50, 75, 100, 125, 150], 100);
 const refraction = choice("Water refresh Hz", [10, 15, 30, 45, 60], 30);
+const probeSize = choice(
+  "Paint reflections",
+  [0, 192, 256, 320, 384, 512],
+  320,
+);
+probeSize.disabled = !fx.hdr;
 const aa = choice("HDR MSAA", [0, 2, 4], 2);
 aa.disabled = !fx.hdr;
 profile.onchange = () => {
-  if (profile.selectedIndex < 5) {
+  if (profile.value === "Auto") {
+    quality = 2;
+    preset();
+    profile.value = "Auto";
+    option("adaptive").checked = true;
+    $("quality").textContent = "Detail: Auto";
+  } else if (profile.selectedIndex < 5) {
     quality = profile.selectedIndex;
     preset();
   } else custom();
@@ -283,7 +297,7 @@ function resize() {
 }
 function applyGraphics(changeShadows: boolean) {
   fx.antialias(Number(aa.value));
-  water.refreshRate = Number(refraction.value);
+  water.refreshRate = Number(refraction.value) / (shadowDrop ? 2 : 1);
   for (const map of pass.maps) {
     const an = Math.min(
       Number(filtering.value),
@@ -314,7 +328,7 @@ function applyGraphics(changeShadows: boolean) {
     renderer.shadowMap.enabled = on("shadows");
     option("csm").disabled = !on("shadows");
     rig.configure(
-      [512, 1024, 1536, 1792, 2048][
+      [1280, 1792, 2304, 3072, 3840][
         Math.max(0, shadows.selectedIndex - shadowDrop)
       ],
       on("shadows") && on("csm"),
@@ -328,6 +342,7 @@ function preset() {
   profile.selectedIndex = quality;
   shadows.selectedIndex = quality;
   resolution.selectedIndex = quality;
+  probeSize.selectedIndex = quality === 0 ? 0 : quality + 1;
   distance.selectedIndex = quality;
   filtering.selectedIndex = quality;
   refraction.selectedIndex = quality;
@@ -832,6 +847,13 @@ function frame(now: number) {
   }
   water.update(d.speed, p.z, d.car.tyres);
   meter.begin(elapsed * 1000);
+  capture(
+    garage.paint(),
+    g.position,
+    now,
+    fx.hdr && !views.inside ? Number(probeSize.value) : 0,
+    d.speed,
+  );
   fx.render(rig.shaftLight, d.body.velocity, g, views.mode);
 
   meter.end();

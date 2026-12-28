@@ -522,6 +522,7 @@ export async function vehicle() {
     for (const update of shocks) update();
   }
   return {
+    paint: () => active.paintwork,
     repaint,
     panorama,
     g,
