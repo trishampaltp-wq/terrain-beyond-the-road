@@ -200,3 +200,31 @@ test("active vehicles settle at separate idle speeds and respect their governors
   }
   assert.equal(speeds.size, 5);
 });
+
+for (const id of ["classic", "pickup", "atlas", "briar", "tempest"]) {
+  test(
+    id + " holds reverse through braking and avoids repeated fuel cuts",
+    () => {
+      const d = rig();
+      d.configure(id);
+      for (let i = 0; i < 1300; i++) {
+        d.step(-1, 0);
+        assert.equal(d.gear, -1);
+        assert.equal(d.engine.cut, false);
+      }
+      assert.ok(d.speed < -5);
+      d.step(1, 0);
+      assert.equal(d.gear, -1);
+      assert.equal(d.throttle, 0);
+      for (let i = 0; i < 350; i++) {
+        d.step(0, 0, true);
+        assert.equal(d.gear, -1);
+      }
+      assert.ok(Math.abs(d.speed) < 0.14);
+      d.step(0, 0);
+      assert.equal(d.gear, -1);
+      for (let i = 0; i < 240; i++) d.step(1, 0);
+      assert.ok(d.gear > 0 && d.speed > 0);
+    },
+  );
+}

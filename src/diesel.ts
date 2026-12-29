@@ -85,6 +85,11 @@ export class Diesel {
     const sign = reverse ? -1 : 1;
     const target = Math.max(0, shaft * sign * reduction);
     const rpm = this.rpm;
+    // Feather reverse before the hard fuel cut, including on loose surfaces.
+    if (reverse) {
+      const fade = sat((rpm / spec.governor - 0.65) / 0.23);
+      pedal *= 1 - fade * fade * (3 - 2 * fade);
+    }
     this.cut = rpm > spec.governor || (this.cut && rpm > spec.governor - 300);
     // Reduce injected fuel during gear changes, then restore it with clutch take-up.
 

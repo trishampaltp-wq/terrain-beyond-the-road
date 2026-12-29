@@ -1,4 +1,8 @@
 # Development progress
+## v1.5.6 Reverse control
+
+Reverse stays selected during coasting and handbrake stops. Opposite input brakes before changing direction. Reverse throttle ramps in and tapers before the hard RPM limit, reducing top reverse speed. Resume from v1.5.6 with additional hill and low-grip tests.
+
 ## v1.5.5 Snow, dunes, water and rear handbrake
 
 Snow cover responds to wind exposure and slope. High ridges show bedrock and thinner haze. Dunes use mineral and wind masks with filtered sand ripples. Water uses depth and view angle for colour absorption, softer glints, reduced foam and overlapping currents.

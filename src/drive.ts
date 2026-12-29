@@ -186,8 +186,15 @@ export class Drive {
           : 9 * this.sensitivity;
     this.steer +=
       Math.max(-2.1, Math.min(2.1, (target - this.steer) * rate)) * dt;
-    const braking = (this.braking = park || gas * v < -0.45);
-    this.throttle = braking ? 0 : Math.abs(gas);
+    // Keep the selected direction through coasting, rollback and handbrake stops.
+    const wasReverse = this.gear < 0;
+    const change = !park && gas !== 0 && gas < 0 !== wasReverse;
+    const braking = (this.braking = park || (change && gas * v < -0.14));
+    const reverse = change && !braking ? gas < 0 : wasReverse;
+    const demand = braking ? 0 : Math.abs(gas);
+    this.throttle = reverse
+      ? Math.min(demand, this.throttle + dt * 3.5)
+      : demand;
     const tyres = this.car.tyres;
     this.grade = b.vectorToWorldFrame(new Vec3(0, 0, -1)).y;
     this.car.frontLocked = this.four && this.locks === 2;
@@ -207,7 +214,7 @@ export class Drive {
       ((tyres[0].omega + tyres[1].omega) * this.frontShare +
         (tyres[2].omega + tyres[3].omega) * (1 - this.frontShare)) /
       2;
-    const reverse = braking ? v < -0.45 : gas === 0 ? this.gear < 0 : gas < 0;
+
     const force = this.engine.step(
       dt,
       this.throttle,
