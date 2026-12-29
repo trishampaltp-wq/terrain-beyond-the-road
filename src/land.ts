@@ -214,7 +214,15 @@ export function land(
  float strata=sin(terrainPoint.y*2.74+sin(terrainPoint.x*.34)+breakup*12.+channel*5.);
  float erosion=texture2D(geology,terrainPoint.xz*.014+terrainPoint.y*vec2(.009,.004)).r;
  float crags=smoothstep(.22,.78,erosion*.65+channel*.35);
- float cover=biome.y*smoothstep(.49,.84,hillNormal.y+.13*(breakup-.5)+.07*hillNormal.z);
+ float lee=dot(hillNormal.xz,vec2(.84,-.54));
+ float windLoad=.19*(erosion-.5)+.13*(channel-.5)+.14*lee;
+ float cover=biome.y*smoothstep(.56,.91,hillNormal.y+windLoad);
+ float alpineMask=smoothstep(165.,236.,terrainPoint.y)*(1.-biome.x);
+ float bluff=alpineMask*smoothstep(.085,.32,incline+.12*(channel-.5))*(1.-cover);
+ vec3 shale=mix(vec3(.076,.079,.086),vec3(.29,.267,.239),crags)*(.83+.14*strata);
+ diffuseColor.rgb=mix(diffuseColor.rgb,shale,bluff);
+ float crust=smoothstep(.27,.75,.54*breakup+.28*erosion+.18*channel);
+ diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.71,.81,.91),vec3(1.04,1.03,1.),crust),cover);
  float shed=biome.y-cover;
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.178,.168,.163)*mottling,shed);
  float exposed=smoothstep(.09,.34,incline)*(1.-cover);
@@ -237,10 +245,15 @@ export function land(
  diffuseColor.rgb*=1.-.32*wet-.31*absorbed;
  if(biome.x>.01&&closeUp>0.){ float windPhase=dot(terrainPoint.xz,vec2(17.,5.))+breakup*14.+channel*4.;
  float ripple=sin(windPhase+sin(terrainPoint.z*1.3)*2.)*.74+sin(windPhase*.48+erosion*16.)*.26;
+ ripple*=1.-smoothstep(.65,2.6,fwidth(windPhase));
  // Windward sand picks up highlights while leeward pockets collect dark grains.
  float drift=smoothstep(.22,.73,breakup*.6+erosion*.4);
  diffuseColor.rgb*=mix(vec3(1.),mix(vec3(1.08,1.04,.98),vec3(.88,.80,.73),drift),biome.x*closeUp);
- diffuseColor.rgb*=1.+biome.x*closeUp*(ripple*.104-.032);}
+ diffuseColor.rgb*=1.+biome.x*closeUp*(ripple*.046-.015);}
+ float slipFace=smoothstep(-.38,.43,lee+.19*(drainage-.5));
+ float oxide=smoothstep(.29,.72,.44*drainage+.31*breakup+.25*erosion);
+ vec3 ochre=mix(vec3(.84,.66,.54),vec3(1.04,.98,.90),oxide);
+ diffuseColor.rgb*=mix(vec3(1.),ochre*(.88+.17*slipFace),biome.x);
  // Fine windblown deposits break up the hard boundary between bedrock and soil.
  float sediment=smoothstep(.48,.75,.5*erosion+.35*breakup+.15*channel)*(1.-exposed);
  diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.87,.82,.74),vec3(1.16,1.12,1.04),biome.x),sediment*(1.-biome.y));
@@ -332,11 +345,11 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
  vec2 frostUV=groundUV*vec2(.32,.083)+breakup*.19;
  vec2 frost=texture2D(sandDetail,frostUV).xy*2.-1.;
  frost+=.37*(texture2D(sandDetail,frostUV.yx*3.7).yx*2.-1.);
- soilBump+=vec3(frost.x,0.,frost.y)*snowDetail*mix(.34,.063,glazing);
+ soilBump+=vec3(frost.x,0.,frost.y)*snowDetail*mix(.47,.063,glazing);
+ }
  roughnessFactor=mix(roughnessFactor,.27+.27*channel,absorbed);
  roughnessFactor=mix(roughnessFactor,.29+.31*channel,wet*(1.-ford));
  roughnessFactor=mix(roughnessFactor,mix(.68+.24*channel,.11+.13*breakup,glazing),snowDetail);
- }
  `,
         )
         .replace(

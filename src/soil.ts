@@ -64,13 +64,17 @@ export class Soil {
     dt: number,
     width = 1,
   ) {
-    const max = limit[s];
+    // Only a moving, shearing contact displaces the compact gravel crust.
+    const max =
+      s === "Gravel"
+        ? 0.022 * Math.min(1, Math.abs(speed) / 2) * Math.min(1, scrub / 2)
+        : limit[s];
     if (!max || load <= 0) return 0;
     // A loaded footprint settles toward bearing equilibrium. Shear excavates deeper soil.
     const force = Math.min(1.45, Math.sqrt(load / 4800)),
       spin = Math.min(1, scrub / 5);
-    const target = max * Math.min(1, 0.57 * force + 0.48 * spin);
-    const rate = 1 - Math.exp(-dt * (5 + Math.abs(speed) * 2 + spin * 10));
+    const target = max * Math.min(1, 0.64 * force + 0.56 * spin);
+    const rate = 1 - Math.exp(-dt * (5 + Math.abs(speed) * 3.2 + spin * 15));
     const a = Math.round(x * density),
       b = Math.round(z * density);
     const span = Math.ceil(1.8 * width);

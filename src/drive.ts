@@ -192,7 +192,8 @@ export class Drive {
     this.grade = b.vectorToWorldFrame(new Vec3(0, 0, -1)).y;
     this.car.frontLocked = this.four && this.locks === 2;
     this.car.rearLocked = this.locks > 0;
-    this.car.centerLocked = this.driveMode === "4WD";
+    this.car.handbrake = park;
+    this.car.centerLocked = !park && this.driveMode === "4WD";
     const capacity = tyres.map((t) => t.grip / (1 + Math.abs(t.slip) * 1.8));
     const front = capacity[0] + capacity[1],
       rear = capacity[2] + capacity[3];

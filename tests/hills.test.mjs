@@ -39,3 +39,20 @@ test("locked low-range gravel starts produce distinct climbing envelopes", () =>
   console.log("Gravel hill starts, degrees", grades);
   assert.ok(grades.every((n, i) => n >= 35 && (!i || n > grades[i - 1])));
 });
+
+test("handbrake locks rear wheels only and releases into a rolling recovery", () => {
+  const d = rig();
+  d.configure("classic");
+  d.locks = 2;
+  for (let i = 0; i < 240; i++) d.step(0, 0, true);
+  for (let i = 0; i < 480; i++) d.step(1, 0);
+  for (let i = 0; i < 45; i++) d.step(0, 0.8, true);
+  const [fl, fr, rl, rr] = d.car.tyres;
+  console.log("drift", fl.omega, rl.omega, rl.slip, d.body.angularVelocity.y);
+  assert.equal(rl.omega, 0);
+  assert.equal(rr.omega, 0);
+  assert.ok(fl.omega > 3 && fr.omega > 3 && Math.abs(rl.slip) > 0.85);
+  assert.ok(Math.abs(d.body.angularVelocity.y) > 0.1);
+  for (let i = 0; i < 60; i++) d.step(0.5, 0);
+  assert.ok(rl.omega > 1 && rr.omega > 1 && d.car.centerLocked);
+});

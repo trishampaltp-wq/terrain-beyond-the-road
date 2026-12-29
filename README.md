@@ -1,4 +1,10 @@
 # PROJECT TERRAIN — Beyond the Road
+## v1.5.5 Snow, dunes, water and rear handbrake
+
+Snow cover responds to wind exposure and slope. High ridges show bedrock and thinner haze. Dunes use mineral and wind masks with filtered sand ripples. Water uses depth and view angle for colour absorption, softer glints, reduced foam and overlapping currents.
+
+Space locks the rear wheels and temporarily opens the centre coupling. Turn at speed, tap Space, then release and countersteer. HB indicates engagement. Shear displaces loose gravel up to 22 mm. Sand and snow compact faster. Ice and solid rock remain firm. Resume from v1.5.5 and check longer wet-road and drift sessions.
+
 ## v1.5.4 Sunrise start
 
 All launch routes start at 06:00. The full cycle still takes 20 minutes.

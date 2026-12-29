@@ -806,8 +806,13 @@ function frame(now: number) {
       : Math.round(
           (100 * d.grade) / Math.sqrt(Math.max(0.04, 1 - d.grade ** 2)),
         ) + "% PITCH");
-  $("gear").textContent =
-    hold || keys.has("Space") ? "P" : d.gear < 0 ? "R" : "D" + d.gear;
+  $("gear").textContent = hold
+    ? "P"
+    : keys.has("Space")
+      ? "HB"
+      : d.gear < 0
+        ? "R"
+        : "D" + d.gear;
   $("bar").style.setProperty("--rpm", d.rpm / 45 + "%");
   if (!$("telemetry").hidden) {
     d.car.tyres.forEach((t, i) => {

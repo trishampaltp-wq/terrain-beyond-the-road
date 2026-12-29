@@ -110,6 +110,7 @@ export class Chassis extends RaycastVehicle {
   }
   rearLocked = false;
   frontLocked = false;
+  handbrake = false;
   centerLocked = false;
   couple() {
     const [fl, fr, rl, rr] = this.tyres;
@@ -284,6 +285,7 @@ export class Chassis extends RaycastVehicle {
         t.omega = clamp(free - clamp(free, resistance), 125);
       }
       this.couple();
+      if (this.handbrake) this.tyres[2].omega = this.tyres[3].omega = 0;
       for (const t of this.tyres) t.angle -= t.omega * h;
     }
     for (const { t, forward, right, p } of contacts) {

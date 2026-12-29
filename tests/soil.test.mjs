@@ -108,3 +108,9 @@ test("local rut updates match a fresh mesh and upload only the changed strip", (
   draw(0, 0);
   assert.equal(a.position.updateRanges[0].count, a.position.array.length);
 });
+
+test("sliding tyres cut shallow gravel tracks", () => {
+  const soil = new Soil();
+  for (let i = 0; i < 10; i++) soil.press(0, 0, "Gravel", 4800, 8, 8, 1 / 120);
+  assert.ok(soil.depth(0, 0) > 0.01 && soil.depth(0, 0) <= 0.022);
+});
