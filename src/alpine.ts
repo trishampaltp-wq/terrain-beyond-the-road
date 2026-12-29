@@ -7,7 +7,9 @@ import { sunVector, night, dusk } from "./lighting.ts";
 export function alpine(scene: T.Scene, geology: T.Texture, rock: T.Texture) {
   const material = new T.ShaderMaterial({
     side: T.DoubleSide,
+    fog: true,
     uniforms: {
+      ...T.UniformsUtils.clone(T.UniformsLib.fog),
       solar: { value: sunVector },
       night,
       dusk,
@@ -24,6 +26,7 @@ export function alpine(scene: T.Scene, geology: T.Texture, rock: T.Texture) {
  gl_Position.z=z*(-projectionMatrix[2][2]+projectionMatrix[3][2]/depth);}
  }`,
     fragmentShader: `
+ uniform vec3 fogColor;uniform float fogDensity;
  uniform sampler2D geology;
  uniform highp sampler2DArray rock;
  uniform vec3 solar;
@@ -88,7 +91,14 @@ export function alpine(scene: T.Scene, geology: T.Texture, rock: T.Texture) {
  float haze=clamp(.025+dist*.000075+.25*exp(-max(0.,point.y-165.)*.004),.07,.73);
  vec3 air=mix(vec3(.308,.39,.472),vec3(.87,.59,.41),dusk);
  air=mix(air,vec3(.83,.588,.359),desertBlend*.77); color=mix(color,air,haze);
- gl_FragColor=vec4(mix(color,color*vec3(.021,.034,.066),night),1.);
+ // Match the streamed terrain's exponential extinction at the foot of the range.
+ float viewDepth=max(0.,-(viewMatrix*vec4(point,1.)).z);
+ float optical=clamp(viewDepth*fogDensity,0.,8.);
+ float altitude=max(point.y-cameraPosition.y,0.);
+ float valley=1.-smoothstep(85.,480.,altitude);
+ float extinction=1.-exp(-optical*optical*mix(.055,1.,valley));
+ vec3 litRock=color*mix(vec3(1.),vec3(.021,.034,.066),night);
+ gl_FragColor=vec4(mix(litRock,fogColor,extinction),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`,

@@ -1,4 +1,8 @@
 # PROJECT TERRAIN — Beyond the Road
+## v1.5.2 Cinematic landscape and vehicle reflections
+
+The distant mountains now use the scene fog colour and exponential depth at their base, easing into thinner air higher up. This addresses the bright gap across the desert without changing wheel contacts. Physical glass and paint share the same six-face local capture. Bloom now preserves lamp hue and fades in over a soft intensity threshold. The private Tempest audio remains local.
+
 ## Tempest 501 sound update
 
 Press 9 to select Tempest, then accelerate with W. Two loops follow RPM and load, and three alternating throttle bursts share the existing cabin filter, limiter, mute and volume. Standard engine layers remain at 21% on Tempest and full mix on other vehicles. The optional assets/tempest.mp3 stays local. If the clip is absent or decoding fails, the standard engine remains available. The low desert camera can still reveal a distant cliff boundary.

@@ -15,18 +15,25 @@ export function vehicleProbe(
     last = -Infinity,
     active: T.MeshPhysicalMaterial | undefined,
     original: T.Texture | null = null;
+  const windows = new Map<T.MeshPhysicalMaterial, T.Texture | null>();
   const visible = exclude.map(() => false);
   function release() {
     if (active) {
       active.envMap = original;
       active.needsUpdate = true;
       active = undefined;
+      for (const [glass, texture] of windows) {
+        glass.envMap = texture;
+        glass.needsUpdate = true;
+      }
+      windows.clear();
     }
     face = 0;
     last = -Infinity;
   }
   return (
     paint: T.MeshPhysicalMaterial,
+    glazing: Set<T.MeshPhysicalMaterial>,
     position: T.Vector3,
     time: number,
     size: number,
@@ -72,6 +79,11 @@ export function vehicleProbe(
         cube.texture.needsPMREMUpdate = true;
         if (paint.envMap !== cube.texture) {
           paint.envMap = cube.texture;
+          for (const glass of glazing) {
+            windows.set(glass, glass.envMap);
+            glass.envMap = cube.texture;
+            glass.needsUpdate = true;
+          }
           paint.needsUpdate = true;
         }
       }

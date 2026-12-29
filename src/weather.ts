@@ -102,7 +102,7 @@ export function weather(scene: T.Scene, sun: T.DirectionalLight, d: Drive) {
       .setHex(0xacbfc9)
       .lerp(new T.Color(0xffd69e), warm)
       .lerp(new T.Color(0xb5cadc), cold);
-    fog.density = 0.00087 + cold * 0.003 + warm * 0.00066;
+    fog.density = 0.00087 + cold * 0.003 + warm * 0.00016;
     const woods =
       T.MathUtils.smoothstep(-p.z, 280, 340) *
       (1 - T.MathUtils.smoothstep(-p.z, 510, 600)) *
@@ -113,7 +113,7 @@ export function weather(scene: T.Scene, sun: T.DirectionalLight, d: Drive) {
       .setHex(0xffd7a2)
       .lerp(new T.Color(0xffcd97), warm)
       .lerp(new T.Color(0xdaebff), cold);
-    fog.density += 0.002 * rainfall.value;
+    fog.density += (0.002 - 0.00135 * warm) * rainfall.value;
     sun.intensity = (2.65 - 0.62 * cold) * (1 - 0.62 * rainfall.value);
     snow.visible = cold > 0;
     snow.material.opacity = cold * 0.82;

@@ -165,9 +165,13 @@ export function pipeline(
  for(int i=0;i<10;i++){
  dir=mat2(-.737,.676,-.676,-.737)*dir;
  vec3 bright=texture2D(image,coord+dir*pixel*(1.+float(i)*1.42)).rgb;
- glow+=max(bright-vec3(1.25),vec3(0.))*(1.-.08*float(i));
+ // Soft threshold on peak luminance retains the colour of saturated lamps.
+ float peak=max(bright.r,max(bright.g,bright.b));
+ float shoulder=clamp(peak-.85,0.,.8);
+ float luminous=max(peak-1.25,shoulder*shoulder*.625);
+ glow+=bright*(luminous/max(.001,peak))*(1.-.08*float(i));
  }
- c+=glow*.016;
+ c+=glow*.014;
  }
  gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>

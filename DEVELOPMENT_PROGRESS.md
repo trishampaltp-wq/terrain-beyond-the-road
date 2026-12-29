@@ -1,4 +1,10 @@
 # Development progress
+## v1.5.2 Cinematic landscape and vehicle reflections
+
+The distant mountains now use the scene fog colour and exponential depth at their base, easing into thinner air higher up. This addresses the bright gap across the desert without changing wheel contacts. Physical glass and paint share the same six-face local capture. Bloom now preserves lamp hue and fades in over a soft intensity threshold. The private Tempest audio remains local.
+
+Resume from v1.5.2. Chrome High, native 1920 × 1080, 6.2 second drives before the last altitude adjustment averaged 115.9 FPS desert, 116.9 forest, 115.6 snow. P95 times were 11.7, 12.0 and 12.7 ms. Next check long-route frame pacing, temporal foliage stability, VRAM and cross-browser compatibility.
+
 ## Tempest 501 sound update
 
 Press 9 to select Tempest, then accelerate with W. Two loops follow RPM and load, and three alternating throttle bursts share the existing cabin filter, limiter, mute and volume. Standard engine layers remain at 21% on Tempest and full mix on other vehicles. The optional assets/tempest.mp3 stays local. If the clip is absent or decoding fails, the standard engine remains available. The low desert camera can still reveal a distant cliff boundary.

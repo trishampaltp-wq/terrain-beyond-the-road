@@ -854,6 +854,7 @@ function frame(now: number) {
   meter.begin(elapsed * 1000);
   capture(
     garage.paint(),
+    garage.glazing(),
     g.position,
     now,
     fx.hdr && !views.inside ? Number(probeSize.value) : 0,

@@ -135,9 +135,22 @@ export async function vehicle() {
     aoMap,
     envMap: panorama,
   });
+  function collectGlass(body: T.Group) {
+    const glazing = new Set<T.MeshPhysicalMaterial>();
+    body.traverse((o) => {
+      if (
+        o instanceof T.Mesh &&
+        o.material instanceof T.MeshPhysicalMaterial &&
+        (o.material.name === "Glass" || o.material.transmission > 0)
+      )
+        glazing.add(o.material);
+    });
+    return glazing;
+  }
   const models = await Promise.all(
     roster.map(async (id) => {
-      if (id === "classic") return classic;
+      if (id === "classic")
+        return { ...classic, glazing: collectGlass(classic.body) };
 
       const spec = fleet[id],
         { body, paintwork, light } =
@@ -312,7 +325,15 @@ export async function vehicle() {
         );
         body.add(spare);
       }
-      return { id, body, tyres, paintwork, coat, light };
+      return {
+        id,
+        body,
+        tyres,
+        paintwork,
+        coat,
+        light,
+        glazing: collectGlass(body),
+      };
     }),
   );
   const originals = models.map((m) => m.paintwork.color.clone());
@@ -523,6 +544,7 @@ export async function vehicle() {
   }
   return {
     paint: () => active.paintwork,
+    glazing: () => active.glazing,
     repaint,
     panorama,
     g,
