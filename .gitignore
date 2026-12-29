@@ -21,3 +21,6 @@ secrets*
 Thumbs.db
 .vscode/
 .idea/
+
+# Local optional sound recording
+/assets/tempest.mp3

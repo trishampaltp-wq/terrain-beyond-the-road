@@ -1,4 +1,8 @@
 # Progress
+## Tempest 501 sound update
+
+Press 9 to select Tempest, then accelerate with W. Two loops follow RPM and load, and three alternating throttle bursts share the existing cabin filter, limiter, mute and volume. Standard engine layers remain at 21% on Tempest and full mix on other vehicles. The optional assets/tempest.mp3 stays local. If the clip is absent or decoding fails, the standard engine remains available. The low desert camera can still reveal a distant cliff boundary.
+
 ## v1.5.1 Cinematic graphics branch (based on v1.6.0)
 
 Temporal AA reprojects chassis and scenery separately, rejects depth changes and clips history to adjacent colours. High and above enable it with HDR. Paint captures a local cubemap one face at a time. Wet soil, moss, cooler haze and twilight lighting extend existing terrain materials. Enable Rain below snowline or Photo depth of field in settings. V enters photo mode. Auto adjusts pixel density, water updates and shadow cost. Low defaults to static paint reflections. See STRADA.md.

@@ -77,3 +77,6 @@ Original diamond tread. Run Blender 5.1 in background mode with -P scripts/bake-
 
 ### v1.5.0
 The three revised fleet models and Garage.blend were generated locally with Blender 5.1 using scripts/garage.py. The user supplied visual references for proportions and trim. No reference images were embedded. Sleeve geometry, weights and joint animation are original runtime work.
+
+### Tempest 501 engine
+Local only, excluded from Git. User-supplied engine sound, excerpt 3–19 seconds. Mono at 48 kHz, filtered at 36 Hz and 6.1 kHz, encoded as 160 kbps MP3 without source metadata. No additional redistribution license asserted.

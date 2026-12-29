@@ -1,3 +1,9 @@
+import { RallyRoar } from "./roar.ts";
+const rally = import.meta.glob<string>("../assets/tempest.mp3", {
+  eager: true,
+  query: "?inline",
+  import: "default",
+})["../assets/tempest.mp3"];
 import climb from "../assets/climb.mp3?inline";
 import type { Drive } from "./drive.ts";
 import idle from "../assets/idle.mp3?inline";
@@ -7,6 +13,7 @@ export class Engine {
   filter?: BiquadFilterNode;
   master?: GainNode;
   layers: { source: AudioBufferSourceNode; gain: GainNode }[] = [];
+  roar?: RallyRoar;
   gear = 1;
   volume = 0.65;
   muted = false;
@@ -38,6 +45,15 @@ export class Engine {
       source.start();
       this.layers.push({ source, gain });
     }
+    if (!rally) return;
+    try {
+      const decoded = await ctx.decodeAudioData(
+        await (await fetch(rally)).arrayBuffer(),
+      );
+      this.roar = new RallyRoar(ctx, decoded, this.filter);
+    } catch {
+      console.warn("Tempest sample unavailable. Using standard engine.");
+    }
   }
   quiet() {
     if (this.master && this.ctx)
@@ -51,6 +67,9 @@ export class Engine {
         (d.vehicle === "tempest" ? 0.78 : d.vehicle === "pickup" ? 0.92 : 1),
       load = d.engine.cut ? 0 : d.throttle * (0.74 + 0.26 * d.engine.boost),
       blend = Math.min(1, Math.max(0, (rpm - 900) / 1250));
+    const truck = d.vehicle === "tempest" && !!this.roar;
+    this.roar?.update(truck, d.rpm, load);
+    const stock = truck ? 0.21 : 1;
     const shift = this.gear !== d.gear;
     this.gear = d.gear;
     const [base, power, exhaust] = this.layers;
@@ -72,7 +91,7 @@ export class Engine {
       0.12,
     );
     exhaust.gain.gain.setTargetAtTime(
-      effort * (1.08 - 0.3 * blend),
+      stock * effort * (1.08 - 0.3 * blend),
       now,
       0.085,
     );
@@ -86,13 +105,14 @@ export class Engine {
       now,
       0.105,
     );
-    base.gain.gain.setTargetAtTime(0.95 - 0.79 * blend, now, 0.08);
+    base.gain.gain.setTargetAtTime(stock * (0.95 - 0.79 * blend), now, 0.08);
     power.gain.gain.setTargetAtTime(
-      0.045 +
-        Math.min(0.2, d.engine.drag / 300) +
-        blend * 0.45 +
-        load * 0.52 -
-        effort * 0.21,
+      stock *
+        (0.045 +
+          Math.min(0.2, d.engine.drag / 300) +
+          blend * 0.45 +
+          load * 0.52 -
+          effort * 0.21),
       now,
       0.062,
     );
