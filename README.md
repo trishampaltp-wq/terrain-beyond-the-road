@@ -1,4 +1,8 @@
 # PROJECT TERRAIN — Beyond the Road
+## v1.5.4 Sunrise start
+
+All launch routes start at 06:00. The full cycle still takes 20 minutes.
+
 ## v1.5.3 Engine, wheel and climbing characteristics
 
 Each vehicle has its own idle, limiter, torque delivery, boost response, overrun, sound pitch, shift calibration and low range. Briar and Atlas have different steel rims and wheel inertias. Tempest has wider tread blocks and a 16-spoke rally wheel. Existing wheel radii and mounts are unchanged. Press G for low range and F to cycle locks.

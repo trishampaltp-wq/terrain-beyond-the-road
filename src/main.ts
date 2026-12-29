@@ -410,7 +410,6 @@ function pause() {
 if (location.hash !== "#desert") {
   bodyChoice.value = "classic";
   pickBody();
-  cycle.hour = 15.8;
   d.reset(-1020, 0);
 }
 syncControls();

@@ -14,7 +14,7 @@ export const tyrePositions = Array.from(
 export const night = { value: 0 };
 export const beamModes = ["AUTO", "LOW", "HIGH", "OFF"];
 export class Cycle {
-  hour = 16;
+  hour = 6;
   mode = 0;
   advance(seconds: number) {
     this.hour = (this.hour + seconds / 50) % 24;

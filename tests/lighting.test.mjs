@@ -4,6 +4,9 @@ import * as T from "three";
 import { Cycle, daylight } from "../src/lighting.ts";
 test("continuous 20 minute day, midnight wrap, dawn and manual beam overrides", () => {
   const c = new Cycle();
+  assert.equal(c.label, "06:00 · AUTO LOW");
+  assert.equal(c.elevation, 0);
+  c.hour = 16;
   assert.equal(c.beam, 0);
   c.advance(1200);
   assert.equal(c.hour, 16);
