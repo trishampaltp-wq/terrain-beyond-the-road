@@ -223,6 +223,11 @@ export function land(
  diffuseColor.rgb=mix(diffuseColor.rgb,shale,bluff);
  float crust=smoothstep(.27,.75,.54*breakup+.28*erosion+.18*channel);
  diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.71,.81,.91),vec3(1.04,1.03,1.),crust),cover);
+ // Broken snow ribbons settle in lee pockets above the treeline.
+ float snowPocket=smoothstep(.29,.73,erosion*.48+channel*.32+breakup*.2-.27*lee);
+ float rockEdge=smoothstep(.07,.31,incline+.16*(.52-snowPocket));
+ float scour=rockEdge*(1.-snowPocket)*cover;
+ cover*=1.-.83*scour;
  float shed=biome.y-cover;
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.178,.168,.163)*mottling,shed);
  float exposed=smoothstep(.09,.34,incline)*(1.-cover);
@@ -266,6 +271,14 @@ export function land(
  vec2 causticUV=terrainPoint.xz*6.;
  float caustic=sin(causticUV.x+sin(causticUV.y*.7+wind)+wind*.87)+cos(causticUV.y+cos(causticUV.x*.46-wind*.75));
  diffuseColor.rgb*=1.+caustics*ford*(1.-night)*.55*pow(max(0.,1.-abs(caustic)),7.);
+ // Wind scours ridges and leaves dark mineral grit in sheltered dune troughs.
+
+ vec2 windCoord=vec2(dot(terrainPoint.xz,vec2(.84,-.54)),dot(terrainPoint.xz,vec2(.54,.84)));
+ float deposit=texture2D(geology,windCoord*vec2(.024,.128)+vec2(.09*channel,.21*breakup)).r;
+ float gravelPocket=smoothstep(.46,.75,deposit*.57+.43*erosion-.12*slipFace);
+ diffuseColor.rgb*=mix(vec3(1.),vec3(.66,.63,.62),biome.x*gravelPocket);
+ diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.75,.84,.93),vec3(1.08,1.065,1.03),smoothstep(.23,.73,deposit)),cover*(1.-biome.z));
+ diffuseColor.rgb=mix(diffuseColor.rgb,shale*(.62+.8*deposit),bluff*.63);
  float glazing=smoothstep(.12,.88,biome.z);
  if(glazing>.001){float fissure=abs(sin(terrainPoint.x*1.8+terrainPoint.z*.53+sin(terrainPoint.z*2.1)*.47+sin(terrainPoint.x*9.)*.043));
  float vein=(1.-smoothstep(.0,.046,fissure))*closeUp;
@@ -347,6 +360,8 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
  frost+=.37*(texture2D(sandDetail,frostUV.yx*3.7).yx*2.-1.);
  soilBump+=vec3(frost.x,0.,frost.y)*snowDetail*mix(.47,.063,glazing);
  }
+ float sandMask=biome.x*localDetail;
+ soilBump+=vec3(.84,0.,-.54)*(deposit-.5)*(.33*sandMask+.19*snowDetail*(1.-glazing));
  roughnessFactor=mix(roughnessFactor,.27+.27*channel,absorbed);
  roughnessFactor=mix(roughnessFactor,.29+.31*channel,wet*(1.-ford));
  roughnessFactor=mix(roughnessFactor,mix(.68+.24*channel,.11+.13*breakup,glazing),snowDetail);

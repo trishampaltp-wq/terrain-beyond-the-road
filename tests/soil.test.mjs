@@ -114,3 +114,12 @@ test("sliding tyres cut shallow gravel tracks", () => {
   for (let i = 0; i < 10; i++) soil.press(0, 0, "Gravel", 4800, 8, 8, 1 / 120);
   assert.ok(soil.depth(0, 0) > 0.01 && soil.depth(0, 0) <= 0.022);
 });
+
+test("steering rotates tyre footprints and old gravel ruts cannot amplify grip", () => {
+  const soil = new Soil();
+  soil.press(0, 0, "Sand", 4800, 5, 0, 0.1, 1, 1, 0);
+  assert.ok(soil.depth(1 / 6, 0) > soil.depth(0, 1 / 6));
+  soil.press(2, 0, "Gravel", 4800, 8, 8, 0.1);
+  const pack = soil.press(2, 0, "Gravel", 4800, 8, 0.001, 0.01);
+  assert.ok(pack > 0 && pack <= 1);
+});

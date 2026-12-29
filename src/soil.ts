@@ -63,6 +63,9 @@ export class Soil {
     scrub: number,
     dt: number,
     width = 1,
+    forwardX = 0,
+    forwardZ = 1,
+    sideSpeed = 0,
   ) {
     // Only a moving, shearing contact displaces the compact gravel crust.
     const max =
@@ -77,13 +80,21 @@ export class Soil {
     const rate = 1 - Math.exp(-dt * (5 + Math.abs(speed) * 3.2 + spin * 15));
     const a = Math.round(x * density),
       b = Math.round(z * density);
-    const span = Math.ceil(1.8 * width);
+    // Project a rounded contact patch into the steered tyre frame.
+    const norm = Math.hypot(forwardX, forwardZ) || 1;
+    const dx = forwardX / norm,
+      dz = forwardZ / norm;
+    const across =
+      width * (0.235 + 0.072 * Math.min(1, Math.abs(sideSpeed) / 4));
+    const along = width * (0.306 + 0.042 * force);
+    const span = Math.ceil(density * Math.max(across, along));
     for (let i = a - span; i <= a + span; i++)
       for (let j = b - span; j <= b + span; j++) {
-        const weight =
-          1 -
-          ((x - i / density) ** 2 + (z - j / density) ** 2) /
-            (0.09 * width ** 2);
+        const xOff = x - i / density,
+          zOff = z - j / density;
+        const lateral = (xOff * dz - zOff * dx) / across;
+        const long = (xOff * dx + zOff * dz) / along;
+        const weight = 1 - lateral * lateral - long * long;
         if (weight <= 0) continue;
         const old = this.node(i, j),
           delta = (target * weight - old) * rate;
@@ -97,7 +108,7 @@ export class Soil {
           this.revision++;
         }
       }
-    return this.depth(x, z) / max;
+    return Math.min(1, this.depth(x, z) / (s === "Gravel" ? 0.022 : max));
   }
   encode() {
     const values: number[] = [];

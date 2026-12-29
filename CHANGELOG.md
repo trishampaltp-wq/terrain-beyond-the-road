@@ -1,4 +1,8 @@
 # Changelog
+## v1.5.7 Alpine terrain, water and drift recovery
+
+Wind exposure breaks up snowfields and exposes rock. Dunes have wind-aligned mineral deposits and layered cliff shading. Current deflection near shallow banks drives eddies and foam. Reflections soften with wave slope. Tyre footprints rotate with steering and widen with lateral slip. Gravel compaction is bounded. A moving handbrake slide reduces sliding rear grip and releases into progressive 4WD coupling. Tap Space while turning and countersteer as the rear wheels regain grip.
+
 ## v1.5.6 Reverse control
 
 Reverse stays selected during coasting and handbrake stops. Opposite input brakes before changing direction. Reverse throttle ramps in and tapers before the hard RPM limit, reducing top reverse speed. Resume from v1.5.6 with additional hill and low-grip tests.

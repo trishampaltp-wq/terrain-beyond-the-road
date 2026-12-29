@@ -111,6 +111,7 @@ export class Chassis extends RaycastVehicle {
   rearLocked = false;
   frontLocked = false;
   handbrake = false;
+  private recouple = 1;
   centerLocked = false;
   couple() {
     const [fl, fr, rl, rr] = this.tyres;
@@ -118,7 +119,8 @@ export class Chassis extends RaycastVehicle {
     if (this.frontLocked) fl.omega = fr.omega = (fl.omega + fr.omega) * 0.5;
     if (this.rearLocked) rl.omega = rr.omega = (rl.omega + rr.omega) * 0.5;
     if (this.centerLocked) {
-      const delta = (fl.omega + fr.omega - rl.omega - rr.omega) / 4;
+      const delta =
+        (this.recouple * (fl.omega + fr.omega - rl.omega - rr.omega)) / 4;
       fl.omega -= delta;
       fr.omega -= delta;
       rl.omega += delta;
@@ -126,6 +128,7 @@ export class Chassis extends RaycastVehicle {
     }
   }
   resetSpin() {
+    this.recouple = 1;
     this.tyres = Array.from({ length: 4 }, tyre);
   }
   override updateSuspension() {
@@ -178,6 +181,9 @@ export class Chassis extends RaycastVehicle {
   }
   override updateFriction(dt: number) {
     const body = this.chassisBody;
+    // Ramp centre clutch torque after a moving handbrake release.
+    if (this.handbrake) this.recouple = body.velocity.length() > 1 ? 0 : 1;
+    else this.recouple = Math.min(1, this.recouple + dt / 0.22);
     const impulses: { force: Vec3; arm: Vec3 }[] = [];
     const contacts = this.wheelInfos.map((w, i) => {
       const t = this.tyres[i];
@@ -229,6 +235,9 @@ export class Chassis extends RaycastVehicle {
             scrub,
             dt,
             this.spec.footprint,
+            forward.x,
+            forward.z,
+            side,
           );
           t.sink = this.soil.depth(p.x, p.z);
           const digging = Math.min(1, scrub / 4);
@@ -253,9 +262,14 @@ export class Chassis extends RaycastVehicle {
           Math.min(50000 * this.spec.footprint, 11 * t.load) *
           slip *
           compound.stiff;
+        const slideLoss =
+          this.handbrake && (t === this.tyres[2] || t === this.tyres[3])
+            ? 0.16 * Math.min(1, Math.abs(slip)) * Math.min(1, Math.abs(v) / 5)
+            : 0;
         const scale = Math.min(
           1,
           (t.grip *
+            (1 - slideLoss) *
             (1 -
               compound.fade *
                 Math.min(

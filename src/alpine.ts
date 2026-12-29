@@ -92,6 +92,14 @@ export function alpine(scene: T.Scene, geology: T.Texture, rock: T.Texture) {
  base=mix(base,vec3(.67,.76,.83)*(.82+.28*strata),cornice);
  base*=1.-.56*recess;
  base*=.81+.39*smoothstep(.24,.72,fault*.6+strata*.4);
+ // Joint shadows and staggered sandstone beds break up vertical streaks.
+ float ledges=smoothstep(.23,.69,shelf*.54+fault*.46);
+ float buttress=smoothstep(.15,.75,abs(n.y));
+ float desertWall=desertBlend*(1.-buttress);
+ base*=1.-desertWall*.30*(1.-ledges);
+ base=mix(base,base*vec3(1.14,.96,.79),desertWall*band);
+ float chute=smoothstep(.55,.81,split*.51+folds*.49)*highPass;
+ base=mix(base,vec3(.47,.57,.68)*(.55+.62*slab),chute*buttress);
  float light=max(0.,dot(n,normalize(solar))+.27*(split-.52))*(.47+.53*cavity);
  vec3 color=base*(vec3(.28,.36,.47)+light*mix(vec3(1.31,1.11,.89),vec3(1.57,.87,.46),dusk));
  float haze=clamp(.025+dist*.000075+.25*exp(-max(0.,point.y-165.)*.004),.07,.73);

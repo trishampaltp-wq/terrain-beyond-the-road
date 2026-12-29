@@ -193,15 +193,30 @@ vec3 wake(vec2 delta,vec3 motion,float age){
  foam+=max(0.,wave.z)*12.*(.63+.24*sin(q.x*43.+q.y*25.+t*5.)+.21*cos(q.y*47.-t*9.));
  }
  if(kind>1.5)slope=.006*vec2(sin(q.x*37.),cos(q.y*29.));else if(kind>.5)slope*=.52;
+ // Depth gradients deflect the current around the bank and shallow stones.
+ vec2 bedSlope=vec2(dFdx(depthM),dFdy(depthM));
+ vec2 sx=dFdx(q),sy=dFdy(q);
+ float det=sx.x*sy.y-sx.y*sy.x;
+ vec2 bank=vec2(sy.y*bedSlope.x-sx.y*bedSlope.y,sx.x*bedSlope.y-sy.x*bedSlope.x)*sign(det)/max(.000001,abs(det));
+ float eddy=smoothstep(.04,.42,length(bank))*(1.-smoothstep(.04,.39,depthM))*(1.-step(.5,kind));
+ float swirl=sin(dot(advect,vec2(13.,8.))+warp*2.+depthM*22.);
+ slope+=clamp(bank,vec2(-1.),vec2(1.))*.11*eddy*swirl*resolved;
  vec3 n=normalize(vec3(slope.x*waves,1.,slope.y*waves));
  vec3 v=normalize(cameraPosition-wp);
  float fresnel=.025+.975*pow(1.-clamp(dot(v,n),0.,1.),5.);
  vec3 env=vec3(.26,.31,.34)*(1.-night*.91);
- if(mirror>0.)env=mix(env,texture2D(tDiffuse,clamp(uvMirror.xy/uvMirror.w+n.xz*.028,.002,.998)).rgb,mirror);
+ if(mirror>0.){
+ vec2 uv=uvMirror.xy/uvMirror.w+n.xz*(.021+.019*fresnel);
+ vec2 radius=vec2(.00045+.0023*min(1.,length(slope)*7.+eddy*.38));
+ vec3 reflected=texture2D(tDiffuse,clamp(uv,.003,.997)).rgb*.5;
+ reflected+=.25*(texture2D(tDiffuse,clamp(uv+radius,.003,.997)).rgb+texture2D(tDiffuse,clamp(uv-radius,.003,.997)).rgb);
+ float edge=smoothstep(0.,.035,min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y)));
+ env=mix(env,reflected,mirror*edge);
+ }
  vec3 bed=mix(vec3(.126,.114,.082),vec3(.031,.068,.062),smoothstep(.02,.42,depthM))*(1.-night*.89);
- float glint=pow(max(dot(reflect(-v,n),normalize(sunVector)),0.),190.)*(.025+.975*pow(1.-max(0.,dot(v,normalize(v+normalize(sunVector)))),5.))*22.;
+ float glint=smoothstep(.0,.14,sunVector.y)*pow(max(dot(reflect(-v,n),normalize(sunVector)),0.),190.)*(.025+.975*pow(1.-max(0.,dot(v,normalize(v+normalize(sunVector)))),5.))*22.;
  float sheen=mirror*smoothstep(.0,.13,depthM)*(1.-smoothstep(.1,.93,dot(v,n)));
- float weight=mix(fresnel,1.,.17*sheen);
+ float weight=mix(fresnel,1.,.12*sheen);
  if(kind>.5){
  float ice=step(1.5,kind);
  float network=sin(9.*q.x+sin(q.y*4.+t))+cos(7.*q.y+sin(q.x*5.-t));
@@ -229,7 +244,7 @@ vec3 wake(vec2 delta,vec3 motion,float age){
  smoothstep(.001,kind>.5?.058:.078,depthM)*(kind>1.5?iceFilm:min(1.,.21+max(0.,depthM)*1.32+weight)));
  float wash=.5+.5*sin(14.*q.y+sin(q.x*6.-t*2.)*2.+t*1.4);
  float shore=smoothstep(.006,.033,depthM)*(1.-smoothstep(.036,.115,depthM));
- float crest=waves*min(.87,foam*.61+shore*.095*smoothstep(.42,.95,wash))*step(kind,1.);
+ float crest=waves*min(.87,foam*.51+eddy*.18*smoothstep(.53,.99,swirl)+shore*.065*smoothstep(.42,.95,wash))*step(kind,1.);
  gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.57,.61,.58)*(1.-.85*night),crest);
  gl_FragColor.a=max(gl_FragColor.a,crest*smoothstep(.005,.06,depthM));
  #include <tonemapping_fragment>

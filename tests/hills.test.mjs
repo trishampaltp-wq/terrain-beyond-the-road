@@ -53,6 +53,8 @@ test("handbrake locks rear wheels only and releases into a rolling recovery", ()
   assert.equal(rr.omega, 0);
   assert.ok(fl.omega > 3 && fr.omega > 3 && Math.abs(rl.slip) > 0.85);
   assert.ok(Math.abs(d.body.angularVelocity.y) > 0.1);
-  for (let i = 0; i < 60; i++) d.step(0.5, 0);
+  d.step(0.5,0);
+  assert.ok(rl.omega>0 && rl.omega < fl.omega);
+  for (let i = 1; i < 60; i++) d.step(0.5, 0);
   assert.ok(rl.omega > 1 && rr.omega > 1 && d.car.centerLocked);
 });
