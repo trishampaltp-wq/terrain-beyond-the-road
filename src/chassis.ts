@@ -201,7 +201,18 @@ export class Chassis extends RaycastVehicle {
           w.raycastResult.body?.shapes[0] instanceof ConvexPolyhedron
             ? "Rock"
             : this.sampleSurface(p.x, p.z, p.y);
-        const mu = compounds[t.surface].mu * this.condition;
+        // Tread bite on loose ground, with a smaller effect on exposed rock.
+        const loose =
+          t.surface === "Gravel" ||
+          t.surface === "Dune" ||
+          t.surface === "Sand" ||
+          t.surface === "Powder";
+        const bite = loose
+          ? this.spec.looseGrip
+          : t.surface === "Rock"
+            ? 1 + 0.55 * (this.spec.looseGrip - 1)
+            : 1;
+        const mu = compounds[t.surface].mu * this.condition * bite;
         t.grip =
           mu *
           t.load *

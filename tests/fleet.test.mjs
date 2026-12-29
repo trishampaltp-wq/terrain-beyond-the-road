@@ -15,7 +15,14 @@ function rig() {
   d.car.sampleSurface = () => "Gravel";
   return d;
 }
-for (const id of ["pickup", "monster", "briar", "atlas", "tempest"]) {
+for (const id of [
+  "classic",
+  "pickup",
+  "monster",
+  "briar",
+  "atlas",
+  "tempest",
+]) {
   test(
     id + " carries static weight, shifts, coasts, brakes and reverses",
     () => {
@@ -140,7 +147,7 @@ test("downhill overrun cuts fuel and low range multiplies braking at matched rpm
       d.configure(id);
       const engine = d.engine;
       engine.omega = 260;
-      const shaft = 280 / (15 * fleet[id].final * (low ? 2.3 : 1));
+      const shaft = 280 / (15 * fleet[id].final * (low ? fleet[id].crawl : 1));
       let force = 0;
       for (let tick = 0; tick < 120; tick++)
         force = engine.step(1 / 120, 0, shaft, false, low, false, true);
@@ -173,3 +180,23 @@ for (const id of Object.keys(fleet))
       assert.ok(Math.abs(e.coupling) > 5);
     },
   );
+
+test("active vehicles settle at separate idle speeds and respect their governors", () => {
+  const speeds = new Set();
+  for (const id of ["classic", "pickup", "briar", "atlas", "tempest"]) {
+    const d = rig();
+    d.configure(id);
+    const motor = d.engine;
+    for (let i = 0; i < 360; i++)
+      motor.step(1 / 120, 0, 0, false, false, true, true);
+    assert.ok(Math.abs(motor.rpm - fleet[id].idle) < 25);
+    speeds.add(Math.round(motor.rpm));
+    for (let i = 0; i < 480; i++)
+      motor.step(1 / 120, 1, 0, false, false, true, true);
+    assert.ok(
+      motor.rpm > fleet[id].governor - 350 &&
+        motor.rpm < fleet[id].governor + 100,
+    );
+  }
+  assert.equal(speeds.size, 5);
+});

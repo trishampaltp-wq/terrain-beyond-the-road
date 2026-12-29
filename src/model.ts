@@ -236,7 +236,7 @@ export async function vehicle() {
       const width = id === "tempest" ? 0.4 : 0.27;
       const vintage = id === "atlas" || id === "briar";
       const rim = new T.MeshStandardMaterial({
-        color: 0xf6e2b7,
+        color: id === "atlas" ? 0xbab5a4 : 0xf6e2b7,
         metalness: 0.48,
         roughness: 0.37,
         envMap: panorama,
@@ -286,8 +286,9 @@ export async function vehicle() {
             lip.position.x = side * 0.13;
             unit.add(cap, lip);
             const fittings = new T.Group();
-            for (let j = 0; j < 10; j++) {
-              const a = (j * Math.PI) / 5;
+            const slots = id === "atlas" ? 12 : 10;
+            for (let j = 0; j < slots; j++) {
+              const a = (j * Math.PI * 2) / slots;
               const radial = (r: number) => [r * Math.cos(a), r * Math.sin(a)];
               const [y, z] = radial(spec.radius * 0.36);
               part(

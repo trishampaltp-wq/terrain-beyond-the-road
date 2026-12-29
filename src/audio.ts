@@ -62,9 +62,7 @@ export class Engine {
   update(d: Drive, inside: boolean) {
     if (!this.ctx || this.layers.length !== 3) return;
     const now = this.ctx.currentTime;
-    const rpm =
-        d.rpm *
-        (d.vehicle === "tempest" ? 0.78 : d.vehicle === "pickup" ? 0.92 : 1),
+    const rpm = d.rpm * d.engine.spec.pitch,
       load = d.engine.cut ? 0 : d.throttle * (0.74 + 0.26 * d.engine.boost),
       blend = Math.min(1, Math.max(0, (rpm - 900) / 1250));
     const truck = d.vehicle === "tempest" && !!this.roar;
@@ -117,7 +115,7 @@ export class Engine {
       0.062,
     );
     this.filter!.frequency.setTargetAtTime(
-      (inside ? 950 : 4000) * (1 + load * 0.84),
+      (inside ? 950 : 4000) * (1 + load * 0.84) * d.engine.spec.pitch,
       now,
       0.11,
     );

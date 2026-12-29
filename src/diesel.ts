@@ -25,6 +25,7 @@ export class Diesel {
   spec = fleet.summit;
   constructor(spec = fleet.summit) {
     this.spec = spec;
+    this.omega = spec.idle / unit;
   }
   omega = 850 / unit;
   get rpm() {
@@ -51,7 +52,7 @@ export class Diesel {
     const spec = this.spec,
       scale = spec.torque / 365;
     const titan = spec === fleet.monster;
-    const range = (low ? 2.3 : 1) * spec.final;
+    const range = (low ? this.spec.crawl : 1) * spec.final;
     this.lockout = Math.max(0, this.lockout - dt);
     this.shift = Math.max(0, this.shift - dt);
     const input = Math.abs(shaft) * range * unit;
@@ -62,19 +63,21 @@ export class Diesel {
     }
     if (!reverse && !this.lockout && !park) {
       const speed = input * ratios[this.gear];
-      const up = 2850 + pedal * 930;
-      const down = 1300 + pedal * 470;
+      const up = spec.shiftAt - (1 - pedal) * 930;
+      const down = spec.shiftAt * 0.338 + pedal * 450;
       if (speed > up && this.gear < 4 && this.rpm > up - 350) {
         this.gear++;
-        this.shift = this.shiftDuration = titan ? 0.21 : 0.16;
+        this.shift = this.shiftDuration = titan ? 0.21 : spec.shiftTime;
         this.lockout = 0.62;
       } else if (
         this.gear > 1 &&
         speed < down &&
-        input * ratios[this.gear - 1] < 3700
+        input * ratios[this.gear - 1] < spec.shiftAt - 80
       ) {
         this.gear--;
-        this.shift = this.shiftDuration = titan ? 0.16 : 0.12;
+        this.shift = this.shiftDuration = titan
+          ? 0.16
+          : Math.min(0.12, spec.shiftTime * 0.75);
         this.lockout = 0.43;
       }
     }
@@ -82,7 +85,7 @@ export class Diesel {
     const sign = reverse ? -1 : 1;
     const target = Math.max(0, shaft * sign * reduction);
     const rpm = this.rpm;
-    this.cut = rpm > 4450 || (this.cut && rpm > 4150);
+    this.cut = rpm > spec.governor || (this.cut && rpm > spec.governor - 300);
     // Reduce injected fuel during gear changes, then restore it with clutch take-up.
 
     // Smooth clutch take-up at both ends of each gear change.
@@ -91,10 +94,11 @@ export class Diesel {
     pedal *= 1 - (titan ? 0.76 : 0.58) * (1 - takeUp);
     const exhaust = fuel && !this.cut ? pedal : 0;
     this.boost +=
-      (sat((rpm - 800) / (titan ? 1440 : 1000)) * exhaust - this.boost) *
+      (sat((rpm - spec.idle + 50) / (titan ? 1440 : 1000)) * exhaust -
+        this.boost) *
       (1 - Math.exp(-dt / (exhaust > 0.2 ? spec.spool : 0.19)));
     const friction = scale * (14 + 0.009 * rpm + 0.000002 * rpm * rpm);
-    const idle = sat((875 - rpm) / 190);
+    const idle = sat((spec.idle + 25 - rpm) / 190);
     const demand = fuel && !this.cut ? Math.max(idle, pedal) : 0;
     const combustion =
       demand *
@@ -102,14 +106,17 @@ export class Diesel {
         torqueAt(
           rpm < spec.peak
             ? (rpm * 2050) / spec.peak
-            : 2050 + ((rpm - spec.peak) * 2400) / (4450 - spec.peak),
+            : 2050 + ((rpm - spec.peak) * 2400) / (spec.governor - spec.peak),
         ) *
-        (titan ? 0.69 + 0.31 * this.boost : 0.81 + 0.19 * this.boost) +
+        (titan
+          ? 0.69 + 0.31 * this.boost
+          : 1 - spec.turboShare * (1 - this.boost)) +
         friction);
     // Pumping loss ramps in above idle on closed-throttle overrun.
     const pumping =
       scale *
       10 *
+      spec.overrun *
       sat((rpm - 1150) / 1650) *
       (1 - sat(pedal * 4)) *
       (park ? 0 : 1);
@@ -119,8 +126,8 @@ export class Diesel {
       ? 0
       : takeUp *
         Math.max(
-          sat((target * unit - 820) / 380),
-          pedal * sat((rpm - 740) / 720),
+          sat((target * unit - spec.idle + 30) / 380),
+          pedal * sat((rpm - spec.idle + 110) / 720),
         );
     // Solve a slipping clutch against the flywheel and reflected wheel inertia.
     const slip = this.omega - target;
@@ -145,7 +152,7 @@ export class Diesel {
       (Math.sign(this.gear) *
         torque *
         ratios[Math.abs(this.gear)] *
-        (low ? 2.3 : 1) *
+        (low ? this.spec.crawl : 1) *
         this.spec.final *
         0.88) /
       this.spec.radius

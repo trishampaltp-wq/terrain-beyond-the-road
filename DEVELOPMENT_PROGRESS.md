@@ -1,4 +1,10 @@
 # Development progress
+## v1.5.3 Engine, wheel and climbing characteristics
+
+Each vehicle has its own idle, limiter, torque delivery, boost response, overrun, sound pitch, shift calibration and low range. Briar and Atlas have different steel rims and wheel inertias. Tempest has wider tread blocks and a 16-spoke rally wheel. Existing wheel radii and mounts are unchanged. Press G for low range and F to cycle locks.
+
+Gravel start test with gravity resolved along a test plane, locked axles and full throttle from rest. Highest whole-degree slope tested from 35–45 degrees with at least two metres of progress in four seconds. Briar 36°, Atlas 38°, Classic 39°, Canyon 41°, Tempest 43°. These are simulation benchmarks, not enforced limits. Uneven trails, tyre damage and surfaces change the result. Resume from v1.5.3 and compare loose sand and wet rock starts next.
+
 ## v1.5.2 Cinematic landscape and vehicle reflections
 
 The distant mountains now use the scene fog colour and exponential depth at their base, easing into thinner air higher up. This addresses the bright gap across the desert without changing wheel contacts. Physical glass and paint share the same six-face local capture. Bloom now preserves lamp hue and fades in over a soft intensity threshold. The private Tempest audio remains local.

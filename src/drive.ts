@@ -150,7 +150,7 @@ export class Drive {
     this.steer = this.speed = 0;
     this.held = this.lastTurn = this.throttle = 0;
     this.engine = new Diesel(this.car.spec);
-    this.rpm = 850;
+    this.rpm = this.engine.rpm;
     this.gear = 1;
     this.car.resetSpin();
     for (const w of this.car.wheelInfos) {

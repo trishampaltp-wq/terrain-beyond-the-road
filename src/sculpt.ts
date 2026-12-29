@@ -258,7 +258,7 @@ export function alloyWheel(id: Truck, envMap: T.Texture) {
     rad = r * (id === "tempest" ? 0.529 : 0.591);
   const unit = new T.Group();
   const steel = new T.MeshStandardMaterial({
-    color: 0x969fa7,
+    color: id === "tempest" ? 0xc2ac84 : 0x969fa7,
     envMapIntensity: 0.41,
     roughness: 0.238,
     metalness: 0.83,
@@ -294,13 +294,18 @@ export function alloyWheel(id: Truck, envMap: T.Texture) {
       [rad, -h],
     ]),
   ];
-  for (let i = 0; i < 54; i++)
+  const blocks = id === "tempest" ? 42 : 54;
+  for (let i = 0; i < blocks; i++)
     for (const s of [-1, 1]) {
-      const a = (Math.PI * 2 * (i + s * 0.13)) / 54;
+      const a = (Math.PI * 2 * (i + s * 0.13)) / blocks;
       tread.push(
-        new T.BoxGeometry(h * 0.91, 0.044 * r, 0.082 * r)
+        new T.BoxGeometry(
+          h * 0.91,
+          0.044 * r,
+          (id === "tempest" ? 0.108 : 0.082) * r,
+        )
           .rotateY(s * 0.22)
-          .translate(s * h * 0.48, r * 0.978, 0)
+          .translate(s * h * 0.48, r * (id === "tempest" ? 0.975 : 0.978), 0)
           .rotateX(a),
       );
     }
@@ -316,8 +321,9 @@ export function alloyWheel(id: Truck, envMap: T.Texture) {
       .rotateZ(-Math.PI / 2)
       .translate(h * 0.69, 0, 0),
   ];
-  for (let i = 0; i < 10; i++) {
-    const a = (i * Math.PI) / 5;
+  const count = id === "tempest" ? 16 : 10;
+  for (let i = 0; i < count; i++) {
+    const a = (i * Math.PI * 2) / count;
     spokes.push(
       new RoundedBoxGeometry(0.036, rad * 0.787, 0.039, 1, 0.008)
         .rotateZ(-0.24)
