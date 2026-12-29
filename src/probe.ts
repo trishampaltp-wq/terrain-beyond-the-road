@@ -10,6 +10,7 @@ export function vehicleProbe(
   const camera = new T.CubeCamera(0.2, 1800, cube);
   camera.coordinateSystem = renderer.coordinateSystem;
   camera.updateCoordinateSystem();
+  for (const face of camera.children) face.userData.mirror = true;
   let face = 0,
     last = -Infinity,
     active: T.MeshPhysicalMaterial | undefined,
@@ -49,7 +50,7 @@ export function vehicleProbe(
       original = paint.envMap;
       cube.setSize(size, size);
     }
-    if (time - last < (Math.abs(speed) > 1 ? 35 : 135)) return;
+    if (time - last < (Math.abs(speed) > 1 ? 55 : 175)) return;
     last = time;
     if (!face) {
       camera.position.copy(position);

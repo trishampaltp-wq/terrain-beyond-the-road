@@ -1,3 +1,4 @@
+import { rainfall, groundWater } from "./lighting.ts";
 import { spray } from "./spray.ts";
 import * as T from "three";
 import { hash } from "./terrain.ts";
@@ -47,12 +48,55 @@ export function weather(scene: T.Scene, sun: T.DirectionalLight, d: Drive) {
   dustPos.fill(-9999);
   const life = new Float32Array(360);
   let cloud = 0;
-  scene.add(snow, dust);
-  return (cam: T.Camera, time: number, dt: number) => {
+  // Falling streaks wrap independently in a camera-relative volume.
+  const drops = new T.BufferGeometry(),
+    endpoints = [];
+  for (let i = 0; i < 2400; i++)
+    for (const t of [0, 1]) endpoints.push(hash(i, 991), hash(i, 992), t);
+  drops.setAttribute("position", new T.Float32BufferAttribute(endpoints, 3));
+  const seconds = { value: 0 };
+  const shower = new T.LineSegments(
+    drops,
+    new T.ShaderMaterial({
+      uniforms: { rainfall, seconds },
+      transparent: true,
+      depthWrite: false,
+      vertexShader: `uniform float seconds,rainfall;varying float alpha;
+ void main(){
+ vec3 seed=vec3(position.x,fract(position.x*103.43+position.y*47.28),position.y);
+ vec3 delta=vec3(1.27,-13.-seed.x*4.,.54);
+ vec3 p=mod(seed*30.+delta*seconds-cameraPosition,30.)-15.;
+ alpha=rainfall*.24*(1.-smoothstep(6.,15.,length(p)))*(.36+.64*position.z);
+ gl_Position=projectionMatrix*viewMatrix*vec4(p+cameraPosition+delta*.018*position.z,1.);
+ }`,
+      fragmentShader: `varying float alpha;void main(){
+ gl_FragColor=vec4(.51,.61,.68,alpha);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+ }`,
+    }),
+  );
+  shower.frustumCulled = false;
+  scene.add(shower, snow, dust);
+  return (cam: T.Camera, time: number, dt: number, rain: boolean) => {
     scatter(dt);
     const p = cam.position;
     const cold = T.MathUtils.smoothstep(-p.z, 2540, 2720),
       warm = desert(p.z);
+    seconds.value = time;
+    rainfall.value = T.MathUtils.damp(
+      rainfall.value,
+      rain ? 1 - cold : 0,
+      2,
+      dt,
+    );
+    groundWater.value = T.MathUtils.damp(
+      groundWater.value,
+      rainfall.value,
+      rain ? 0.85 : 0.12,
+      dt,
+    );
+    shower.visible = rainfall.value > 0.005;
     const fog = scene.fog as T.FogExp2;
     fog.color
       .setHex(0xacbfc9)
@@ -69,7 +113,8 @@ export function weather(scene: T.Scene, sun: T.DirectionalLight, d: Drive) {
       .setHex(0xffd7a2)
       .lerp(new T.Color(0xffcd97), warm)
       .lerp(new T.Color(0xdaebff), cold);
-    sun.intensity = 2.65 - 0.62 * cold;
+    fog.density += 0.002 * rainfall.value;
+    sun.intensity = (2.65 - 0.62 * cold) * (1 - 0.62 * rainfall.value);
     snow.visible = cold > 0;
     snow.material.opacity = cold * 0.82;
     if (cold)

@@ -155,7 +155,8 @@ export function alpine(scene: T.Scene, geology: T.Texture, rock: T.Texture) {
           wall * (143 + relief * 426) +
           summit * (70 + relief * 764) +
           48 * (noise(x, z, 98) - 0.5);
-        pos.setXYZ(i, x, y, z);
+        // Sink the innermost backdrop row below the streamed horizon on steep banks.
+        pos.setXYZ(i, x, j === 0 ? -760 : y, z);
       }
     grid.computeVertexNormals();
     const m = new T.Mesh(grid, material);

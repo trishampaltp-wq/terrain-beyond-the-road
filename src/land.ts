@@ -15,6 +15,8 @@ import {
   night,
   clock,
   dusk,
+  rainfall,
+  groundWater,
   sunVector,
   chassisPose,
   tyrePositions,
@@ -59,11 +61,17 @@ export function land(
   const sky = new T.Mesh(
     new T.SphereGeometry(1510, 48, 32),
     new T.ShaderMaterial({
-      uniforms: { solar: { value: sunVector }, time: clock, dusk, night },
+      uniforms: {
+        rainfall,
+        solar: { value: sunVector },
+        time: clock,
+        dusk,
+        night,
+      },
       side: T.BackSide,
       depthWrite: false,
       vertexShader: `varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `uniform vec3 solar;uniform float time,dusk,night;varying vec3 dir;
+      fragmentShader: `uniform vec3 solar;uniform float rainfall,time,dusk,night;varying vec3 dir;
  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
  void main(){vec3 d=normalize(dir);float s=max(0.,dot(d,normalize(solar)));
@@ -71,13 +79,13 @@ export function land(
  c=mix(c,mix(vec3(1.,.44,.19),vec3(.053,.11,.24),smoothstep(.0,.52,d.y)),dusk);
  vec2 q=d.xz/max(.07,d.y)*2.+vec2(time*.009,0.);
  float cloud=noise(q)*.54+noise(q*2.1)*.26+noise(q*5.)*.13+noise(q*13.)*.07;
- cloud+=.048*noise(q*27.)+.021*noise(q*62.)+.012*noise(q*133.);
+ cloud+=rainfall*.32+.048*noise(q*27.)+.021*noise(q*62.)+.012*noise(q*133.);
  vec3 vapor=mix(vec3(.95,.94,.92),vec3(.99,.55,.35),dusk)*(1.-smoothstep(.57,.85,cloud)*.38);
  float mu=dot(d,normalize(solar));
  float air=1.-smoothstep(.0,.62,d.y);
  float phase=.36/pow(max(.045,1.64-1.6*mu),1.5);
  c+=vec3(.095,.151,.22)*air*.36*(1.+mu*mu)+vec3(1.,.844,.656)*min(.49,phase*.021);
- c=mix(c,vapor,smoothstep(.495,.65,cloud)*smoothstep(.04,.24,d.y)*.91);
+ c=mix(c,vapor*(1.-.62*rainfall),smoothstep(.495,.65,cloud)*smoothstep(.04,.24,d.y)*.91);
  c+=vec3(1.,.92,.74)*smoothstep(.9997,.99989,s);
  c+=vec3(1.,.79,.44)*(.5*pow(s,12.)+2.*pow(s,700.));
  vec2 starUV=d.xz/(max(.01,d.y)+.6)*390.;
@@ -153,6 +161,7 @@ export function land(
     materials = { value: 1 };
   const routeMap = routeTable();
   ground.onBeforeCompile = (shader) => {
+    shader.uniforms.groundWater = groundWater;
     shader.uniforms.routeTable = { value: routeMap };
     shader.uniforms.canopy = { value: shadeField.map };
     shader.uniforms.geology = { value: strataMap };
@@ -173,7 +182,7 @@ export function land(
     shader.fragmentShader =
       wearShader +
       "\n" +
-      "uniform float wheelRadius;uniform sampler2D canopy,geology;uniform vec4 carPose;uniform vec3 wheels[4];uniform float wind,night,caustics,materials; uniform vec2 patchCenter;varying float refined;varying vec3 biome;varying vec3 terrainPoint,landField;\n" +
+      "uniform float groundWater,wheelRadius;uniform sampler2D canopy,geology;uniform vec4 carPose;uniform vec3 wheels[4];uniform float wind,night,caustics,materials; uniform vec2 patchCenter;varying float refined;varying vec3 biome;varying vec3 terrainPoint,landField;\n" +
       shader.fragmentShader
         .replace(
           "#include <color_fragment>",
@@ -224,7 +233,8 @@ export function land(
  diffuseColor.rgb*=1.+(erosion-.5)*.24*(1.-biome.y);
  diffuseColor.rgb+=biome.y*vec3(.035,.05,.085)*(1.-crags);
  float wet=(1.-smoothstep(4.,15.,abs(terrainPoint.z+1130.+sin((terrainPoint.x - ${road(-1130).toFixed(4)})*.048)*3.)))*(1.-biome.y);
- diffuseColor.rgb*=1.-.32*wet;
+ float absorbed=groundWater*(1.-biome.y)*(.38+.59*drainage)*(1.-.58*exposed);
+ diffuseColor.rgb*=1.-.32*wet-.31*absorbed;
  if(biome.x>.01&&closeUp>0.){ float windPhase=dot(terrainPoint.xz,vec2(17.,5.))+breakup*14.+channel*4.;
  float ripple=sin(windPhase+sin(terrainPoint.z*1.3)*2.)*.74+sin(windPhase*.48+erosion*16.)*.26;
  // Windward sand picks up highlights while leeward pockets collect dark grains.
@@ -323,6 +333,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
  vec2 frost=texture2D(sandDetail,frostUV).xy*2.-1.;
  frost+=.37*(texture2D(sandDetail,frostUV.yx*3.7).yx*2.-1.);
  soilBump+=vec3(frost.x,0.,frost.y)*snowDetail*mix(.34,.063,glazing);
+ roughnessFactor=mix(roughnessFactor,.27+.27*channel,absorbed);
  roughnessFactor=mix(roughnessFactor,.29+.31*channel,wet*(1.-ford));
  roughnessFactor=mix(roughnessFactor,mix(.68+.24*channel,.11+.13*breakup,glazing),snowDetail);
  }

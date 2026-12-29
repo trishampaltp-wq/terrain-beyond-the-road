@@ -15,6 +15,7 @@ export function pipeline(
   const resolve = temporal(renderer, camera, target);
   const settings = {
     temporal: false,
+    focus: false,
     ao: true,
     motion: true,
     mist: true,
@@ -33,6 +34,7 @@ export function pipeline(
     depthTest: false,
     depthWrite: false,
     uniforms: {
+      focus: { value: false },
       sunDepth: { value: null as T.Texture | null },
       sunMatrix: { value: new T.Matrix4() },
       lit: { value: false },
@@ -55,7 +57,7 @@ export function pipeline(
     vertexShader: `varying vec2 coord;void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}`,
     fragmentShader: `
  #include <packing>
- uniform vec3 travel,carCenter; uniform mat4 projection;
+ uniform bool focus;uniform vec3 travel,carCenter; uniform mat4 projection;
  uniform sampler2D sunDepth;uniform mat4 sunMatrix;uniform bool lit; uniform vec3 lampPos[2],lampDir[2]; uniform float power;
  varying vec2 coord;
  uniform sampler2D image,depthTex;uniform vec2 pixel;
@@ -81,6 +83,18 @@ export function pipeline(
  vec3 p=pointAt(coord);
  vec3 normal=normalize(cross(dFdx(p),dFdy(p)));
  float dist=max(.05,-p.z);
+ if(focus){
+ float focal=max(1.,distance(world[3].xyz,carCenter));
+ float blur=5.*smoothstep(.12,1.,abs(dist-focal)/dist);
+ vec3 sum=c;float total=1.;
+ for(int j=0;j<12;j++){
+ float theta=float(j)*2.4;
+ vec2 q=coord+vec2(cos(theta),sin(theta))*pixel*blur*sqrt(float(j+1)/12.);
+ float weight=1.-smoothstep(.09,.38,abs(pointAt(q).z-p.z)/dist);
+ sum+=weight*texture2D(image,q).rgb;total+=weight;
+ }
+ c=sum/total;
+ }
  // Integrate a short shutter along projected chassis velocity. Reject silhouettes.
  if(dot(travel,travel)>0. && dist<180. && distance((world*vec4(p,1.)).xyz,carCenter)>3.55){
  vec4 earlier=projection*vec4(p+travel,1.);
@@ -189,7 +203,8 @@ export function pipeline(
       u.carCenter.value.copy(body.position);
       const taa = hdr && settings.temporal;
       if (!taa) resolve.reset();
-      if (!taa && !flags.lengthSq() && !v.lengthSq()) {
+      u.focus.value = settings.focus;
+      if (!settings.focus && !taa && !flags.lengthSq() && !v.lengthSq()) {
         if (allocated) {
           target.dispose();
           allocated = false;

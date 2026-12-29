@@ -1,4 +1,6 @@
 import * as T from "three";
+export const rainfall = { value: 0 },
+  groundWater = { value: 0 };
 export const sunVector = new T.Vector3(-39, 34, -31);
 export const dusk = { value: 0 },
   clock = { value: 0 };

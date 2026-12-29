@@ -1,4 +1,10 @@
 # Progress
+## v1.5.1 Cinematic graphics branch (based on v1.6.0)
+
+Temporal AA reprojects chassis and scenery separately, rejects depth changes and clips history to adjacent colours. High and above enable it with HDR. Paint captures a local cubemap one face at a time. Wet soil, moss, cooler haze and twilight lighting extend existing terrain materials. Enable Rain below snowline or Photo depth of field in settings. V enters photo mode. Auto adjusts pixel density, water updates and shadow cost. Low defaults to static paint reflections. See STRADA.md.
+
+Resume on feature/cinematic151. Chrome switched all profiles and recovered the Ford mission after forced context loss. Remaining work includes checking long sessions, VRAM, other browsers, foliage shimmer and wheel ghosting. Glass still uses the existing environment. No new vehicle meshes or full visual parity claim.
+
 ## v1.6.0 Local landscape release
 
 The mountains beyond the drivable map now have recessed basins, sharper ridges, slope-dependent snow and three-axis cliff projection. Conifers have tiered boughs, varied silhouettes and moisture-dependent colour. Meadow spacing, height, colour and coverage vary with moisture and grade. Driving surfaces and colliders are unchanged.

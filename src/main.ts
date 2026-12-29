@@ -225,6 +225,8 @@ const controls = [
   ["materials", "Surface detail"],
   ["motion", "Motion blur"],
   ["temporal", "Temporal AA"],
+  ["rain", "Rain below snowline"],
+  ["focus", "Photo depth of field"],
 ] as const;
 const panel = $("features");
 for (const [id, label] of controls) {
@@ -365,6 +367,8 @@ function preset() {
     true,
     quality >= 2,
     quality >= 2 && fx.hdr,
+    false,
+    false,
   ];
   controls.forEach(
     ([id], i) =>
@@ -757,7 +761,8 @@ function frame(now: number) {
     Number(distance.value) / 100,
   );
   sky.position.copy(cam.position);
-  effects(cam, now * 0.001, elapsed);
+  effects(cam, now * 0.001, elapsed, on("rain"));
+  fx.settings.focus = views.mode === 14 && on("focus");
   cycle.advance(elapsed);
   illuminate(now * 0.001, cycle, g, d.car.spec.length, d.car.spec.radius);
   (scene.fog as T.FogExp2).density *= Number(fogLevel.value) / 100;
