@@ -44,6 +44,7 @@ import * as T from "three";
 import {
   hash,
   noise,
+  bendX,bendRadius,bendZ,returnLane,
   start,
   end,
   road,
@@ -724,6 +725,15 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
     marker(x, y + 1.22, z, 0.236, 0.29, 0.104, 0xf06112);
     marker(x, y + 1.22, z, 0.238, 0.092, 0.105, 0xffefc2);
   }
+  for(let i=0;i<=20;i++){
+    const a=Math.PI*Math.min(i,8)/8;
+    const z=i<=8?bendZ+(bendRadius+4.8)*Math.sin(a):bendZ-17*(i-8);
+    const x=i<=8?bendX+(bendRadius+4.8)*Math.cos(a):returnLane(z)-4.8;
+    const y=surface(x,z);
+    marker(x,y+.6,z,.1,1.2,.1,0x533728);
+    marker(x,y+1.13,z,.25,.31,.18,0xff7314);
+    marker(x,y+1.13,z,.26,.10,.19,0xfff4cc);
+  }
   // Exposed river stones on either bank leave a clear lane for the crossing.
   for (let i = 0; i < 580; i++) {
     const offset = (rand() > 0.5 ? 1 : -1) * (5 + rand() * 47);
@@ -793,9 +803,10 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
         0.08 + rand() ** 4 * Math.min(3.8, (Math.abs(x - road(z)) - 4) * 0.32);
     const h = r * (0.35 + rand() * 0.7),
       yaw = rand() * 6;
-    obstacles.add("rock", x, y - 0.045, z, r, h, yaw);
+    const clear= z<=1880 || nearest(x,z).dist>4.2+r;
+    if(clear) obstacles.add("rock", x, y - 0.045, z, r, h, yaw);
     // Scatter small fragments without advancing the obstacle random stream.
-    if (r > 0.44)
+    if (clear && r > 0.44)
       for (let i = 0; i < 4; i++) {
         const a = hash(j, i) * 6.28,
           radius = r * (1 + hash(i + 5, j) * 0.52),
@@ -814,11 +825,12 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
           a,
         );
       }
-    rust(x, y - 0.045, z, r, h, r * 0.85, 0xad5935, 0.55 + rand() * 0.46, yaw);
+    const shade=.55+rand()*.46; if(clear) rust(x,y-.045,z,r,h,r*.85,0xad5935,shade,yaw);
     for (let k = 0; k < 5; k++) {
       const xx = x + rand() * 4 - 2,
         zz = z + rand() * 4 - 2;
       if (Math.abs(xx - road(zz)) < 4) continue;
+      if(zz>1880 && nearest(xx,zz).dist<4){rand();rand();rand();continue;}
       scrub(
         xx,
         surface(xx, zz) + 0.13,

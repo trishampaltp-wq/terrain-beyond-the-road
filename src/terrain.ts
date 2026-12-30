@@ -49,7 +49,28 @@ export function noise(x: number, z: number, scale: number) {
     b,
   );
 }
-export function road(z: number) {
+// A tangent turn at the southern boundary returns to the through road.
+export const bendZ = 2140,
+  bendRadius = 24,
+  bendX = -34,
+  mergeZ = 1880;
+export function returnLane(z: number) {
+  return mix(road(z), bendX - bendRadius, smooth((z - mergeZ) / 150));
+}
+export function loopDistance(x: number, z: number) {
+  if (z >= bendZ)
+    return Math.abs(Math.hypot(x - bendX, z - bendZ) - bendRadius);
+  return Math.min(Math.abs(x - road(z)), Math.abs(x - returnLane(z)));
+}
+export function road(z: number): number {
+  if (z > 2105) {
+    const t = Math.min(1, (z - 2105) / 35);
+    const slope = (road(2105) - road(2104.99)) * 100;
+    return (
+      mix(road(2105), bendX + bendRadius, smooth(t)) +
+      35 * slope * t * (1 - t) ** 2
+    );
+  }
   const s = -z;
   return (
     12 * Math.sin(z * 0.028) +
@@ -127,7 +148,7 @@ export function branch(z: number, id: number) {
 }
 export function nearest(x: number, z: number) {
   let id = 0,
-    dist = Math.abs(x - road(z));
+    dist = z > mergeZ ? loopDistance(x, z) : Math.abs(x - road(z));
   for (let i = 0; i < forks.length; i++) {
     const f = forks[i];
     if (-z <= f.from || -z >= f.to) continue;
@@ -320,7 +341,8 @@ export function height(x: number, z: number) {
       25 * smooth((a - 14 - 9 * fault) / 9) +
       19 * smooth((a - 32 - 14 * fault) / 12);
     const scree =
-      (noise(x, z, 5) - 0.5) * 2.2 + 1.1 * Math.sin(a * 0.61 + fault * 6 + z * .153);
+      (noise(x, z, 5) - 0.5) * 2.2 +
+      1.1 * Math.sin(a * 0.61 + fault * 6 + z * 0.153);
     y +=
       gate *
       (1 - smooth((a - 65) / 56)) *
@@ -334,6 +356,20 @@ export function height(x: number, z: number) {
     y +=
       Math.min(460, rim) *
       (0.32 + noise(x, z, 130) * 0.8 + noise(x, z, 40) * 0.19);
+  if (z > mergeZ && z < 2184) {
+    const d = loopDistance(x, z);
+    const roadbed =
+      5 +
+      0.95 * Math.sin(z * 0.075) +
+      1.85 * Math.sin(z * 0.029) +
+      rough * 0.36;
+    const crown =
+      roadbed +
+      0.058 * smooth((z - 2100) / 30) * (z - 2100) -
+      0.006 * Math.min(5, d) ** 2;
+    const cut=Math.max(smooth((a-4)/6),smooth((z-2105)/18));
+    y = mix(y, crown, cut*smooth((z - mergeZ) / 36) * (1 - smooth((d - 5) / 15)));
+  }
   return y;
 }
 export function surface(x: number, z: number) {

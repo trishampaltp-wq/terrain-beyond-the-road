@@ -1,5 +1,17 @@
 import { iceBands, materialAt } from "./surfaces.ts";
-import { branch, finish, forks, nearest, stops, height } from "./terrain.ts";
+import {
+  bendZ,
+  bendX,
+  bendRadius,
+  mergeZ,
+  returnLane,
+  branch,
+  finish,
+  forks,
+  nearest,
+  stops,
+  height,
+} from "./terrain.ts";
 import type { Drive } from "./drive.ts";
 export function navigation(d: Drive, jump: (s: number, id: number) => void) {
   const canvas = document.querySelector<HTMLCanvasElement>("#trailmap")!,
@@ -8,9 +20,17 @@ export function navigation(d: Drive, jump: (s: number, id: number) => void) {
   stops.forEach(({ name, s }, i) =>
     select.add(new Option(name + " · " + (2100 + s) + " m", String(i))),
   );
+  select.add(new Option("Amber Dunes - Return Loop", String(stops.length)));
   document.getElementById("travel")!.onclick = () => {
-    const p = stops[+select.value];
+    const loop = +select.value === stops.length;
+    const p = stops[loop ? 0 : +select.value];
     jump(p.s, p.id);
+    if (loop)
+      d.body.quaternion.setFromEuler(
+        0,
+        Math.PI + Math.atan((branch(2101, 0) - branch(2099, 0)) / 2),
+        0,
+      );
   };
   const location = document.getElementById("place")!;
   let last = "",
@@ -55,15 +75,19 @@ export function navigation(d: Drive, jump: (s: number, id: number) => void) {
     const path = materialAt(x, z);
     const warning = iceBands.some(([a, b]) => s > a - 55 && s <= a);
     const line =
-      path === "Ice"
-        ? "ICE · LOW GRIP"
-        : warning
-          ? "ICE AHEAD · SLOW"
-          : next
-            ? (next.side < 0 ? "LEFT · " : "RIGHT · ") + next.name.toUpperCase()
-            : s > finish
-              ? "SUMMIT PLATEAU"
-              : path.toUpperCase() + " · " + Math.round(y + 2350) + " M";
+      z > 2106 ||
+      (z > mergeZ && Math.abs(x - returnLane(z)) < dist + 0.1 && dist < 5)
+        ? "DUNE LOOP · TO RUSTBACK RIDGE"
+        : path === "Ice"
+          ? "ICE · LOW GRIP"
+          : warning
+            ? "ICE AHEAD · SLOW"
+            : next
+              ? (next.side < 0 ? "LEFT · " : "RIGHT · ") +
+                next.name.toUpperCase()
+              : s > finish
+                ? "SUMMIT PLATEAU"
+                : path.toUpperCase() + " · " + Math.round(y + 2350) + " M";
     location.classList.toggle("ice", warning || path === "Ice");
     const label = name.toUpperCase() + "<small>" + line + "</small>";
     if (label !== last) {
@@ -96,12 +120,22 @@ export function navigation(d: Drive, jump: (s: number, id: number) => void) {
       ctx.beginPath();
       for (let j = 0; j <= 400; j += 2) {
         const b = z + (j - 242) / 1.15;
+        if (!route && b > bendZ) break;
         if (route && (-b < forks[route - 1].from || -b > forks[route - 1].to))
           continue;
         ctx.lineTo(px(branch(b, route)), j);
       }
       ctx.lineWidth = route ? 6 : 9;
       ctx.strokeStyle = route ? "#4ce4cb" : "#ffac60";
+      ctx.stroke();
+    }
+    if (z > mergeZ - 180) {
+      ctx.beginPath();
+      ctx.arc(px(bendX), py(bendZ), bendRadius * 1.15, 0, Math.PI);
+      for (let b = bendZ; b >= mergeZ; b--)
+        ctx.lineTo(px(returnLane(b)), py(b));
+      ctx.lineWidth = 9;
+      ctx.strokeStyle = "#ffac60";
       ctx.stroke();
     }
     for (const [a, b] of iceBands) {

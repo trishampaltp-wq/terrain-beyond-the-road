@@ -1,4 +1,10 @@
 # Development progress
+## v1.5.11 Amber Dunes return loop
+
+Turn around at Amber Dunes or choose Amber Dunes - Return Loop from Trail start. Follow the orange markers around the 24 m radius bend. The return lane joins the through road before Rustback Ridge. Continue through Red Canyon, Dry Wash, Karu Pass, Cedar Hollow, Glacial Ford and Eagle Valley to Snowline and the summit. The side trails branch from and rejoin this road. Travel is optional.
+
+Terrain, grip, tyre tracks and minimap share the new route. All five vehicles completed the loop in simulation. The maximum sampled centreline grade is 14.8% or less. The world boundary remains beyond the bend. Next check longer two-way drives and recovery on the return lane.
+
 ## v1.5.10 Desert and ridge materials
 
 Travel to Amber Dunes and Rustback Ridge on High. A continuous world-space field varies mineral tint, UV offsets, relief and roughness at roughly one metre. Boulders vary by position, scale and orientation. Three wind-aligned noise octaves and two sand normal scales blend into exposed rock. Mapped ambient occlusion attenuates indirect lighting in crevices. Thin desert vegetation approximates subsurface scattering using sun direction and blade height. The changes reuse local textures and leave collision and vehicle handling unchanged. The fine ground pass fades out over 47–126 m. Next check longer routes at different times of day.

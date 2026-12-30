@@ -159,3 +159,67 @@ test("Silk Pass completes eight hairpins with scenery", () => {
   console.log({ station, max, impacts });
   assert.ok(station >= 900 && max < 3.5 && impacts === 0);
 });
+import { roster } from "../src/fleet.ts";
+import {
+  road,
+  returnLane,
+  bendZ,
+  bendX,
+  bendRadius,
+  mergeZ,
+} from "../src/terrain.ts";
+test("Amber loop rejoins main road with all vehicles and scenery", () => {
+  const path = [];
+  function point(x, z) {
+    path.push(new Vec3(x, height(x, z), z));
+  }
+  for (let z = 2100; z < bendZ; z++) point(road(z), z);
+  for (let j = 0; j < 76; j++) {
+    let a = (Math.PI * j) / 76;
+    point(bendX + bendRadius * Math.cos(a), bendZ + bendRadius * Math.sin(a));
+  }
+  for (let z = bendZ; z >= mergeZ - 12; z--) point(returnLane(z), z);
+  let grade = 0;
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i],
+      b = path[i - 1];
+    grade = Math.max(
+      grade,
+      Math.abs(a.y - b.y) / Math.hypot(a.x - b.x, a.z - b.z),
+    );
+    assert.ok(nearest(a.x, a.z).dist < 0.001);
+  }
+  console.log({ grade });
+  assert.ok(grade < 0.2);
+  const d = new Drive();
+  globalThis.document = { createElement: () => ({ getContext: () => ctx }) };
+  try {
+    land(new Scene(), d.obstacles);
+  } finally {
+    delete globalThis.document;
+  }
+  for (const id of roster) {
+    d.configure(id);
+    d.reset(2100, 0);
+    d.body.quaternion.setFromEuler(
+      0,
+      Math.PI + Math.atan((road(2101) - road(2099)) / 2),
+      0,
+    );
+    let i = 0,
+      max = 0;
+    for (let n = 0; n < 24000 && i < path.length - 2; n++) {
+      const b = d.body,
+        p = b.position;
+      const gap = (j) => Math.hypot(p.x - path[j].x, p.z - path[j].z);
+      while (i < path.length - 1 && gap(i + 1) < gap(i)) i++;
+      max = Math.max(max, gap(i));
+      if (max > 4) break;
+      const aim = b.pointToLocalFrame(path[Math.min(i + 5, path.length - 1)]);
+      d.step(d.speed < 4.5 ? 1 : 0, Math.max(-1, Math.min(1, -aim.x * 0.45)));
+    }
+    console.log({ id, i, max });
+    assert.ok(i >= path.length - 2 && max < 3.5, id);
+  }
+});
+import { Vec3 } from "cannon-es";

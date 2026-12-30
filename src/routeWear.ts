@@ -1,14 +1,25 @@
 import * as T from "three";
-import { branch, forks, start, end } from "./terrain.ts";
+import {
+  bendZ,
+  bendRadius,
+  bendX,
+  mergeZ,
+  returnLane,
+  branch,
+  forks,
+  start,
+  end,
+} from "./terrain.ts";
 // One sample per metre, independent of tile LOD and the live rut buffer.
 export function routeTable() {
-  const data = new Float32Array(2048 * 3 * (forks.length + 1) * 4);
-  for (let id = 0; id <= forks.length; id++) {
-    let last = branch(start, id),
+  const data = new Float32Array(2048 * 3 * (forks.length + 2) * 4);
+  for (let id = 0; id <= forks.length + 1; id++) {
+    const sample = id === forks.length + 1 ? returnLane : branch;
+    let last = sample(start, id),
       length = 0;
     for (let z = start; z >= end; z--) {
-      const x = branch(z, id),
-        slope = branch(z + 0.5, id) - branch(z - 0.5, id);
+      const x = sample(z, id),
+        slope = sample(z + 0.5, id) - sample(z - 0.5, id);
       if (z < start) length += Math.hypot(1, x - last);
       data.set(
         [x, 1 / Math.hypot(1, slope), length, slope],
@@ -20,7 +31,7 @@ export function routeTable() {
   const map = new T.DataTexture(
     data,
     2048,
-    3 * (forks.length + 1),
+    3 * (forks.length + 2),
     T.RGBAFormat,
     T.FloatType,
   );
@@ -48,7 +59,14 @@ float routeWear(vec2 p,int id,float fade){
  return (.18*exp(-lane*lane/.23)+(.22+.064*tread*fade)*(1.-smoothstep(width*.5,width+.07,abs(lane))))*(.93+.07*sin(station*.46));
 }
 float worn(vec2 p,float fade){
+ if(p.y>=${bendZ}.){
+   vec2 v=p-vec2(${bendX}.,${bendZ}.);
+   float lane=abs(length(v)-${bendRadius}.)-.89;
+   float station=atan(v.y,v.x)*${bendRadius}.;
+   return .18*exp(-lane*lane/.23)+(.22+.064*fade*cos(station*31.4))*(1.-smoothstep(.115,.30,abs(lane)));
+ }
  float w=routeWear(p,0,fade);
+ if(p.y>${mergeZ}.)w=max(w,routeWear(p,${forks.length + 1},fade)*smoothstep(${mergeZ}.,${mergeZ + 32}.,p.y));
  ${forks.map((f, i) => `if(-p.y>${f.from}. && -p.y<${f.to}.)w=max(w,routeWear(p,${i + 1},fade)*smoothstep(0.,5.,min(-p.y-${f.from}.,${f.to}.+p.y)));`).join("\n")}
  return w;
 }`;
