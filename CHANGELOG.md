@@ -1,4 +1,8 @@
 # Changelog
+## v1.5.8 Cedar Hollow and Rustback Ridge
+
+Open Trail start in the pause menu to travel to the new cedar woodland and sandstone bench. Both are connected sections of the existing world. See BIOMES.md for the reference study and car findings. Vehicle models and handling are unchanged. Resume from v1.5.8 with longer collision and performance tests.
+
 ## v1.5.7 Alpine terrain, water and drift recovery
 
 Wind exposure breaks up snowfields and exposes rock. Dunes have wind-aligned mineral deposits and layered cliff shading. Current deflection near shallow banks drives eddies and foam. Reflections soften with wave slope. Tyre footprints rotate with steering and widen with lateral slip. Gravel compaction is bounded. A moving handbrake slide reduces sliding rear grip and releases into progressive 4WD coupling. Tap Space while turning and countersteer as the rear wheels regain grip.

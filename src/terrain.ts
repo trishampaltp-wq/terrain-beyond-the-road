@@ -22,6 +22,8 @@ export const stops = [
   { name: "Timberline Pass", s: 354, id: 1 },
   { name: "Pine Basin Vista", s: 1020, id: 0 },
   { name: "Silk Pass • Hairpins", s: 345, id: 4 },
+  { name: "Cedar Hollow", s: 628, id: 0 },
+  { name: "Rustback Ridge", s: -1610, id: 0 },
 ];
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const smooth = (v: number) => {
@@ -303,6 +305,29 @@ export function height(x: number, z: number) {
       rock * canyon;
     const dry = 5 + rough + 0.28 * Math.sin(z * 0.52) + Math.min(8, a * 0.05);
     y = mix(y, mix(sand, dry, wash), smooth((z - 80) / 280));
+  }
+  // The access road climbs onto a tilted bench above a dry wash.
+  if (z > 1190 && z < 1720) {
+    const gate = smooth((1720 - z) / 125) * smooth((z - 1190) / 105);
+    const width = 4.6 + 1.3 * Math.sin(z * 0.041) + 0.65 * Math.cos(z * 0.078);
+    const cross =
+      dx * (0.049 * Math.sin(z * 0.058) + 0.027 * Math.cos(z * 0.11));
+    const shelf = smooth((a - width) / 12);
+    const wallSide = dx < 0 ? 1 : 0;
+    const relief = 13 + 4 * Math.sin(z * 0.029) + 2 * Math.sin(z * 0.063);
+    const fault = noise(x + z * 0.15, z, 23);
+    const ledge =
+      25 * smooth((a - 14 - 9 * fault) / 9) +
+      19 * smooth((a - 32 - 14 * fault) / 12);
+    const scree =
+      (noise(x, z, 5) - 0.5) * 2.2 + 1.1 * Math.sin(a * 0.61 + fault * 6 + z * .153);
+    y +=
+      gate *
+      (1 - smooth((a - 65) / 56)) *
+      (relief +
+        cross * (1 - shelf) +
+        shelf *
+          (wallSide * ledge - (1 - wallSide) * (0.88 * relief + 4) + scree));
   }
   const rim = Math.max(s - 3590, z - 2130, Math.abs(x) - 680);
   if (rim > 0)

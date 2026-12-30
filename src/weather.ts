@@ -107,6 +107,12 @@ export function weather(scene: T.Scene, sun: T.DirectionalLight, d: Drive) {
       T.MathUtils.smoothstep(-p.z, 280, 340) *
       (1 - T.MathUtils.smoothstep(-p.z, 510, 600)) *
       T.MathUtils.smoothstep(-p.x, 60, 100);
+    const cedar =
+      T.MathUtils.smoothstep(-p.z, 575, 620) *
+      (1 - T.MathUtils.smoothstep(-p.z, 902, 958)) *
+      (1 - T.MathUtils.smoothstep(Math.abs(p.x), 60, 105));
+    fog.density += cedar * 0.0033;
+    fog.color.lerp(new T.Color(0x869994), cedar * 0.83);
     fog.density += woods * 0.00084;
     fog.color.lerp(new T.Color(0xb0bdb3), woods * 0.78);
     sun.color
@@ -115,6 +121,7 @@ export function weather(scene: T.Scene, sun: T.DirectionalLight, d: Drive) {
       .lerp(new T.Color(0xdaebff), cold);
     fog.density += (0.002 - 0.00135 * warm) * rainfall.value;
     sun.intensity = (2.65 - 0.62 * cold) * (1 - 0.62 * rainfall.value);
+    sun.intensity *= 1 - 0.32 * cedar;
     snow.visible = cold > 0;
     snow.material.opacity = cold * 0.82;
     if (cold)

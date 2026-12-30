@@ -1,3 +1,4 @@
+import { cedarStand } from "./cedar.ts";
 import { weather, Spacing } from "./weathering.ts";
 import { routeTable, wearShader } from "./routeWear.ts";
 import {
@@ -265,6 +266,16 @@ export function land(
  float seam=1.-smoothstep(.0,.18,abs(strata+.65));
  diffuseColor.rgb*=1.-.23*seam*exposed*(1.-crags);
  diffuseColor.rgb+=biome.y*(.5-channel)*vec3(.095,.08,.05);
+ float grove=smoothstep(575.,620.,-terrainPoint.z)*(1.-smoothstep(902.,958.,-terrainPoint.z))*(1.-smoothstep(60.,105.,abs(terrainPoint.x)));
+ float ridge=smoothstep(1190.,1300.,terrainPoint.z)*(1.-smoothstep(1595.,1720.,terrainPoint.z));
+ vec2 strataUV=vec2(terrainPoint.z+.48*terrainPoint.x,terrainPoint.y+.046*terrainPoint.z);
+ float beddingNoise=texture2D(geology,strataUV*vec2(.017,.119)+erosion*.095).r;
+ float beds=smoothstep(.24,.76,.61*beddingNoise+.24*channel+.15*breakup);
+ float fractureMap=texture2D(geology,strataUV*vec2(.31,.058)+beds*.13).r;
+ vec3 sandstone=mix(vec3(.185,.066,.033),vec3(.52,.247,.121),.52*crags+.48*beds);
+ diffuseColor.rgb=mix(diffuseColor.rgb,sandstone*(.49+.68*fractureMap+.34*beds),ridge*smoothstep(.035,.24,incline)*.92);
+ diffuseColor.rgb*=mix(vec3(1.),vec3(.93,.78,.69),ridge);
+ diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.48,.46,.37),vec3(.49,.65,.48),pasture),grove);
  float moss=upland*ledge*(1.-smoothstep(.28,.54,incline))*smoothstep(.48,.74,drainage*.58+channel*.42);
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.077,.096,.039)*(.58+.78*channel),.68*moss);
  float ford=wet*(1.-smoothstep(-.025,.025,terrainPoint.y-${waterY.toFixed(4)}));
@@ -362,6 +373,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
  }
  float sandMask=biome.x*localDetail;
  soilBump+=vec3(.84,0.,-.54)*(deposit-.5)*(.33*sandMask+.19*snowDetail*(1.-glazing));
+ roughnessFactor=mix(roughnessFactor,.29+.39*channel,grove*(1.-exposed));
  roughnessFactor=mix(roughnessFactor,.27+.27*channel,absorbed);
  roughnessFactor=mix(roughnessFactor,.29+.31*channel,wet*(1.-ford));
  roughnessFactor=mix(roughnessFactor,mix(.68+.24*channel,.11+.13*breakup,glazing),snowDetail);
@@ -1023,6 +1035,72 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
         a,
       );
   }
+  const grove = cedarStand(spacing);
+  const trunks = batch(barkGeometry, grove.length, false);
+  const crowns = batch(woodsGeometry, grove.length * 3, false, needles);
+  const bracken = batch(twigs, grove.length * 3, false);
+  const litter = batch(tuft, grove.length * 12, false);
+  grove.forEach(({ x, y, z, h, w, root, yaw, moisture }, i) => {
+    const radius = 0.12 + h * 0.008;
+    shadeField.plant(x, z, h);
+    obstacles.add("tree", x, y + h * 0.39 - 0.25, z, radius, h * 0.78);
+    trunks(
+      x,
+      y + h * 0.39 - 0.25,
+      z,
+      radius,
+      h * 0.78,
+      radius,
+      0x584334,
+      0.75 + 0.4 * moisture,
+      yaw,
+    );
+    for (let j = 0; j < 3; j++) {
+      const crown = h - root;
+      crowns(
+        x,
+        y + root + crown * 0.5,
+        z,
+        w * (0.88 + j * 0.1),
+        crown,
+        w,
+        moisture > 0.56 ? 0x375844 : 0x56663d,
+        0.82 + 0.23 * hash(i, 511 + j),
+        yaw + (j * Math.PI) / 3,
+      );
+      const a = yaw + j * 2.4;
+      const u = x + 2.1 * Math.cos(a),
+        v = z + 2.1 * Math.sin(a);
+      if (nearest(u, v).dist < 4.3) continue;
+      const size = 0.28 + 0.77 * hash(i, 520 + j);
+      bracken(
+        u,
+        surface(u, v) - 0.06,
+        v,
+        size * 1.5,
+        size,
+        size * 1.5,
+        0x647336,
+        0.67 + moisture * 0.53,
+        a,
+      );
+      for (let k = 0; k < 4; k++) {
+        const tx = u + hash(i, 600 + j * 4 + k) - 0.5,
+          tz = v + hash(i, 620 + j * 4 + k) - 0.5;
+        litter(
+          tx,
+          surface(tx, tz) + 0.085,
+          tz,
+          0.55,
+          0.31,
+          0.55,
+          0x798444,
+          0.73,
+          a + k,
+        );
+      }
+    }
+  });
   // Split instancing by position so the GPU can skip whole valleys.
   const brush = new Brush();
   for (const batch of batches) {
