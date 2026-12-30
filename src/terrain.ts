@@ -324,7 +324,7 @@ export function height(x: number, z: number) {
     const fan=noise(x+24*noise(z,x,80),z,94); const drainage=Math.abs(z-88*Math.floor((z+44)/88)+21*(fan-.5)+8*Math.sin(x*.047)); const incision=(1-smooth(drainage/7))*(.09+.76*smooth((a-3)/16)); const sand =
       track +
       smooth((a - 4) / 37) * (ridges * (.15+.21*fan) + (fan-.5)*6 + mesa*(.38+.46*canyon)) +
-      rock * canyon*.69 - incision + .17*smooth((a-3)/7)*noise(x,z,3);
+      rock * canyon*.69 - .048*Math.exp(-((a-.91)**2)/.22)+.025*dx*Math.sin(z*.081)*(1-smooth((a-2)/2)) - incision + .17*smooth((a-3)/7)*noise(x,z,3);
     const dry = 5 + rough + 0.28 * Math.sin(z * 0.52) + Math.min(8, a * 0.05);
     y = mix(y, mix(sand, dry, wash), smooth((z - 80) / 280));
   }

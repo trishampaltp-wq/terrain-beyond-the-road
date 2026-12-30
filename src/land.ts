@@ -488,8 +488,15 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
     vec2 gritUV=groundUV*.52+mineral*.029;
     vec3 grit=mix(texture(soilColor,vec3(gritUV,4.)).rgb,texture(soilColor,vec3(mat2(.62,.78,-.78,.62)*gritUV*.81,4.)).rgb,smoothstep(.34,.65,breakup+.26*(channel-.5)));
     vec3 pavement=mix(grit*vec3(.84,.83,.8),detailColor*.95,smoothstep(.028,.18,incline));
-    diffuseColor.rgb=mix(diffuseColor.rgb,pavement,biome.x*detailFade*.91);
-    soilBump+=vec3(dunes.x,0.,dunes.y)*loose*.38;
+    float trackDist=landField.z+3.7;
+    float wear=worn(terrainPoint.xz,0.);
+    float edge=trackDist+.53*(breakup-.5)+.39*(channel-.5)+.24*(grit.r-.4);
+    float shoulder=1.-smoothstep(1.32,2.21,edge);
+    float compacted=clamp(.32*shoulder+1.68*wear,0.,1.);
+    vec3 chalk=vec3(.46,.376,.282)*(.74+.43*channel+.27*grit.g);
+    pavement=mix(pavement*vec3(.74,.70,.65),chalk,compacted);
+    diffuseColor.rgb=mix(diffuseColor.rgb,pavement,biome.x*detailFade*.97);
+    soilBump*=1.63-.94*compacted;
   }
   vec3 tint=clamp(diffuseColor.rgb/max(vColor.rgb,vec3(.025)),vec3(.1),vec3(1.42));
   diffuseColor.rgb=mix(diffuseColor.rgb,detailColor*tint*(.55+.45*channels.r),.89*localDetail*(1.-biome.x));
@@ -854,7 +861,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
       }
 
   // Reflective stakes mark the desert track through the dune field.
-  for (let z = 150; z < 2160; z += 45) {
+  for (let z = 150; z < 2160; z += 180) {
     const x = road(z) + 4.5,
       y = surface(x, z);
     marker(x, y + 0.65, z, 0.085, 1.35, 0.085, 0x5b4436);
@@ -1186,7 +1193,15 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
         turn,
       );
   }
-  const twigs = willow(),
+  const thorns=willow(), sage=batch(thorns,12000,false);
+ for(let j=0;j<4400;j++){
+ const z=305+hash(j,819)*1820,x=road(z)+(hash(j,262)>.5?-1:1)*(2.5+hash(j,599)**2*53);
+ if(nearest(x,z).dist<2.55||noise(x,z,8)<.43||Math.abs(surface(x+1,z)-surface(x,z))>.56)continue;
+ const w=.35+hash(j,33)*.85;
+ for(let i=0;i<3;i++){const u=x+hash(j,i)*w,v=z+hash(i,j)*w;
+ sage(u,surface(u,v)-.04,v,w,w*(.44+.49*hash(i+21,j)),w,i===0?0x565530:i===1?0x777345:0x978359,.78+hash(i,j)*.34,hash(j,i)*6.28)}
+ }
+ const twigs = thorns,
     shrubs = batch(twigs, 20400, false);
   for (let i = 0; i < 5100; i++) {
     const z = 720 - 3050 * hash(i, 280),
