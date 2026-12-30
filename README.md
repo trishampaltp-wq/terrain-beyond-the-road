@@ -1,4 +1,10 @@
 # PROJECT TERRAIN — Beyond the Road
+## v1.5.9 Wheel contact and running gear
+
+Firm ground now supports the tyre across a steering-aligned footprint. Rounded shoulders and tread curvature limit how far a ledge compresses the suspension. Blended ground normals soften triangle transitions. Sand, dunes and powder retain deformable contact after rigid support caused a desert route regression. The hub rebound model and independent wheel spin remain active.
+
+Briar, Atlas, Canyon and Tempest gain shaped rocker guards. The pickup and rally truck have machined rim lips, recessed fasteners and caliper details. Use 6 or 9 and orbit to inspect. Tests cover tyre curvature and a bank beneath one shoulder. A centre ray must still hit the heightfield. Separate solid obstacles retain Cannon ray contact. Next test longer mixed-surface drives and isolated rock edges.
+
 ## v1.5.8 Cedar Hollow and Rustback Ridge
 
 Open Trail start in the pause menu to travel to the new cedar woodland and sandstone bench. Both are connected sections of the existing world. See BIOMES.md for the reference study and car findings. Vehicle models and handling are unchanged. Resume from v1.5.8 with longer collision and performance tests.

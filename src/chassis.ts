@@ -24,6 +24,20 @@ const tyre = () => ({
   surface: "Gravel" as Surface,
 });
 
+// Height above the centre ray supported by a rounded tread envelope.
+export function treadLift(
+  radius: number,
+  span: number,
+  shoulder: number,
+  end: number,
+) {
+  const sag = radius - Math.sqrt(radius * radius - span * span);
+  return Math.min(
+    radius * 0.22,
+    Math.max(0, shoulder - radius * 0.023, end - sag),
+  );
+}
+
 export class Chassis extends RaycastVehicle {
   condition = 1;
   spec = fleet.summit;
@@ -74,10 +88,49 @@ export class Chassis extends RaycastVehicle {
       n = result.hitNormalWorld;
     // The tyre bridges narrow dips. Sample across its width and along the rolling direction.
     const axle = w.axleWorld;
+    const field = w.raycastResult.shape;
+    const origin = result.body!.position;
+    const surface = this.sampleSurface(p.x, p.z, p.y);
+    const soft =
+      surface === "Sand" || surface === "Dune" || surface === "Powder";
+    const angle = w.steering,
+      c = Math.cos(angle),
+      s = Math.sin(angle);
+    const scale = 1 / Math.max(0.01, Math.hypot(axle.x, axle.z));
+    const ux = (axle.x * c + axle.z * s) * scale,
+      uz = (axle.z * c - axle.x * s) * scale;
     const bed = (x: number, z: number) => this.soil.depth(x, z, true);
     const patch = 0.102 * this.spec.footprint;
-    const x = axle.x * patch,
-      z = axle.z * patch;
+    const x = (soft ? axle.x : ux) * patch,
+      z = (soft ? axle.z : uz) * patch;
+    let lift = 0;
+    if (!soft) {
+      const span = w.radius * 0.41;
+      const ground = (dx: number, dz: number) =>
+        field.getHeightAt(p.x + dx - origin.x, origin.z - p.z - dz, true) +
+        origin.y;
+      const right = ground(x, z),
+        left = ground(-x, -z);
+      const fore = ground(uz * span, -ux * span),
+        aft = ground(-uz * span, ux * span);
+      const lateral = (right - left) / (2 * patch),
+        longitudinal = (fore - aft) / (2 * span);
+      // Blend across triangle edges, retaining part of the actual hit face.
+      const blend = 0.75;
+      n.set(
+        ((1 - blend) * n.x) / n.y - blend * (ux * lateral + uz * longitudinal),
+        1,
+        ((1 - blend) * n.z) / n.y - blend * (uz * lateral - ux * longitudinal),
+      );
+      n.normalize();
+      const tilt = axle.y * patch * scale;
+      lift = treadLift(
+        w.radius,
+        span,
+        Math.max(right - tilt, left + tilt) - p.y,
+        Math.max(fore, aft) - p.y,
+      );
+    }
     const depth =
       bed(p.x, p.z) * 0.44 +
       0.14 *
@@ -85,8 +138,13 @@ export class Chassis extends RaycastVehicle {
           bed(p.x - x, p.z - z) +
           bed(p.x - z, p.z + x) +
           bed(p.x + z, p.z - x));
-    if (!depth) return distance;
-    const extra = depth * w.clippedInvContactDotSuspension * n.y;
+    if (soft && !depth) return distance;
+    const extra = soft
+      ? depth * w.clippedInvContactDotSuspension * n.y
+      : Math.max(
+          w.suspensionRestLength - w.maxSuspensionTravel - w.suspensionLength,
+          ((depth - lift) * n.y) / Math.max(0.25, -n.dot(w.directionWorld)),
+        );
     w.suspensionLength += extra;
     if (w.suspensionLength > w.suspensionRestLength + w.maxSuspensionTravel) {
       w.isInContact = false;

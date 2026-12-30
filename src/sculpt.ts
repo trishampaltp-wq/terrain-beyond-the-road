@@ -347,6 +347,26 @@ export function alloyWheel(id: Truck, envMap: T.Texture) {
     unit.add(mesh);
   }
   rubber.side = steel.side = T.DoubleSide;
+
+  // Machined lip and recessed fasteners share the existing material batches.
+  spokes.push(
+    ring([
+      [rad * 0.89, h],
+      [rad * 0.93, h + 0.008],
+      [rad * 1.04, h + 0.008],
+      [rad * 1.06, h - 0.01],
+      [rad, h - 0.018],
+    ]),
+  );
+  for (let j = 0; j < count * 2; j++) {
+    const a = (j * Math.PI) / count;
+    tread.push(
+      new T.CylinderGeometry(0.007, 0.007, 0.004, 8)
+        .rotateZ(Math.PI / 2)
+        .translate(h + 0.009, rad * 0.975, 0)
+        .rotateX(a),
+    );
+  }
   batch(tread, rubber);
   batch(spokes, steel);
   batch(
@@ -364,6 +384,15 @@ export function alloyWheel(id: Truck, envMap: T.Texture) {
   caliper.position.set(h * 0.36, 0, rad * 0.692);
   const brake = new T.Group();
   brake.add(caliper);
+  for (const sign of [-1, 1]) {
+    const piston = new T.Mesh(
+      new T.CylinderGeometry(rad * 0.108, rad * 0.108, 0.011, 16),
+      steel,
+    );
+    piston.rotation.z = Math.PI / 2;
+    piston.position.set(h * 0.36 + 0.02, sign * rad * 0.145, rad * 0.692);
+    brake.add(piston);
+  }
   unit.add(brake);
   brake.name = "caliper";
   return unit;

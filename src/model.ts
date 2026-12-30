@@ -160,10 +160,49 @@ export async function vehicle() {
                 (await loader.loadAsync({ briar, atlas, tempest }[id])).scene,
                 panorama,
               );
+      // Rolled rocker guards turn back into the step mounts at each end.
+      const rails = new T.Group();
       const span = spec.base - 2 * spec.radius - 0.48;
       for (const side of [-1, 1]) {
         const x = side * (spec.bodyWidth - 0.03),
           y = id === "tempest" ? -0.13 : -0.155;
+        const path = new T.CatmullRomCurve3(
+          [-1, -0.9, -0.72, 0, 0.72, 0.9, 1].map(
+            (t) =>
+              new T.Vector3(
+                x +
+                  side * (0.124 - 0.25 * Math.max(0, (Math.abs(t) - 0.8) * 5)),
+                y - 0.019,
+                t * span * 0.48,
+              ),
+          ),
+        );
+        part(
+          rails,
+          new T.TubeGeometry(
+            path,
+            32,
+            id === "tempest" ? 0.046 : 0.032,
+            10,
+            false,
+          ),
+          id === "briar" || id === "atlas" ? silver : trim,
+          0,
+          0,
+          0,
+        );
+        for (const t of [-0.35, 0.35])
+          box(
+            rails,
+            silver,
+            x + side * 0.121,
+            y - 0.018,
+            t * span,
+            0.078,
+            0.078,
+            0.064,
+            0.024,
+          );
         box(body, trim, x, y, 0, 0.199, 0.053, span, 0.018);
         for (const z of [-span * 0.35, span * 0.35])
           box(body, trim, x * 0.78, y + 0.026, z, 0.48, 0.05, 0.086);
@@ -176,6 +215,8 @@ export async function vehicle() {
           0,
         );
       }
+      bake(rails);
+      body.add(rails);
       if (id === "briar" || id === "atlas" || id === "tempest") {
         const cabinDetail = new T.Group();
         const upholstery = metal(
