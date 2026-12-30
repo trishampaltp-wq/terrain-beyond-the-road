@@ -84,3 +84,6 @@ Local only, excluded from Git. User-supplied engine sound, excerpt 3–19 second
 ## Milky Way panorama
 
 ESO/S. Brunier. The Milky Way panorama, https://www.eso.org/public/images/eso0932a/ — CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ under https://www.eso.org/public/copyright/. Original publication JPEG https://cdn.eso.org/images/publicationjpg/eso0932a.jpg embedded locally. In-game projection tilts the sky and adjusts brightness and colour with cloud cover.
+
+### Desert basin
+[Cliff 01](https://polyhaven.com/a/namaqualand_cliff_01) and [Boulder 02](https://polyhaven.com/a/namaqualand_boulder_02) from Poly Haven, Namaqualand series, [CC0](https://polyhaven.com/license). Simplified 1K glTF exports using meshoptimizer to 5999 and 2399 triangles respectively, retaining supplied diffuse, OpenGL normal and ARM textures in offline GLBs.

@@ -1,3 +1,6 @@
+import {blocks} from "./basin.ts";
+import crag from "../assets/pass/namaqualand_cliff_01.glb?url";
+import slab from "../assets/pass/namaqualand_boulder_02.glb?url";
 import sandNormal from "../assets/pass/sand.webp";
 import { foliageMaterial } from "./brush.ts";
 import * as T from "three";
@@ -174,6 +177,19 @@ export async function passAssets(scene: T.Scene) {
       }
     }),
   );
+  await Promise.all([slab,crag].map(async(url,index)=>{
+const mesh=(await loader.loadAsync(url)).scene.children[0] as T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>;
+const geo=mesh.geometry;geo.center();geo.computeBoundingBox();
+const size=geo.boundingBox!.getSize(new T.Vector3());geo.scale(2/size.x,1/size.y,1.7/size.z);geo.translate(0,.44,0);
+mesh.material.side=T.DoubleSide;
+for(let z=240;z<2160;z+=80){
+const group=blocks.filter(b=>b.cliff===!!index&&b.z>=z&&b.z<z+80);if(!group.length)continue;
+const m=new T.InstancedMesh(geo,mesh.material,group.length);
+m.castShadow=m.receiveShadow=true;
+group.forEach((b,i)=>{const o=new T.Object3D();o.position.set(b.x,b.y,b.z);o.rotation.y=b.yaw;o.scale.set(b.r,b.h,b.r);o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,new T.Color().setScalar(.77+.21*Math.sin(b.x)))});
+scene.add(m);cells.push({m,x:0,z:z+40,range:index?520:265});
+}
+}))
   return {
     maps: maps.map((t, i) => (i === 3 ? t : layers(t))),
     refresh(x: number, z: number, factor: number) {

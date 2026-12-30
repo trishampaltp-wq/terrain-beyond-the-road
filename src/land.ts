@@ -1,3 +1,4 @@
+import {blocks} from "./basin.ts";
 import { rangeLight, rangeGLSL, ledges, strataGLSL } from "./rangeLight.ts";
 import { rutMap, rutShader } from "./rutMap.ts";
 import { fractureShader } from "./geology.ts";
@@ -75,6 +76,7 @@ export function land(
   maps?: T.Texture[],
 ) {
   seed = 875;
+  for(const b of blocks) obstacles.add("rock",b.x,b.y,b.z,b.r,b.h,b.yaw);
   const shadeField = canopyField();
   for (const a of sites) {
     if (a.kind < 2) shadeField.plant(a.x, a.z, a.h);
