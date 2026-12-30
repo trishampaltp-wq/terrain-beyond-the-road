@@ -1,3 +1,4 @@
+import { type RangeLight, rangeGLSL, strataGLSL } from "./rangeLight.ts";
 import { rutShader, type rutMap } from "./rutMap.ts";
 import { fractureShader } from "./geology.ts";
 import * as T from "three";
@@ -9,6 +10,7 @@ export function landscape(
   rock?: T.Texture,
   canopy?: T.Texture,
   tracks?: ReturnType<typeof rutMap> | null,
+  range?: RangeLight,
 ) {
   // Keep all terrain samples for seamless promotion as the camera approaches.
   // Reuse a coarse triangle list beyond the tyre and shadow region.
@@ -45,6 +47,7 @@ export function landscape(
   // Retain cliff structure on the coarse meshes past the PBR range.
   if (rock && canopy)
     horizon.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, range?.uniforms);
       s.uniforms.rutDepth = { value: tracks?.relief };
       s.uniforms.rutIndex = { value: tracks?.index };
       s.uniforms.canopy = { value: canopy };
@@ -56,6 +59,8 @@ export function landscape(
           "#include <begin_vertex>\nwall=position;rise=field.xy;",
         );
       s.fragmentShader =
+        rangeGLSL +
+        strataGLSL +
         rutShader +
         fractureShader +
         "uniform sampler2D canopy;uniform highp sampler2DArray rock;varying vec3 wall;varying vec2 rise;\n" +
@@ -74,16 +79,25 @@ export function landscape(
     float jointDepth=cliffRelief(wall);
     diffuseColor.rgb*=mix(1.,clamp(.64+.9*jointDepth,.28,1.18),bare);
     float arid=smoothstep(100.,345.,wall.z);diffuseColor.rgb*=mix(vec3(1.),vec3(1.04,1.,.97),arid*exposure);
+    float cliffs=rockZone(wall)*bare;
+    if(cliffs>.001)diffuseColor.rgb=mix(diffuseColor.rgb,lithology(rock,wall,normalize(vec3(rise.x,1.,rise.y)),jointDepth),cliffs);
     float cover=texture2D(canopy,wall.xz/vec2(2048.,8192.)+.5).r;
     diffuseColor.rgb*=1.-min(.69,trackDepth(wall.xz)*3.95);
     diffuseColor.rgb*=(.67+.61*fissure)*(1.-.56*cover);
    `,
         );
-      s.fragmentShader = s.fragmentShader.replace(
-        "#include <normal_fragment_begin>",
-        `#include <normal_fragment_begin>
-      normal=normalize(mix(normal,faultNormal(-vViewPosition,normal,jointDepth),bare));`,
-      );
+      s.fragmentShader = s.fragmentShader
+        .replace(
+          "#include <aomap_fragment>",
+          `#include <aomap_fragment>
+      reflectedLight.directDiffuse*=rangeVisibility(wall);
+      reflectedLight.indirectDiffuse*=1.-cliffs*.23*(1.-jointDepth);`,
+        )
+        .replace(
+          "#include <normal_fragment_begin>",
+          `#include <normal_fragment_begin>
+      normal=normalize(mix(normal,faultNormal(-vViewPosition,normal,jointDepth),bare*(1.-.8*cliffs)));`,
+        );
     };
   const wanted = new Map<string, number>();
   let previous = "",
@@ -120,10 +134,12 @@ export function landscape(
       );
     }
     const mesh = new T.Mesh(geo, step >= 12 ? horizon : material);
+    mesh.userData.rangeCaster = true;
     mesh.castShadow = step <= 4;
     mesh.receiveShadow = true;
     remove(key);
     scene.add(mesh);
+    range?.invalidate();
     active.set(key, {
       step,
       mesh,
@@ -136,6 +152,7 @@ export function landscape(
     const item = active.get(key);
     if (!item) return;
     scene.remove(item.mesh);
+    range?.invalidate();
     item.mesh.geometry.dispose();
     active.delete(key);
   }
@@ -169,7 +186,13 @@ export function landscape(
               continue;
             const a = cx + i,
               b = cz + j,
-              step = r <= 1 ? 1 : r <= 3 ? 4 : r <= 7 ? 12 : 24;
+              scarp =
+                Math.abs(a + 0.5) * span > 270 &&
+                Math.abs(a + 0.5) * span < 780 &&
+                b <= -1 &&
+                b >= -11,
+              step =
+                r <= 1 ? 1 : r <= 3 || (scarp && r <= 6) ? 4 : r <= 7 ? 12 : 24;
             const key = a + "," + b;
             wanted.set(key, step);
             if (active.get(key)?.step === step) continue;

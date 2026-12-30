@@ -1,3 +1,4 @@
+import { massif } from "./massif.ts";
 export const start = 2200,
   end = -3712,
   size = 768,
@@ -367,10 +368,14 @@ export function height(x: number, z: number) {
       roadbed +
       0.058 * smooth((z - 2100) / 30) * (z - 2100) -
       0.006 * Math.min(5, d) ** 2;
-    const cut=Math.max(smooth((a-4)/6),smooth((z-2105)/18));
-    y = mix(y, crown, cut*smooth((z - mergeZ) / 36) * (1 - smooth((d - 5) / 15)));
+    const cut = Math.max(smooth((a - 4) / 6), smooth((z - 2105) / 18));
+    y = mix(
+      y,
+      crown,
+      cut * smooth((z - mergeZ) / 36) * (1 - smooth((d - 5) / 15)),
+    );
   }
-  return y;
+  return y + massif(x, z, noise) * smooth((y - 115) / 55);
 }
 export function surface(x: number, z: number) {
   const a = Math.floor(x),

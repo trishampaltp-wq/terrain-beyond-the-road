@@ -1,3 +1,4 @@
+import { type RangeLight, rangeGLSL } from "./rangeLight.ts";
 import { fractureShader } from "./geology.ts";
 import * as T from "three";
 import { noise, size, start, end } from "./terrain.ts";
@@ -5,12 +6,18 @@ import { sunVector, night, dusk } from "./lighting.ts";
 
 // A world-fixed apron outside the driveable rectangle, with a steep inner escarpment
 // and a second, higher watershed. Never displace the collision height field.
-export function alpine(scene: T.Scene, geology: T.Texture, rock: T.Texture) {
+export function alpine(
+  scene: T.Scene,
+  geology: T.Texture,
+  rock: T.Texture,
+  range?: RangeLight,
+) {
   const material = new T.ShaderMaterial({
     side: T.DoubleSide,
     fog: true,
     uniforms: {
       ...T.UniformsUtils.clone(T.UniformsLib.fog),
+      ...range?.uniforms,
       solar: { value: sunVector },
       night,
       dusk,
@@ -27,6 +34,7 @@ export function alpine(scene: T.Scene, geology: T.Texture, rock: T.Texture) {
  gl_Position.z=z*(-projectionMatrix[2][2]+projectionMatrix[3][2]/depth);}
  }`,
     fragmentShader:
+      rangeGLSL +
       fractureShader +
       `
  uniform vec3 fogColor;uniform float fogDensity;
@@ -107,7 +115,7 @@ export function alpine(scene: T.Scene, geology: T.Texture, rock: T.Texture) {
  float faceMask=smoothstep(.16,.71,1.-n.y)*(1.-.82*snow);
  n=normalize(mix(n,faultNormal(point,n,cut),faceMask));
  base*=mix(1.,clamp(.68+.82*cut,.29,1.18),faceMask);
- float light=max(0.,dot(n,normalize(solar))+.27*(split-.52))*(.47+.53*cavity);
+ float light=rangeVisibility(point)*max(0.,dot(n,normalize(solar))+.27*(split-.52))*(.47+.53*cavity);
  vec3 color=base*(vec3(.28,.36,.47)+light*mix(vec3(1.31,1.11,.89),vec3(1.57,.87,.46),dusk));
  float haze=clamp(.025+dist*.000047+.16*exp(-max(0.,point.y-165.)*.004),.07,.73);
  vec3 air=mix(vec3(.308,.39,.472),vec3(.87,.59,.41),dusk);
@@ -192,6 +200,7 @@ export function alpine(scene: T.Scene, geology: T.Texture, rock: T.Texture) {
       }
     grid.computeVertexNormals();
     const m = new T.Mesh(grid, material);
+    m.userData.rangeCaster = true;
     m.renderOrder = 95;
     scene.add(m);
   }

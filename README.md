@@ -1,4 +1,10 @@
 # PROJECT TERRAIN — Beyond the Road
+## v1.5.15 Silk Pass
+
+The upper flanks now use warped ridges, fault cuts, downhill runoff and slope relaxation on a cached 4 m grid. Tyre sampling shares those heights. Separate overhanging ledges cast shadows but have no collision mesh. A filtered 2048 px sun depth map complements near shadows and refreshes on tile replacement. Rock layers reuse existing texture arrays with two projection orientations.
+
+Test with Silk Pass Hairpins, front bumper and L for lighting. Six short stationary Chrome samples at native 1080p measured 120 FPS and 8.4 ms p95 against 120–121 FPS and 8.4–8.5 ms before. Road samples matched v1.5.14. Next check long drives and residual repetitive bedding in midday light. No new scans or additional GTAO pass.
+
 ## v1.5.14 Rock contact and steering
 
 The five selectable diesels gain about 18% peak torque. Steering adds low-speed lock and quicker countersteer while retaining speed-dependent limits. A tapered chassis protects the transfer case while clearing the tyre paths. Arc samples against nearby boulders engage both tyre edges. The Red Canyon test drives over the 0.49 m boulder near 969 m from three offsets with 4WD High and both locks. Large obstacles still stop the body. Firm sand provides more support than loose dunes. Dry desert slopes and the southern backdrop use tawny bare stone. Next checkpoint covers Silk Pass mountain lighting.

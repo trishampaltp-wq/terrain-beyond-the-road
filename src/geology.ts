@@ -25,7 +25,11 @@ float cliffRelief(vec3 p){
  float hair=jointGap((q+vec2(3.,8.))/vec2(8.,14.));
  float seam=1.-smoothstep(.012,.09+fwidth(gap),gap);
  float chips=(1.-smoothstep(.025,.087+fwidth(hair),hair))*(1.-smoothstep(.1,.55,fwidth(hair)));
- return .54*smoothstep(0.,.42,gap)-.37*seam-.21*chips+.17*smoothstep(.02,.4,hair);
+ float geologyMask=smoothstep(145.,260.,-p.z)*(1.-smoothstep(1000.,1190.,-p.z))*smoothstep(180.,270.,abs(p.x));
+ float bedding=.08*sin(.51*q.y+.082*q.x)+.05*sin(1.31*q.y+.18*q.x);
+ float split=1.-smoothstep(.012,.105+fwidth(gap),gap);
+ float erosion=.29+bedding-.26*split*(.26+.74*smoothstep(.09,.35,hair))-.08*chips;
+ return mix(.54*smoothstep(0.,.42,gap)-.37*seam-.21*chips+.17*smoothstep(.02,.4,hair),erosion,geologyMask);
 }
 vec3 faultNormal(vec3 p,vec3 n,float relief){
  vec3 dx=dFdx(p),dy=dFdy(p);

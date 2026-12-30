@@ -1,3 +1,4 @@
+import { rangeLight, rangeGLSL, ledges, strataGLSL } from "./rangeLight.ts";
 import { rutMap, rutShader } from "./rutMap.ts";
 import { fractureShader } from "./geology.ts";
 // Smooth metre-scale changes in mineral composition. The rotated field also
@@ -186,7 +187,48 @@ export function land(
   strataMap.minFilter = T.LinearMipmapLinearFilter;
   strataMap.generateMipmaps = true;
   strataMap.needsUpdate = true;
-  if (maps) alpine(scene, strataMap, maps[0]);
+  const range = rangeLight(scene);
+  if (maps) {
+    alpine(scene, strataMap, maps[0], range);
+    const wall = new T.MeshStandardMaterial({ roughness: 0.86, metalness: 0 });
+    wall.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, range.uniforms, {
+        outcrop: { value: maps[0] },
+      });
+      s.vertexShader =
+        "varying vec3 ledgePoint;\n" +
+        s.vertexShader.replace(
+          "#include <begin_vertex>",
+          "#include <begin_vertex>\nledgePoint=position;",
+        );
+      s.fragmentShader =
+        rangeGLSL +
+        strataGLSL +
+        fractureShader +
+        "uniform highp sampler2DArray outcrop; varying vec3 ledgePoint;\n" +
+        s.fragmentShader
+          .replace(
+            "#include <color_fragment>",
+            `
+      vec3 planeN=normalize(cross(dFdx(ledgePoint),dFdy(ledgePoint)));
+      float rib=cliffRelief(ledgePoint);
+      diffuseColor.rgb=lithology(outcrop,ledgePoint,planeN,rib);
+      `,
+          )
+          .replace(
+            "#include <normal_fragment_maps>",
+            `#include <normal_fragment_maps>
+      normal=faultNormal(-vViewPosition,normal,rib*.42);`,
+          )
+          .replace(
+            "#include <aomap_fragment>",
+            `#include <aomap_fragment>
+      reflectedLight.directDiffuse*=rangeVisibility(ledgePoint);
+      reflectedLight.indirectDiffuse*=.69+.29*max(0.,planeN.y)+.16*rib;`,
+          );
+    };
+    ledges(scene, wall);
+  }
   const ground = new T.MeshStandardMaterial({
     vertexColors: true,
     map,
@@ -204,6 +246,7 @@ export function land(
   ground.onBeforeCompile = (shader) => {
     shader.uniforms.rutDepth = { value: tracks?.relief };
     shader.uniforms.rutIndex = { value: tracks?.index };
+    Object.assign(shader.uniforms, range.uniforms);
     shader.uniforms.groundWater = groundWater;
     shader.uniforms.routeTable = { value: routeMap };
     shader.uniforms.canopy = { value: shadeField.map };
@@ -226,6 +269,8 @@ export function land(
         "#include <begin_vertex>\nrefined=step(1.5,climate.x);biome=climate;biome.x-=2.*refined;terrainPoint=position;landField=field;",
       );
     shader.fragmentShader =
+      rangeGLSL +
+      strataGLSL +
       fractureShader +
       mineralField +
       rutShader +
@@ -453,6 +498,10 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
  vec2 driftUV=windCoord*vec2(.42,.105)+.25*mineral+.13*breakup;
  float driftGrain=0.;
  if(snowDetail>.001) driftGrain=(texture2D(geology,driftUV).r-.5)*layers.x;
+ float highWall=rockZone(terrainPoint)*smoothstep(.033,.23,incline)*(1.-cover);
+ if(highWall>.001)diffuseColor.rgb=mix(diffuseColor.rgb,lithology(soilColor,terrainPoint,hillNormal,splitDepth),highWall);
+ float silica=texture(soilARM,vec3(terrainPoint.zy*.041,2.)).g;
+ roughnessFactor=mix(roughnessFactor,clamp(.55+.38*silica,.62,.97),highWall);
  float powderMask=snowDetail*(1.-glazing);
  float pocket=smoothstep(.24,.68,1.-deposit-.25*driftGrain);
  aridAO*=1.-.19*powderMask*pocket;
@@ -476,6 +525,10 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
         .replace(
           "#include <aomap_fragment>",
           `#include <aomap_fragment>
+ float terrainSun=rangeVisibility(terrainPoint);
+ reflectedLight.directDiffuse*=terrainSun;
+ reflectedLight.directSpecular*=terrainSun;
+ aridAO*=1.-highWall*.31*clamp(1.-splitDepth,0.,1.);
  aridAO=mix(1.,aridAO,layers.w);
  reflectedLight.indirectDiffuse*=aridAO;
  vec3 axis=normalize(sunAxis);
@@ -488,7 +541,9 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
           "#include <normal_fragment_maps>",
           `#include <normal_fragment_maps>
  normal=normalize(mix(normal,faultNormal(-vViewPosition,normal,-trailDepth*.195),farTrack));
- normal=normalize(mix(normal,faultNormal(-vViewPosition,normal,splitDepth),steep*layers.y));
+ vec3 facets=normalize(cross(dFdx(-vViewPosition),dFdy(-vViewPosition)));
+ normal=normalize(mix(normal,facets,.43*highWall));
+ normal=normalize(mix(normal,faultNormal(-vViewPosition,normal,splitDepth),steep*layers.y*(1.-.79*highWall)));
  vec3 grainWorld=soilBump-hillNormal*dot(hillNormal,soilBump);
  normal=normalize(normal+mat3(viewMatrix)*grainWorld*detailFade*.65*layers.y);
  `,
@@ -502,6 +557,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
     maps?.[0],
     shadeField.map,
     tracks,
+    range,
   );
   // Fixed mountain skyline around the perimeter, independent of camera motion.
   const distantRock = new T.IcosahedronGeometry(1, 1);
@@ -1355,6 +1411,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
   }
   return {
     sky,
+    range,
     caustics,
     layers,
     materials,

@@ -85,13 +85,15 @@ const [pass, garage] = await Promise.all([passAssets(scene), vehicle()]);
 loading(3, "Growing the forest");
 await new Promise<void>((resolve) => setTimeout(resolve, 16));
 const d = new Drive(),
-  { sky, update, brush, caustics, materials, layers } = land(
-    scene,
-    d.obstacles,
-    d.car.soil,
-    new WorkerTerrain(),
-    pass.maps,
-  ),
+  {
+    sky,
+    range: mountainLight,
+    update,
+    brush,
+    caustics,
+    materials,
+    layers,
+  } = land(scene, d.obstacles, d.car.soil, new WorkerTerrain(), pass.maps),
   {
     repaint,
     panorama,
@@ -903,6 +905,7 @@ function frame(now: number) {
     shadowPosition.copy(p);
     shadowTime = cycle.hour;
   }
+  mountainLight.draw(renderer, cam.position.z);
   water.update(d.speed, p.z, d.car.tyres);
   meter.begin(elapsed * 1000);
   capture(
