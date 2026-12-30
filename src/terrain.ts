@@ -321,10 +321,10 @@ export function height(x: number, z: number) {
       0.95 * Math.sin(z * 0.075) +
       1.85 * Math.sin(z * 0.029) +
       rough * 0.54;
-    const sand =
+    const fan=noise(x+24*noise(z,x,80),z,94); const drainage=Math.abs(z-88*Math.floor((z+44)/88)+21*(fan-.5)+8*Math.sin(x*.047)); const incision=(1-smooth(drainage/7))*(.09+.76*smooth((a-3)/16)); const sand =
       track +
-      smooth((a - 4) / 37) * (ridges * (1 - canyon * 0.86) - 2 + mesa) +
-      rock * canyon;
+      smooth((a - 4) / 37) * (ridges * (.15+.21*fan) + (fan-.5)*6 + mesa*(.38+.46*canyon)) +
+      rock * canyon*.69 - incision + .17*smooth((a-3)/7)*noise(x,z,3);
     const dry = 5 + rough + 0.28 * Math.sin(z * 0.52) + Math.min(8, a * 0.05);
     y = mix(y, mix(sand, dry, wash), smooth((z - 80) / 280));
   }
@@ -339,8 +339,8 @@ export function height(x: number, z: number) {
     const relief = 13 + 4 * Math.sin(z * 0.029) + 2 * Math.sin(z * 0.063);
     const fault = noise(x + z * 0.15, z, 23);
     const ledge =
-      25 * smooth((a - 14 - 9 * fault) / 9) +
-      19 * smooth((a - 32 - 14 * fault) / 12);
+      17 * smooth((a - 14 - 9 * fault) / 9) +
+      11 * smooth((a - 32 - 14 * fault) / 12);
     const scree =
       (noise(x, z, 5) - 0.5) * 2.2 +
       1.1 * Math.sin(a * 0.61 + fault * 6 + z * 0.153);

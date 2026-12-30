@@ -196,7 +196,7 @@ export function alpine(
           summit * (70 + relief * 764) +
           48 * (noise(x, z, 98) - 0.5);
         // Sink the innermost backdrop row below the streamed horizon on steep banks.
-        pos.setXYZ(i, x, j === 0 ? -760 : y, z);
+        pos.setXYZ(i, x, j === 0 ? -760 : T.MathUtils.lerp(y,-28+wall*(38+relief*78+48*T.MathUtils.smoothstep(joint,.42,.59))+summit*82*crest,T.MathUtils.smoothstep(z,35,395)), z);
       }
     grid.computeVertexNormals();
     const m = new T.Mesh(grid, material);
