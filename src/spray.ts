@@ -48,7 +48,8 @@ export function spray(scene: T.Scene, d: Drive) {
     obj = new T.Object3D(),
     axis = new T.Vector3();
   let cursor = 0;
-  return (dt: number) => {
+  return (dt: number, enabled = true) => {
+    mesh.visible = enabled;
     for (const a of pool) {
       if (a.life <= 0) continue;
       a.life -= dt;

@@ -84,7 +84,7 @@ const [pass, garage] = await Promise.all([passAssets(scene), vehicle()]);
 loading(3, "Growing the forest");
 await new Promise<void>((resolve) => setTimeout(resolve, 16));
 const d = new Drive(),
-  { sky, update, brush, caustics, materials } = land(
+  { sky, update, brush, caustics, materials, layers } = land(
     scene,
     d.obstacles,
     d.car.soil,
@@ -102,6 +102,7 @@ const d = new Drive(),
     alignAxles,
     coat,
   } = garage;
+sky.material.uniforms.horizon.value = panorama;
 loading(4, "Building trails and instruments");
 const soil = d.car.soil,
   storageKey = "terrain.ruts.v1";
@@ -211,13 +212,13 @@ let quality = 2,
 const water = river(scene, caustics, renderer);
 const rig = shadowRig(scene, cam, sun);
 const controls = [
-  ["shadows", "Sun shadows"],
+  ["shadows", "Soft shadows"],
   ["csm", "Cascaded shadows"],
   ["ao", "Ambient occlusion"],
   ["mist", "Volumetric light"],
   ["bloom", "HDR bloom"],
-  ["leaves", "Leaf transmission"],
-  ["mirror", "Planar water & ice"],
+  ["leaves", "Subsurface scattering"],
+  ["mirror", "Planar reflections"],
   ["ripples", "Waves and wakes"],
   ["touch", "Vegetation and gravel"],
   ["adaptive", "Dynamic resolution"],
@@ -227,21 +228,43 @@ const controls = [
   ["temporal", "Temporal AA"],
   ["rain", "Rain below snowline"],
   ["focus", "Photo depth of field"],
+  ["noise", "Procedural noise"],
+  ["normals", "Normal maps"],
+  ["rough", "Roughness maps"],
+  ["hdri", "HDRI sky"],
+  ["particles", "Particles"],
+  ["grade", "Color grade"],
 ] as const;
 const panel = $("features");
+const primaryEffects: string[] = [
+  "noise",
+  "mirror",
+  "normals",
+  "particles",
+  "rough",
+  "leaves",
+  "ao",
+  "mist",
+  "hdri",
+  "motion",
+  "shadows",
+  "grade",
+];
 for (const [id, label] of controls) {
   const row = document.createElement("label"),
     box = document.createElement("input");
   box.type = "checkbox";
   box.id = "fx-" + id;
   row.append(box, label);
-  panel.append(row);
+  (primaryEffects.includes(id) ? panel : $("extraEffects")).append(row);
   box.disabled = (id === "bloom" || id === "mirror") && !fx.hdr;
   box.onchange = () => {
     custom();
     applyGraphics(id === "shadows" || id === "csm");
   };
 }
+// Match keyboard traversal to the two-column reading order.
+for (const id of primaryEffects) panel.append($("fx-" + id).parentElement!);
 const option = (id: string) => $("fx-" + id) as HTMLInputElement;
 const on = (id: string) => option(id).checked;
 const profile = $("profile") as HTMLSelectElement;
@@ -312,6 +335,10 @@ function applyGraphics(changeShadows: boolean) {
   }
   fx.settings.temporal = on("temporal") && fx.hdr;
   option("temporal").disabled = !fx.hdr;
+  layers.set(+on("noise"), +on("normals"), +on("rough"), +on("ao"));
+  sky.material.uniforms.useHDR.value = on("hdri");
+  water.particles = on("particles");
+  fx.settings.grade = on("grade");
   fx.settings.motion = on("motion");
   fx.settings.ao = on("ao");
   fx.settings.mist = on("mist");
@@ -369,6 +396,12 @@ function preset() {
     quality >= 2 && fx.hdr,
     false,
     false,
+    true,
+    quality > 0,
+    quality > 0,
+    quality > 0,
+    quality > 0,
+    quality > 0,
   ];
   controls.forEach(
     ([id], i) =>
@@ -760,7 +793,7 @@ function frame(now: number) {
     Number(distance.value) / 100,
   );
   sky.position.copy(cam.position);
-  effects(cam, now * 0.001, elapsed, on("rain"));
+  effects(cam, now * 0.001, elapsed, on("rain"), on("particles"));
   fx.settings.focus = views.mode === 14 && on("focus");
   cycle.advance(elapsed);
   illuminate(now * 0.001, cycle, g, d.car.spec.length, d.car.spec.radius);

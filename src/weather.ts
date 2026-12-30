@@ -78,8 +78,15 @@ export function weather(scene: T.Scene, sun: T.DirectionalLight, d: Drive) {
   );
   shower.frustumCulled = false;
   scene.add(shower, snow, dust);
-  return (cam: T.Camera, time: number, dt: number, rain: boolean) => {
-    scatter(dt);
+  return (
+    cam: T.Camera,
+    time: number,
+    dt: number,
+    rain: boolean,
+    particles = true,
+  ) => {
+    scatter(dt, particles);
+    dust.visible = particles;
     const p = cam.position;
     const cold = T.MathUtils.smoothstep(-p.z, 2540, 2720),
       warm = desert(p.z);
@@ -96,7 +103,7 @@ export function weather(scene: T.Scene, sun: T.DirectionalLight, d: Drive) {
       rain ? 0.85 : 0.12,
       dt,
     );
-    shower.visible = rainfall.value > 0.005;
+    shower.visible = particles && rainfall.value > 0.005;
     const fog = scene.fog as T.FogExp2;
     fog.color
       .setHex(0xacbfc9)
@@ -122,7 +129,7 @@ export function weather(scene: T.Scene, sun: T.DirectionalLight, d: Drive) {
     fog.density += (0.002 - 0.00135 * warm) * rainfall.value;
     sun.intensity = (2.65 - 0.62 * cold) * (1 - 0.62 * rainfall.value);
     sun.intensity *= 1 - 0.32 * cedar;
-    snow.visible = cold > 0;
+    snow.visible = particles && cold > 0;
     snow.material.opacity = cold * 0.82;
     if (cold)
       for (let i = 0; i < flakes.length; i += 3) {

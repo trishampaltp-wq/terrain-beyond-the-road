@@ -1,4 +1,14 @@
 # Development progress
+## v1.5.12 Map-wide graphics
+
+Open Graphics settings in the pause menu. Select High on an HDR-capable WebGL2 device to enable all twelve switches. Changing one selects Custom. Lower presets reduce effects. These controls apply throughout the connected world.
+
+- Procedural noise, normal maps and roughness maps control terrain and boulder detail. Surface detail controls the underlying close-range material pass. World generation, collisions and grip remain independent.
+- Ambient occlusion combines screen depth with terrain cavity shading. Soft shadows control the filtered sun shadow map. The HDRI sky blends the local dawn panorama into the moving day sky. Vehicle environment maps stay active independently.
+- Planar reflections use nearby water and ice when HDR targets are available. Particles control tyre spray, airborne sand, dust, snow and rain. Waves and rain have separate simulation controls.
+- Subsurface scattering approximates light through foliage, thin windblown sand and powder snow. Volumetric light integrates mist and shafts. Motion blur follows speed. Color grade smoothly warms desert light and cools the snowline.
+- Check Amber Dunes, Rustback Ridge, Ice Shelf and Cedar Hollow. Next compare long drives on other GPUs and browsers. No new external assets.
+
 ## v1.5.11 Amber Dunes return loop
 
 Turn around at Amber Dunes or choose Amber Dunes - Return Loop from Trail start. Follow the orange markers around the 24 m radius bend. The return lane joins the through road before Rustback Ridge. Continue through Red Canyon, Dry Wash, Karu Pass, Cedar Hollow, Glacial Ford and Eagle Valley to Snowline and the summit. The side trails branch from and rejoin this road. Travel is optional.

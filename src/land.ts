@@ -26,7 +26,7 @@ import {
   firTexture,
 } from "./foliage.ts";
 import { alpine } from "./alpine.ts";
-import { Brush, foliageMaterial } from "./brush.ts";
+import { transmission, Brush, foliageMaterial } from "./brush.ts";
 import { sites } from "./sites.ts";
 import {
   contactRadius,
@@ -82,6 +82,7 @@ export function land(
     new T.ShaderMaterial({
       uniforms: {
         rainfall,
+        horizon: {value:null as T.Texture|null}, useHDR:{value:true},
         solar: { value: sunVector },
         time: clock,
         dusk,
@@ -90,12 +91,17 @@ export function land(
       side: T.BackSide,
       depthWrite: false,
       vertexShader: `varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `uniform vec3 solar;uniform float rainfall,time,dusk,night;varying vec3 dir;
+      fragmentShader: `uniform sampler2D horizon;uniform bool useHDR;uniform vec3 solar;uniform float rainfall,time,dusk,night;varying vec3 dir;
  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
  void main(){vec3 d=normalize(dir);float s=max(0.,dot(d,normalize(solar)));
  vec3 c=mix(vec3(.695,.743,.764),vec3(.124,.298,.462),smoothstep(-.06,.55,d.y));
  c=mix(c,mix(vec3(1.,.44,.19),vec3(.053,.11,.24),smoothstep(.0,.52,d.y)),dusk);
+ if(useHDR){
+   vec2 skyUV=vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5);
+   vec3 hd=texture2D(horizon,skyUV).rgb;
+   c=mix(c,hd/(1.+hd*.43),.37*smoothstep(.012,.21,d.y)*(1.-rainfall*.65));
+ }
  vec2 q=d.xz/max(.07,d.y)*2.+vec2(time*.009,0.);
  float cloud=noise(q)*.54+noise(q*2.1)*.26+noise(q*5.)*.13+noise(q*13.)*.07;
  cloud+=rainfall*.32+.048*noise(q*27.)+.021*noise(q*62.)+.012*noise(q*133.);
@@ -176,6 +182,7 @@ export function land(
   ground.shadowSide = T.DoubleSide;
   const bounds = new T.Vector2();
   const refine = detail(scene, ground, soil, bounds);
+  const layers=new T.Vector4(1,1,1,1);
   const caustics = { value: 1 },
     materials = { value: 1 };
   const routeMap = routeTable();
@@ -189,6 +196,9 @@ export function land(
     shader.uniforms.wheels = { value: tyrePositions };
     shader.uniforms.wind = clock;
     shader.uniforms.caustics = caustics;
+    shader.uniforms.layers={value:layers};
+    shader.uniforms.sunAxis={value:sunVector};
+    shader.uniforms.scatterLight=transmission;
     shader.uniforms.materials = materials;
     shader.uniforms.night = night;
     shader.uniforms.patchCenter = { value: bounds };
@@ -201,7 +211,7 @@ export function land(
     shader.fragmentShader =
       mineralField + wearShader +
       "\n" +
-      "uniform float groundWater,wheelRadius;uniform sampler2D canopy,geology;uniform vec4 carPose;uniform vec3 wheels[4];uniform float wind,night,caustics,materials; uniform vec2 patchCenter;varying float refined;varying vec3 biome;varying vec3 terrainPoint,landField;\n" +
+      "uniform vec4 layers;uniform vec3 sunAxis;uniform float scatterLight;uniform float groundWater,wheelRadius;uniform sampler2D canopy,geology;uniform vec4 carPose;uniform vec3 wheels[4];uniform float wind,night,caustics,materials; uniform vec2 patchCenter;varying float refined;varying vec3 biome;varying vec3 terrainPoint,landField;\n" +
       shader.fragmentShader
         .replace(
           "#include <color_fragment>",
@@ -226,8 +236,8 @@ export function land(
  // Small mineral flecks, stratified exposed faces and wind-scoured sand.
  vec2 groundUV=terrainPoint.xz+terrainPoint.y*vec2(.35,.18);
  float stoneGrain=closeUp>0.?texture2D(map,groundUV*.165).r:.88;
- float breakup=texture2D(geology,groundUV*.033).r;
- float channel=texture2D(geology,groundUV*.19+breakup*.095).r;
+ float breakup=mix(.5,texture2D(geology,groundUV*.033).r,layers.x);
+ float channel=mix(.5,texture2D(geology,groundUV*.19+breakup*.095).r,layers.x);
  float mottling=.89+.52*(breakup-.5)+.28*(channel-.5);
  vec3 hillNormal=normalize(vec3(landField.x,1.,landField.y));float incline=1.-hillNormal.y;
  float strata=sin(terrainPoint.y*2.74+sin(terrainPoint.x*.34)+breakup*12.+channel*5.);
@@ -360,7 +370,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
  float aridAO=1.;
  float bedrock=biome.x*smoothstep(.034,.215,incline+.043*(fractureMap-.5)+ridge*.022);
  // Warp successive octaves along the wind without restarting at tile boundaries.
- vec2 mineral=minerals(terrainPoint);
+ vec2 mineral=minerals(terrainPoint)*layers.x;
  diffuseColor.rgb*=1.+detailFade*(1.-cover)*(mineral.x*vec3(.29,.23,.16)+mineral.y*vec3(.07,.01,-.09));
  float grains=.5;
  if(biome.x>.001 && detailFade>.001){
@@ -368,7 +378,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
  grains=texture2D(geology,aeolian).r;
  grains=.55*grains+.3*texture2D(geology,aeolian*2.17+grains*.18).r+
         .15*texture2D(geology,aeolian*4.63+channel*.24).r;
- diffuseColor.rgb*=1.+biome.x*detailFade*.24*(grains-.5);
+ diffuseColor.rgb*=1.+biome.x*detailFade*.24*(grains-.5)*layers.x;
  }
  if(localDetail>.001){
   vec3 p=vec3(mineral.x,mineral.y,mineral.x)*.046+terrainPoint*.338+breakup*.053+vec3(erosion,channel,breakup)*.12;
@@ -388,6 +398,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
   float variation=.46*smoothstep(.24,.76,erosion*.62+channel*.38);
   detailColor=mix(detailColor,blendGround(soilColor,alt,weights,coverage)*mix(vec3(1.23,1.14,1.08),vec3(.72,.87,.68),coverage.x),variation);
   vec3 channels=blendGround(soilARM,p,weights,coverage);
+  grains=mix(.5,grains,layers.x);
   float loose=biome.x-bedrock;
   soilRough=mix(channels.g,.62+.22*grains+.12*channel,loose);
   soilRough+=.15*mineral.y;
@@ -414,25 +425,40 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
  frost+=.37*(texture2D(sandDetail,frostUV.yx*3.7).yx*2.-1.);
  soilBump+=vec3(frost.x,0.,frost.y)*snowDetail*mix(.47,.063,glazing);
  }
+ // Wind-packed snow collects in troughs and transmits light at thin crests.
+ vec2 driftUV=windCoord*vec2(.42,.105)+.25*mineral+.13*breakup;
+ float driftGrain=0.;
+ if(snowDetail>.001) driftGrain=(texture2D(geology,driftUV).r-.5)*layers.x;
+ float powderMask=snowDetail*(1.-glazing);
+ float pocket=smoothstep(.24,.68,1.-deposit-.25*driftGrain);
+ aridAO*=1.-.19*powderMask*pocket;
+ diffuseColor.rgb*=1.+powderMask*(.19*driftGrain-.075*pocket);
+ soilBump+=vec3(.54,0.,.84)*driftGrain*powderMask*.34;
  float sandMask=biome.x*localDetail;
  soilBump+=vec3(.84,0.,-.54)*(deposit-.5)*(.33*sandMask+.19*snowDetail*(1.-glazing));
  roughnessFactor=mix(roughnessFactor,.29+.39*channel,grove*(1.-exposed));
  roughnessFactor=mix(roughnessFactor,.27+.27*channel,absorbed);
  roughnessFactor=mix(roughnessFactor,.29+.31*channel,wet*(1.-ford));
- roughnessFactor=mix(roughnessFactor,mix(.68+.24*channel,.11+.13*breakup,glazing),snowDetail);
+ roughnessFactor=mix(roughnessFactor,mix(.68+.24*channel+.11*driftGrain,.11+.13*breakup,glazing),snowDetail);
+ roughnessFactor=mix(.83,clamp(roughnessFactor,.07,1.),layers.z);
  `,
         )
         .replace(
           "#include <aomap_fragment>",
           `#include <aomap_fragment>
+ aridAO=mix(1.,aridAO,layers.w);
  reflectedLight.indirectDiffuse*=aridAO;
+ vec3 axis=normalize(sunAxis);
+ float grazing=pow(max(0.,dot(normalize(terrainPoint-cameraPosition),axis)),4.);
+ float thin=powderMask*(1.-pocket)*.24+sandMask*(1.-bedrock)*.087;
+ reflectedLight.directDiffuse+=diffuseColor.rgb*scatterLight*thin*grazing*(1.-night)*smoothstep(-.12,.32,dot(axis,hillNormal));
  reflectedLight.indirectSpecular*=mix(1.,aridAO,.54);`,
         )
         .replace(
           "#include <normal_fragment_maps>",
           `#include <normal_fragment_maps>
  vec3 grainWorld=soilBump-hillNormal*dot(hillNormal,soilBump);
- normal=normalize(normal+mat3(viewMatrix)*grainWorld*detailFade*.65);
+ normal=normalize(normal+mat3(viewMatrix)*grainWorld*detailFade*.65*layers.y);
  `,
         );
     }
@@ -475,6 +501,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
     if (geo === stone) {
       m.material.onBeforeCompile = (shader) => {
         if (maps) {
+          shader.uniforms.layers={value:layers};
           shader.uniforms.boulderColor = { value: maps[0] };
           shader.uniforms.boulderNormal = { value: maps[1] };
         }
@@ -485,7 +512,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
             "#include <begin_vertex>\nrockUp=normalize(transpose(inverse(mat3(instanceMatrix)))*normal).y;rockSeed=fract(dot(instanceMatrix[3].xz,vec2(.731,.217)));rockHeight=position.y;rockPoint=(instanceMatrix*vec4(position,1.)).xyz;",
           );
         shader.fragmentShader =
-          mineralField + "uniform highp sampler2DArray boulderColor,boulderNormal;varying vec3 rockPoint; varying float rockHeight,rockUp,rockSeed;\n" +
+          mineralField + "uniform vec4 layers;uniform highp sampler2DArray boulderColor,boulderNormal;varying vec3 rockPoint; varying float rockHeight,rockUp,rockSeed;\n" +
           shader.fragmentShader.replace(
             "#include <color_fragment>",
             `#include <color_fragment>
@@ -496,8 +523,8 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
  diffuseColor.rgb*=mix(vec3(.46,.39,.35),vec3(1.05,1.02,.98),smoothstep(-.24,.58,rockHeight));
  diffuseColor.rgb*=(.76+grain*.41)*(.94+.12*sin(layer*6.)-.12*seam);
  vec2 cliffUV=vec2(r.x*.28+r.z*.22,r.y*.38-r.z*.18+r.x*.16);
- vec2 vein=minerals(r);
- float angle=rockSeed*3.14159;
+ vec2 vein=minerals(r)*layers.x;
+ float angle=rockSeed*3.14159*layers.x;
  vec2 u=vec2(cos(angle),sin(angle));
  cliffUV=mat2(u,vec2(-u.y,u.x))*cliffUV*(.76+.68*rockSeed)+vein*.062;
  vec3 graniteColor=texture(boulderColor,vec3(cliffUV,2.)).rgb;
@@ -518,9 +545,9 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
       m.material.customProgramCacheKey = () => "cliff";
       m.material.onBeforeCompile = (s, r) => {
         hook.call(m.material, s, r);
-        s.fragmentShader = s.fragmentShader.replace("#include <roughnessmap_fragment>","#include <roughnessmap_fragment>\nroughnessFactor=clamp(.77+.26*vein.y+.12*rockSeed+.09*fissure,.54,.98);").replace(
+        s.fragmentShader = s.fragmentShader.replace("#include <roughnessmap_fragment>","#include <roughnessmap_fragment>\nroughnessFactor=mix(.83,clamp(.77+.26*vein.y+.12*rockSeed+.09*fissure,.54,.98),layers.z);").replace(
           "#include <normal_fragment_maps>",
-          "#include <normal_fragment_maps>\n vec2 cracks=texture(boulderNormal,vec3(cliffUV,2.)).xy-.5; normal=normalize(normal+mat3(viewMatrix)*vec3(cracks.x,cracks.y,.6*cracks.x));",
+          "#include <normal_fragment_maps>\n vec2 cracks=texture(boulderNormal,vec3(cliffUV,2.)).xy-.5; normal=normalize(normal+layers.y*mat3(viewMatrix)*vec3(cracks.x,cracks.y,.6*cracks.x));",
         );
       };
     }
@@ -1272,6 +1299,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
   return {
     sky,
     caustics,
+    layers,
     materials,
     brush,
     update: (x: number, z: number, density = 1, reach = 1) => {

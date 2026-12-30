@@ -17,6 +17,7 @@ export function pipeline(
     temporal: false,
     focus: false,
     ao: true,
+    grade: true,
     motion: true,
     mist: true,
     bloom: hdr,
@@ -52,12 +53,13 @@ export function pipeline(
       sunVector: { value: sunVector },
       night,
       clock,
+      grade: { value: true },
       flags: { value: flags },
     },
     vertexShader: `varying vec2 coord;void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}`,
     fragmentShader: `
  #include <packing>
- uniform bool focus;uniform vec3 travel,carCenter; uniform mat4 projection;
+ uniform bool grade, focus;uniform vec3 travel,carCenter; uniform mat4 projection;
  uniform sampler2D sunDepth;uniform mat4 sunMatrix;uniform bool lit; uniform vec3 lampPos[2],lampDir[2]; uniform float power;
  varying vec2 coord;
  uniform sampler2D image,depthTex;uniform vec2 pixel;
@@ -173,6 +175,15 @@ export function pipeline(
  }
  c+=glow*.014;
  }
+ if(grade){
+   float zone=world[3].z;
+   float dry=smoothstep(100.,345.,zone), snow=smoothstep(0.,185.,-zone-2540.);
+   float lum=dot(c,vec3(.2126,.7152,.0722));
+   vec3 balance=mix(vec3(1.012,1.,.985),vec3(1.06,1.004,.94),dry);
+   balance=mix(balance,vec3(.955,1.,1.046),snow);
+   c=mix(vec3(lum),c,.953)*mix(balance,vec3(1.),night);
+   c*=1.+.055*(smoothstep(.045,.62,lum)-.42);
+ }
  gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -207,8 +218,15 @@ export function pipeline(
       u.carCenter.value.copy(body.position);
       const taa = hdr && settings.temporal;
       if (!taa) resolve.reset();
+      u.grade.value = settings.grade;
       u.focus.value = settings.focus;
-      if (!settings.focus && !taa && !flags.lengthSq() && !v.lengthSq()) {
+      if (
+        !settings.grade &&
+        !settings.focus &&
+        !taa &&
+        !flags.lengthSq() &&
+        !v.lengthSq()
+      ) {
         if (allocated) {
           target.dispose();
           allocated = false;

@@ -269,12 +269,12 @@
           display: none;
         }
       }
-      #features {
+      #features, #extraEffects {
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 3px;
       }
-      #features label {
+      #features label, #extraEffects label {
         display: flex;
         align-items: center;
         justify-content: flex-start;
@@ -282,6 +282,25 @@
         font-size: 13px;
       }
       #features input {
+        appearance:none;
+        flex:0 0 30px;
+        width:30px; height:17px;
+        border:0; border-radius:12px;
+        padding:0; margin:0;
+        background:#59646b;
+        cursor:pointer;
+      }
+      #features input::before {
+        content:"";display:block;width:13px;height:13px;border-radius:50%;
+        margin:2px;background:white;transition:transform .12s;
+      }
+      #features input:checked {background:#28b95d}
+      #features input:checked::before {transform:translateX(13px)}
+      #features input:disabled {opacity:.4}
+      #features label {cursor:pointer;min-height:26px;font-size:12px;line-height:1.25;margin:2px 0}
+      #features {margin:14px 0}
+      @media(max-width:475px){#features,#extraEffects{grid-template-columns:1fr}}
+      #extraEffects input {
         width: auto;
         accent-color: #ff903d;
       }
@@ -411,7 +430,7 @@ dialog{max-height:88dvh;overflow:auto}dialog select{max-width:57%}dialog summary
     </main>
     <div id="tracker" style="position:fixed;top:14%;left:50%;transform:translateX(-50%);color:white;text-shadow:0 2px 4px black;font:700 15px system-ui;pointer-events:none"></div>
     <dialog>
-      <small>PROJECT TERRAIN &nbsp; / &nbsp; 1.5.11 ALPINE</small>
+      <small>PROJECT TERRAIN &nbsp; / &nbsp; 1.5.12 ALPINE</small>
       <h1>Drive paused</h1>
       <details id="jobs"><summary>Contracts &amp; garage</summary>
       <div id="wallet"></div><label>Contract<select id="contract"></select></label>
@@ -487,7 +506,7 @@ dialog{max-height:88dvh;overflow:auto}dialog select{max-width:57%}dialog summary
       <details id="graphics">
         <summary>Graphics settings</summary>
         <label>Profile<select id="profile"><option>Low</option><option>Medium</option><option selected>High</option><option>X-High</option><option>Ultra</option><option>Auto</option><option>Custom</option></select></label>
-<div id="tuning"></div><div id="features"></div>
+<div id="features"></div><div id="tuning"></div><div id="extraEffects"></div>
         <label
           >Exposure<input
             id="exposure"

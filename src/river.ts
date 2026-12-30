@@ -313,6 +313,7 @@ vec3 wake(vec2 delta,vec3 motion,float age){
   const settings = {
     reflect: true,
     refreshRate: 30,
+    particles: true,
     ripples: true,
     update(speed: number, z = -1130, tyres?: { omega: number }[]) {
       const nearest = sites.reduce((a, b) =>
@@ -331,7 +332,11 @@ vec3 wake(vec2 delta,vec3 motion,float age){
       const dt = clock.value - lastTime;
       lastTime = clock.value;
       waves.value = Number(settings.ripples);
-      drops.step(Math.max(0, dt), site.y, settings.ripples && site.kind !== 2);
+      drops.step(
+        Math.max(0, dt),
+        site.y,
+        settings.particles && settings.ripples && site.kind !== 2,
+      );
       for (const [i, w] of tyrePositions.entries()) {
         const prev = previous[i],
           dx = w.x - prev.x,
@@ -374,16 +379,17 @@ vec3 wake(vec2 delta,vec3 motion,float age){
         rings[index].set(w.x, w.z, clock.value);
         flow[index].set(dir.x, dir.y, strength);
         if (speedAtWheel > 1 && dt > 0 && dt < 0.25 && Math.hypot(dx, dz) < 5)
-          drops.emit(
-            w.x,
-            site.y,
-            w.z,
-            dx / dt,
-            dz / dt,
-            speedAtWheel,
-            depth,
-            entry,
-          );
+          if (settings.particles)
+            drops.emit(
+              w.x,
+              site.y,
+              w.z,
+              dx / dt,
+              dz / dt,
+              speedAtWheel,
+              depth,
+              entry,
+            );
       }
       grid.step(renderer, site, dt, settings.ripples && plane.visible);
     },
