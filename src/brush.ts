@@ -32,7 +32,7 @@ export function foliageMaterial(
       leafNight: night,
     });
     s.vertexShader =
-      "uniform vec4 truck,hull; uniform float phaseTime;\n" +
+      "varying float dryTip; uniform vec4 truck,hull; uniform float phaseTime;\n" +
       s.vertexShader.replace(
         "#include <project_vertex>",
         `
@@ -52,6 +52,7 @@ export function foliageMaterial(
  }
  ${shrub ? "transformed*=1.-smoothstep(52.,80.,distance(cameraPosition,instanceMatrix[3].xyz));" : ""}
  vec3 leaf=(instanceMatrix*vec4(transformed,1.)).xyz;
+ dryTip=smoothstep(100.,345.,leaf.z)*smoothstep(-.38,.4,transformed.y);
  vec2 delta=leaf.xz-truck.xy;
  vec2 side=truck.zw;
  float offset=dot(delta,side);
@@ -66,12 +67,15 @@ export function foliageMaterial(
  #include <project_vertex>`,
       );
     s.fragmentShader =
-      "uniform vec3 sunDir;uniform float leafLight,leafNight;\n" +
+      "varying float dryTip; uniform vec3 sunDir;uniform float leafLight,leafNight;\n" +
       s.fragmentShader.replace(
         "#include <opaque_fragment>",
         `
  float wrap=pow(max(0.,dot(normalize(-vViewPosition),normalize(mat3(viewMatrix)*sunDir))),4.);
- outgoingLight+=diffuseColor.rgb*vec3(.91,1.,.53)*wrap*(1.-leafNight)*leafLight*.56;
+ vec3 lightAxis=normalize(mat3(viewMatrix)*sunDir);
+ float through=max(0.,-dot(normal,lightAxis));
+ vec3 scatter=mix(vec3(.91,1.,.53)*wrap*.56,vec3(1.,.71,.32)*(.19+.81*wrap)*through,dryTip);
+ outgoingLight+=diffuseColor.rgb*scatter*(1.-leafNight)*leafLight;
  #include <opaque_fragment>`,
       );
   };

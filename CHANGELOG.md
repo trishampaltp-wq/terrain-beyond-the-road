@@ -1,4 +1,8 @@
 # Changelog
+## v1.5.10 Desert and ridge materials
+
+Travel to Amber Dunes and Rustback Ridge on High. A continuous world-space field varies mineral tint, UV offsets, relief and roughness at roughly one metre. Boulders vary by position, scale and orientation. Three wind-aligned noise octaves and two sand normal scales blend into exposed rock. Mapped ambient occlusion attenuates indirect lighting in crevices. Thin desert vegetation approximates subsurface scattering using sun direction and blade height. The changes reuse local textures and leave collision and vehicle handling unchanged. The fine ground pass fades out over 47–126 m. Next check longer routes at different times of day.
+
 ## v1.5.9 Wheel contact and running gear
 
 Firm ground now supports the tyre across a steering-aligned footprint. Rounded shoulders and tread curvature limit how far a ledge compresses the suspension. Blended ground normals soften triangle transitions. Sand, dunes and powder retain deformable contact after rigid support caused a desert route regression. The hub rebound model and independent wheel spin remain active.

@@ -1,3 +1,20 @@
+// Smooth metre-scale changes in mineral composition. The rotated field also
+// varies vertically on cliff faces and stays fixed when terrain tiles unload.
+const mineralField = `
+vec2 mineralSeed(vec2 cell){
+ vec3 a=fract(cell.xyx*vec3(.1031,.103,.0973));
+ a+=dot(a,a.yzx+33.33);
+ return fract((a.xx+a.yz)*a.zy);
+}
+vec2 minerals(vec3 world){
+ vec2 uv=mat2(.8,.6,-.6,.8)*world.xz+world.y*vec2(.47,-.84);
+ uv+=.21*sin(uv.yx*1.73);
+ vec2 i=floor(uv),f=fract(uv);
+ f=f*f*(3.-2.*f);
+ return mix(mix(mineralSeed(i),mineralSeed(i+vec2(1,0)),f.x),
+            mix(mineralSeed(i+vec2(0,1)),mineralSeed(i+1.),f.x),f.y)-.5;
+}
+`;
 import { cedarStand } from "./cedar.ts";
 import { weather, Spacing } from "./weathering.ts";
 import { routeTable, wearShader } from "./routeWear.ts";
@@ -181,7 +198,7 @@ export function land(
         "#include <begin_vertex>\nrefined=step(1.5,climate.x);biome=climate;biome.x-=2.*refined;terrainPoint=position;landField=field;",
       );
     shader.fragmentShader =
-      wearShader +
+      mineralField + wearShader +
       "\n" +
       "uniform float groundWater,wheelRadius;uniform sampler2D canopy,geology;uniform vec4 carPose;uniform vec3 wheels[4];uniform float wind,night,caustics,materials; uniform vec2 patchCenter;varying float refined;varying vec3 biome;varying vec3 terrainPoint,landField;\n" +
       shader.fragmentShader
@@ -339,8 +356,21 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
  float localDetail=detailFade*(1.-cover);
  vec3 soilBump=vec3(0.);
  float soilRough=.94;
+ float aridAO=1.;
+ float bedrock=biome.x*smoothstep(.034,.215,incline+.043*(fractureMap-.5)+ridge*.022);
+ // Warp successive octaves along the wind without restarting at tile boundaries.
+ vec2 mineral=minerals(terrainPoint);
+ diffuseColor.rgb*=1.+detailFade*(1.-cover)*(mineral.x*vec3(.29,.23,.16)+mineral.y*vec3(.07,.01,-.09));
+ float grains=.5;
+ if(biome.x>.001 && detailFade>.001){
+ vec2 aeolian=windCoord*vec2(.075,.23)+vec2(erosion,breakup)*.36;
+ grains=texture2D(geology,aeolian).r;
+ grains=.55*grains+.3*texture2D(geology,aeolian*2.17+grains*.18).r+
+        .15*texture2D(geology,aeolian*4.63+channel*.24).r;
+ diffuseColor.rgb*=1.+biome.x*detailFade*.24*(grains-.5);
+ }
  if(localDetail>.001){
-  vec3 p=terrainPoint*.338+breakup*.053+vec3(erosion,channel,breakup)*.12;
+  vec3 p=vec3(mineral.x,mineral.y,mineral.x)*.046+terrainPoint*.338+breakup*.053+vec3(erosion,channel,breakup)*.12;
   vec3 weights=pow(abs(hillNormal),vec3(5.));
   weights/=max(.001,weights.x+weights.y+weights.z);
   float moisture=.38+.74*(drainage-.5)+.47*(breakup-.5)+.21*(channel-.5);
@@ -349,17 +379,29 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
   float stoneMix=smoothstep(.073,.32,incline+.105*(erosion-.5)+.09*(channel-.5))*verge;
   float mud=smoothstep(.04,.85,wet);
   vec4 coverage=vec4(leaf,(1.-leaf)*(1.-mud),0.,(1.-leaf)*mud)*(1.-stoneMix);
-  coverage.z=stoneMix;
+  coverage=mix(coverage,vec4(0.,0.,1.,0.),bedrock);
+  coverage.z+=stoneMix*(1.-bedrock);
   vec3 detailColor=blendGround(soilColor,p,weights,coverage)*mix(vec3(1.23,1.14,1.08),vec3(.72,.87,.68),coverage.x);
   // Rotate the second sample continuously across world-space patches.
   vec3 alt=vec3(.8*p.x-.6*p.z,p.y,.6*p.x+.8*p.z)*.719+vec3(12.81,0.,9.47);
   float variation=.46*smoothstep(.24,.76,erosion*.62+channel*.38);
   detailColor=mix(detailColor,blendGround(soilColor,alt,weights,coverage)*mix(vec3(1.23,1.14,1.08),vec3(.72,.87,.68),coverage.x),variation);
   vec3 channels=blendGround(soilARM,p,weights,coverage);
-  soilRough=mix(channels.g,.76+.22*channel,biome.x);
+  float loose=biome.x-bedrock;
+  soilRough=mix(channels.g,.62+.22*grains+.12*channel,loose);
+  soilRough+=.15*mineral.y;
+  soilBump*=1.+.53*mineral.x;
+  float cracks=(1.-smoothstep(.18,.5,fractureMap))*(1.-beds*.55);
+  aridAO=1.-localDetail*(bedrock*(.55*(1.-channels.r)+.28*cracks)+loose*.17*(1.-grains));
+  diffuseColor.rgb*=1.-.13*cracks*bedrock*localDetail;
   soilBump=blendGround(soilNormal,p,weights,coverage)*2.-1.;
   soilBump=vec3(soilBump.x*(weights.y+weights.z),soilBump.y*(weights.x+weights.z),soilBump.y*weights.y+soilBump.x*weights.x);
-  if(biome.x>.01)soilBump=mix(soilBump,(texture2D(sandDetail,groundUV*.29+breakup*.09).xyz*2.-1.).xzy*vec3(1.,0.,1.),biome.x);
+  if(biome.x>.01){
+    vec2 dunes=texture2D(sandDetail,groundUV*.29+mineral*.087+breakup*.09).xy*2.-1.;
+    vec2 fine=texture2D(sandDetail,windCoord*.81+grains*.035).xy*2.-1.;
+    dunes+=.37*vec2(.84*fine.x+.54*fine.y,-.54*fine.x+.84*fine.y);
+    soilBump=mix(soilBump,vec3(dunes.x,0.,dunes.y),loose);
+  }
   vec3 tint=clamp(diffuseColor.rgb/max(vColor.rgb,vec3(.025)),vec3(.1),vec3(1.42));
   diffuseColor.rgb=mix(diffuseColor.rgb,detailColor*tint*(.55+.45*channels.r),.89*localDetail*(1.-biome.x));
  }
@@ -378,6 +420,12 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
  roughnessFactor=mix(roughnessFactor,.29+.31*channel,wet*(1.-ford));
  roughnessFactor=mix(roughnessFactor,mix(.68+.24*channel,.11+.13*breakup,glazing),snowDetail);
  `,
+        )
+        .replace(
+          "#include <aomap_fragment>",
+          `#include <aomap_fragment>
+ reflectedLight.indirectDiffuse*=aridAO;
+ reflectedLight.indirectSpecular*=mix(1.,aridAO,.54);`,
         )
         .replace(
           "#include <normal_fragment_maps>",
@@ -430,13 +478,13 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
           shader.uniforms.boulderNormal = { value: maps[1] };
         }
         shader.vertexShader =
-          "varying vec3 rockPoint; varying float rockHeight,rockUp;\n" +
+          "varying vec3 rockPoint; varying float rockHeight,rockUp,rockSeed;\n" +
           shader.vertexShader.replace(
             "#include <begin_vertex>",
-            "#include <begin_vertex>\nrockUp=normalize(transpose(inverse(mat3(instanceMatrix)))*normal).y;rockHeight=position.y;rockPoint=(instanceMatrix*vec4(position,1.)).xyz;",
+            "#include <begin_vertex>\nrockUp=normalize(transpose(inverse(mat3(instanceMatrix)))*normal).y;rockSeed=fract(dot(instanceMatrix[3].xz,vec2(.731,.217)));rockHeight=position.y;rockPoint=(instanceMatrix*vec4(position,1.)).xyz;",
           );
         shader.fragmentShader =
-          "uniform highp sampler2DArray boulderColor,boulderNormal;varying vec3 rockPoint; varying float rockHeight,rockUp;\n" +
+          mineralField + "uniform highp sampler2DArray boulderColor,boulderNormal;varying vec3 rockPoint; varying float rockHeight,rockUp,rockSeed;\n" +
           shader.fragmentShader.replace(
             "#include <color_fragment>",
             `#include <color_fragment>
@@ -447,8 +495,12 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
  diffuseColor.rgb*=mix(vec3(.46,.39,.35),vec3(1.05,1.02,.98),smoothstep(-.24,.58,rockHeight));
  diffuseColor.rgb*=(.76+grain*.41)*(.94+.12*sin(layer*6.)-.12*seam);
  vec2 cliffUV=vec2(r.x*.28+r.z*.22,r.y*.38-r.z*.18+r.x*.16);
+ vec2 vein=minerals(r);
+ float angle=rockSeed*3.14159;
+ vec2 u=vec2(cos(angle),sin(angle));
+ cliffUV=mat2(u,vec2(-u.y,u.x))*cliffUV*(.76+.68*rockSeed)+vein*.062;
  vec3 graniteColor=texture(boulderColor,vec3(cliffUV,2.)).rgb;
- diffuseColor.rgb=mix(diffuseColor.rgb,graniteColor*vec3(.77,.85,.89)*(.58+.51*grain),.83);
+ diffuseColor.rgb=mix(diffuseColor.rgb,graniteColor*mix(vec3(.71,.79,.86),vec3(1.34,.81,.51),smoothstep(100.,345.,r.z))*(.96+.39*vein.x+.27*(rockSeed-.5))*(.58+.51*grain),.83);
  diffuseColor.rgb*=mix(vec3(1.),vec3(.48,.61,.275),smoothstep(.42,.85,grain*.44+rockHeight*.6)*smoothstep(.0,.82,sin(r.x+r.z)));
  float fault=abs(sin(dot(r,vec3(.73,1.63,.57))+grain*1.22+.44*sin(r.z*2.)));
  float fissure=(1.-smoothstep(.012,.096+fwidth(fault),fault))*smoothstep(.24,.63,grain);
@@ -465,7 +517,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
       m.material.customProgramCacheKey = () => "cliff";
       m.material.onBeforeCompile = (s, r) => {
         hook.call(m.material, s, r);
-        s.fragmentShader = s.fragmentShader.replace(
+        s.fragmentShader = s.fragmentShader.replace("#include <roughnessmap_fragment>","#include <roughnessmap_fragment>\nroughnessFactor=clamp(.77+.26*vein.y+.12*rockSeed+.09*fissure,.54,.98);").replace(
           "#include <normal_fragment_maps>",
           "#include <normal_fragment_maps>\n vec2 cracks=texture(boulderNormal,vec3(cliffUV,2.)).xy-.5; normal=normalize(normal+mat3(viewMatrix)*vec3(cracks.x,cracks.y,.6*cracks.x));",
         );
