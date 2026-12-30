@@ -1,7 +1,10 @@
+import type { Obstacles } from "./obstacles.ts";
 import { fleet } from "./fleet.ts";
 import { Soil } from "./soil.ts";
 import {
   RaycastVehicle,
+  Ray,
+  RaycastResult,
   Vec3,
   ConvexPolyhedron,
   Heightfield,
@@ -47,7 +50,7 @@ export class Chassis extends RaycastVehicle {
   override castRay(w: WheelInfo) {
     const old = w.suspensionLength;
     const t = this.tyres[this.wheelInfos.indexOf(w)];
-    const distance = this.groundRay(w);
+    const distance = this.rockContact(w, this.groundRay(w));
     // Implicit spring/damper integration for the unloaded wheel and hub.
     // A descending road cannot pull the wheel down faster than the shock extends.
     const h = this.stepTime,
@@ -79,6 +82,88 @@ export class Chassis extends RaycastVehicle {
     return distance;
   }
   private stepTime = 1 / 120;
+  obstacles?: Obstacles;
+  private rockRay = new Ray();
+  private rockHit = new RaycastResult();
+  private rockContact(w: WheelInfo, distance: number) {
+    if (!this.obstacles?.active.size) return distance;
+    const centre = w.chassisConnectionPointWorld,
+      down = w.directionWorld,
+      r = w.radius;
+    let best = w.isInContact ? w.suspensionLength : w.suspensionRestLength;
+    const prior = best;
+    const support = w.isInContact
+      ? w.raycastResult.hitNormalWorld.clone()
+      : down.negate();
+    let found = false;
+    const ray = this.rockRay,
+      hit = this.rockHit,
+      result = w.raycastResult;
+    for (const [prop, body] of this.obstacles.active) {
+      if (
+        prop.kind !== "rock" ||
+        (centre.x - prop.x) ** 2 + (centre.z - prop.z) ** 2 >
+          (prop.r + r + 0.35) ** 2
+      )
+        continue;
+      const axis = this.chassisBody.vectorToWorldFrame(
+        new Vec3(-Math.sin(w.steering), 0, -Math.cos(w.steering)),
+      );
+      ray.mode = Ray.CLOSEST;
+      ray.skipBackfaces = true;
+      for (let j = -5; j <= 5; j++) {
+        const angle = j * 0.208,
+          offset = r * Math.sin(angle),
+          radius = r * Math.cos(angle);
+        centre.addScaledVector(offset, axis, ray.from);
+        ray.from.addScaledVector(radius + best, down, ray.to);
+        hit.reset();
+        ray.intersectBody(body, hit);
+        if (!hit.hasHit || hit.hitNormalWorld.dot(down) > -0.12) continue;
+        const stroke = hit.distance - radius;
+        if (stroke >= best) continue;
+        best = stroke;
+        found = true;
+        result.set(
+          ray.from,
+          ray.to,
+          hit.hitNormalWorld,
+          hit.hitPointWorld,
+          hit.shape!,
+          body,
+          best + r,
+        );
+        result.hasHit = true;
+        // Reaction follows the rolling radius at a convex edge.
+        down.scale(-Math.cos(angle), result.hitNormalWorld);
+        result.hitNormalWorld.addScaledVector(
+          -Math.sin(angle),
+          axis,
+          result.hitNormalWorld,
+        );
+      }
+    }
+    if (!found) return distance;
+    w.isInContact = true;
+    w.suspensionLength = Math.max(
+      w.suspensionRestLength - w.maxSuspensionTravel,
+      best,
+    );
+    const n = result.hitNormalWorld;
+    // Share the footprint with the bed until the shoulder carries the load.
+    const takeup = Math.min(1, (prior - best) / (r * 0.28));
+    support.lerp(n, takeup, n);
+    n.normalize();
+    w.clippedInvContactDotSuspension = 1 / Math.max(0.25, -n.dot(down));
+    w.suspensionRelativeVelocity =
+      n.dot(
+        this.chassisBody.getVelocityAtWorldPoint(
+          result.hitPointWorld,
+          new Vec3(),
+        ),
+      ) * w.clippedInvContactDotSuspension;
+    return best + r;
+  }
   private groundRay(w: WheelInfo) {
     const distance = super.castRay(w);
     if (!w.isInContact || !(w.raycastResult.shape instanceof Heightfield))

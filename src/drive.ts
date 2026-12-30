@@ -3,10 +3,40 @@ import { Diesel } from "./diesel.ts";
 import { materialAt } from "./surfaces.ts";
 import { Chassis } from "./chassis.ts";
 import { Obstacles } from "./obstacles.ts";
-import { World, Body, Box, Vec3, Heightfield } from "cannon-es";
+import { World, Body, ConvexPolyhedron, Vec3, Heightfield } from "cannon-es";
 import { height, road, branch, nearest, start, end, size } from "./terrain.ts";
 export { height, road } from "./terrain.ts";
 export const dt = 1 / 120;
+// Preserve the chassis extents and belly, but sweep up toward both bumpers.
+function chassisHull(w: number, h: number, l: number, base: number) {
+  const vertices: Vec3[] = [],
+    faces: number[][] = [
+      [3, 2, 1, 0],
+      [8, 9, 10, 11],
+    ];
+  // Central transfer case sits below the sills. Taper the lower corners
+  // longitudinally and laterally so the wheel openings stay clear.
+  for (const [width, y, length] of [
+    [w * 0.48, -0.26, base * 0.5 - 0.31],
+    [w, 0.034, l],
+    [w, 2 * h - 0.26, l],
+  ]) {
+    for (const [x, z] of [
+      [1, 1],
+      [1, -1],
+      [-1, -1],
+      [-1, 1],
+    ])
+      vertices.push(new Vec3(x * width, y, z * length));
+  }
+  for (let k = 0; k <= 4; k += 4)
+    for (let i = 0; i < 4; i++) {
+      const a = k + i,
+        b = k + ((i + 1) % 4);
+      faces.push([a, b, b + 4, a + 4]);
+    }
+  return new ConvexPolyhedron({ vertices, faces });
+}
 export class Drive {
   obstacles = new Obstacles();
   world = new World({ gravity: new Vec3(0, -9.81, 0) });
@@ -74,10 +104,7 @@ export class Drive {
     this.syncFloor(0, 0);
     this.world.addBody(this.ground);
     this.body.collisionFilterGroup = 2;
-    this.body.addShape(
-      new Box(new Vec3(0.88, 0.62, 1.93)),
-      new Vec3(0, 0.36, 0),
-    );
+    this.body.addShape(chassisHull(0.88, 0.62, 1.93, 2.36));
     for (const z of [-1.18, 1.18])
       for (const x of [-0.84, 0.84])
         this.car.addWheel({
@@ -93,6 +120,7 @@ export class Drive {
 
           maxSuspensionForce: 32000,
         });
+    this.car.obstacles = this.obstacles;
     this.car.sampleSurface = materialAt;
     this.car.addToWorld(this.world);
     this.reset(0);
@@ -106,10 +134,7 @@ export class Drive {
     b.mass = s.mass;
     b.removeShape(b.shapes[0]);
     const halfHeight = id === "tempest" ? 1.13 : 0.62;
-    b.addShape(
-      new Box(new Vec3(s.bodyWidth, halfHeight, s.length)),
-      new Vec3(0, halfHeight - 0.26, 0),
-    );
+    b.addShape(chassisHull(s.bodyWidth, halfHeight, s.length, s.base));
     b.updateMassProperties();
     this.car.wheelInfos.forEach((w, i) => {
       w.chassisConnectionPointLocal.set(
@@ -175,17 +200,18 @@ export class Drive {
     this.lastTurn = turn;
     const digital = Math.abs(turn) === 1;
     const response = digital
-      ? Math.min(1, 0.18 + this.held * 3.2 * this.sensitivity)
+      ? Math.min(1, 0.15 + this.held * 3.65 * this.sensitivity)
       : 1;
-    const target = (turn * response * 0.56) / (1 + 0.0105 * s * s);
+    const lock = 0.56 + 0.06 / (1 + (s / 4) ** 2);
+    const target = (turn * response * lock) / (1 + 0.0105 * s * s);
     const rate =
       turn === 0
         ? 8 + Math.min(6, s * 0.42)
         : target * this.steer < 0
-          ? 16
+          ? 19
           : 9 * this.sensitivity;
     this.steer +=
-      Math.max(-2.1, Math.min(2.1, (target - this.steer) * rate)) * dt;
+      Math.max(-2.6, Math.min(2.6, (target - this.steer) * rate)) * dt;
     // Keep the selected direction through coasting, rollback and handbrake stops.
     const wasReverse = this.gear < 0;
     const change = !park && gas !== 0 && gas < 0 !== wasReverse;

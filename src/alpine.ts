@@ -83,9 +83,9 @@ export function alpine(scene: T.Scene, geology: T.Texture, rock: T.Texture) {
  base*=.48+.97*smoothstep(.22,.68,split*.43+folds*.57);base=mix(base,vec3(.12,.153,.083)*(.57+folds),smoothstep(.68,.92,n.y)*(1.-ice));
  base=mix(base*(.29+.81*fracture)*(.55+.75*cavity+.44*slab),vec3(.71,.79,.85),snow);
  base*=mix(vec3(1.),vec3(.64,.58,.52)+mineral*1.42,outcrop)*occlusion;
- float desertBlend=smoothstep(135.,650.,cameraPosition.z)*smoothstep(30.,700.,point.z);
+ float desertBlend=smoothstep(105.,345.,point.z);
  float iron=smoothstep(.28,.66,shelf*.42+flute*.58);
- vec3 sandstone=mix(vec3(.128,.118,.115),vec3(.42,.355,.285),iron)*(.57+mineral.r)*occlusion;
+ vec3 sandstone=mix(vec3(.128,.118,.115),vec3(.36,.263,.169),iron)*(.57+mineral.r)*occlusion;
  float bedding=point.y*.095+point.x*.008+point.z*.004+folds*5.+split*.68;
  float band=smoothstep(.35,.92,sin(bedding)+.27*sin(2.6*bedding));
  sandstone*=mix(vec3(.71,.62,.54),vec3(1.09,1.05,.98),.35*band+.65*iron);

@@ -1,4 +1,8 @@
 # Development progress
+## v1.5.14 Rock contact and steering
+
+The five selectable diesels gain about 18% peak torque. Steering adds low-speed lock and quicker countersteer while retaining speed-dependent limits. A tapered chassis protects the transfer case while clearing the tyre paths. Arc samples against nearby boulders engage both tyre edges. The Red Canyon test drives over the 0.49 m boulder near 969 m from three offsets with 4WD High and both locks. Large obstacles still stop the body. Firm sand provides more support than loose dunes. Dry desert slopes and the southern backdrop use tawny bare stone. Next checkpoint covers Silk Pass mountain lighting.
+
 ## v1.5.13 Cold desert, orbit camera and persistent tyre relief
 
 Scroll over the game to zoom in Orbit. Drag down to lower the camera and keep dragging to tilt up. Press L to cycle to 22:00. The full-sky Milky Way photograph is credited to ESO/S. Brunier in the embedded asset notices.

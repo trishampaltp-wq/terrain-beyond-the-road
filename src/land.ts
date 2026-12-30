@@ -320,7 +320,7 @@ export function land(
  float beddingNoise=texture2D(geology,strataUV*vec2(.017,.119)+erosion*.095).r;
  float beds=smoothstep(.24,.76,.61*beddingNoise+.24*channel+.15*breakup);
  float fractureMap=texture2D(geology,strataUV*vec2(.31,.058)+beds*.13).r;
- vec3 sandstone=mix(vec3(.107,.094,.086),vec3(.39,.345,.29),.52*crags+.48*beds);
+ vec3 sandstone=mix(vec3(.107,.094,.086),vec3(.38,.272,.17),.52*crags+.48*beds);
  diffuseColor.rgb=mix(diffuseColor.rgb,sandstone*(.49+.68*fractureMap+.34*beds),ridge*smoothstep(.035,.24,incline)*.92);
  diffuseColor.rgb*=mix(vec3(1.),vec3(.97,.96,.95),ridge);
  diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.48,.46,.37),vec3(.49,.65,.48),pasture),grove);
@@ -568,7 +568,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
  vec2 u=vec2(cos(angle),sin(angle));
  cliffUV=mat2(u,vec2(-u.y,u.x))*cliffUV*(.76+.68*rockSeed)+vein*.062;
  vec3 graniteColor=texture(boulderColor,vec3(cliffUV,2.)).rgb;
- diffuseColor.rgb=mix(diffuseColor.rgb,graniteColor*mix(vec3(.71,.79,.86),vec3(1.04,.97,.86),smoothstep(100.,345.,r.z))*(.96+.39*vein.x+.27*(rockSeed-.5))*(.58+.51*grain),.83);
+ diffuseColor.rgb=mix(diffuseColor.rgb,graniteColor*mix(vec3(.71,.79,.86),vec3(1.11,.91,.73),smoothstep(100.,345.,r.z))*(.96+.39*vein.x+.27*(rockSeed-.5))*(.58+.51*grain),.83);
  diffuseColor.rgb*=mix(vec3(1.),vec3(.48,.61,.275),smoothstep(.42,.85,grain*.44+rockHeight*.6)*smoothstep(.0,.82,sin(r.x+r.z)));
  float fault=abs(sin(dot(r,vec3(.73,1.63,.57))+grain*1.22+.44*sin(r.z*2.)));
  float fissure=(1.-smoothstep(.012,.096+fwidth(fault),fault))*smoothstep(.24,.63,grain);

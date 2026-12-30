@@ -30,14 +30,16 @@ export function sampleTile(tx: number, tz: number, step: number, width = span) {
         0.32 * seed +
         0.11 * Math.sin(x * 0.29 + z * 0.38) +
         0.09 * Math.cos(x * 0.062 - z * 0.071);
-      const snow = Math.max(
-        Math.min(1, Math.max(0, (-z - 2550) / 105)),
+      const snow =
+        (1 - desert(z)) *
         Math.max(
-          0,
-          Math.min(1, (y + 6 * Math.sin(z * 0.08) + seed * 10 - 207) / 22),
-        ) *
-          (1 - Math.max(0, Math.min(1, slope - 1))),
-      );
+          Math.min(1, Math.max(0, (-z - 2550) / 105)),
+          Math.max(
+            0,
+            Math.min(1, (y + 6 * Math.sin(z * 0.08) + seed * 10 - 207) / 22),
+          ) *
+            (1 - Math.max(0, Math.min(1, slope - 1))),
+        );
       const rock = Math.max(
         0,
         Math.min(1, (slope - 0.33) * 1.9 + Math.max(0, y - 125) * 0.007),
@@ -73,8 +75,8 @@ export function sampleTile(tx: number, tz: number, step: number, width = span) {
           1 - Math.abs(z - 477 - 13 * Math.sin(x * 0.036)) / 24,
         );
         const dune =
-          ([0.54, 0.456, 0.356][c] * (1 - canyon) +
-            [0.305, 0.263, 0.229][c] * canyon) *
+          ([0.49, 0.354, 0.219][c] * (1 - canyon) +
+            [0.29, 0.197, 0.137][c] * canyon) *
           (0.96 +
             0.04 * seed +
             0.046 * Math.sin(y * 1.3) +
