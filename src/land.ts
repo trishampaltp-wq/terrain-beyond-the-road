@@ -1,3 +1,4 @@
+import {scree as gravelWindow} from "./scree.ts";
 import {blocks} from "./basin.ts";
 import { rangeLight, rangeGLSL, ledges, strataGLSL } from "./rangeLight.ts";
 import { rutMap, rutShader } from "./rutMap.ts";
@@ -77,7 +78,7 @@ export function land(
 ) {
   seed = 875;
   for(const b of blocks) obstacles.add("rock",b.x,b.y,b.z,b.r,b.h,b.yaw);
-  const shadeField = canopyField();
+  const gravelCells=gravelWindow(scene);const shadeField = canopyField();
   for (const a of sites) {
     if (a.kind < 2) shadeField.plant(a.x, a.z, a.h);
     if (a.kind === 2)
@@ -484,6 +485,11 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
     vec2 fine=texture2D(sandDetail,windCoord*.81+grains*.035).xy*2.-1.;
     dunes+=.37*vec2(.84*fine.x+.54*fine.y,-.54*fine.x+.84*fine.y);
     soilBump=mix(soilBump,vec3(dunes.x,0.,dunes.y),loose);
+    vec2 gritUV=groundUV*.52+mineral*.029;
+    vec3 grit=mix(texture(soilColor,vec3(gritUV,4.)).rgb,texture(soilColor,vec3(mat2(.62,.78,-.78,.62)*gritUV*.81,4.)).rgb,smoothstep(.34,.65,breakup+.26*(channel-.5)));
+    vec3 pavement=mix(grit*vec3(.84,.83,.8),detailColor*.95,smoothstep(.028,.18,incline));
+    diffuseColor.rgb=mix(diffuseColor.rgb,pavement,biome.x*detailFade*.91);
+    soilBump+=vec3(dunes.x,0.,dunes.y)*loose*.38;
   }
   vec3 tint=clamp(diffuseColor.rgb/max(vColor.rgb,vec3(.025)),vec3(.1),vec3(1.42));
   diffuseColor.rgb=mix(diffuseColor.rgb,detailColor*tint*(.55+.45*channels.r),.89*localDetail*(1.-biome.x));
@@ -1420,7 +1426,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
     brush,
     update: (x: number, z: number, density = 1, reach = 1) => {
       update(x, z);
-      tracks?.update(x, z);
+      gravelCells(x,z,density);tracks?.update(x, z);
       refine(x, z);
       for (const cell of clusters) {
         const dist = (cell.x - x) ** 2 + (cell.z - z) ** 2;
