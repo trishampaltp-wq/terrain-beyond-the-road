@@ -1,3 +1,4 @@
+import { fractureShader } from "./geology.ts";
 import * as T from "three";
 import { noise, size, start, end } from "./terrain.ts";
 import { sunVector, night, dusk } from "./lighting.ts";
@@ -25,7 +26,9 @@ export function alpine(scene: T.Scene, geology: T.Texture, rock: T.Texture) {
  if(z>980.){float depth=980.+490.*(1.-980./z);
  gl_Position.z=z*(-projectionMatrix[2][2]+projectionMatrix[3][2]/depth);}
  }`,
-    fragmentShader: `
+    fragmentShader:
+      fractureShader +
+      `
  uniform vec3 fogColor;uniform float fogDensity;
  uniform sampler2D geology;
  uniform highp sampler2DArray rock;
@@ -82,7 +85,7 @@ export function alpine(scene: T.Scene, geology: T.Texture, rock: T.Texture) {
  base*=mix(vec3(1.),vec3(.64,.58,.52)+mineral*1.42,outcrop)*occlusion;
  float desertBlend=smoothstep(135.,650.,cameraPosition.z)*smoothstep(30.,700.,point.z);
  float iron=smoothstep(.28,.66,shelf*.42+flute*.58);
- vec3 sandstone=mix(vec3(.27,.111,.055),vec3(.62,.347,.161),iron)*(.57+mineral.r)*occlusion;
+ vec3 sandstone=mix(vec3(.128,.118,.115),vec3(.42,.355,.285),iron)*(.57+mineral.r)*occlusion;
  float bedding=point.y*.095+point.x*.008+point.z*.004+folds*5.+split*.68;
  float band=smoothstep(.35,.92,sin(bedding)+.27*sin(2.6*bedding));
  sandstone*=mix(vec3(.71,.62,.54),vec3(1.09,1.05,.98),.35*band+.65*iron);
@@ -97,20 +100,24 @@ export function alpine(scene: T.Scene, geology: T.Texture, rock: T.Texture) {
  float buttress=smoothstep(.15,.75,abs(n.y));
  float desertWall=desertBlend*(1.-buttress);
  base*=1.-desertWall*.30*(1.-ledges);
- base=mix(base,base*vec3(1.14,.96,.79),desertWall*band);
+ base=mix(base,base*vec3(1.04,.99,.94),desertWall*band);
  float chute=smoothstep(.55,.81,split*.51+folds*.49)*highPass;
  base=mix(base,vec3(.47,.57,.68)*(.55+.62*slab),chute*buttress);
+ float cut=cliffRelief(point);
+ float faceMask=smoothstep(.16,.71,1.-n.y)*(1.-.82*snow);
+ n=normalize(mix(n,faultNormal(point,n,cut),faceMask));
+ base*=mix(1.,clamp(.68+.82*cut,.29,1.18),faceMask);
  float light=max(0.,dot(n,normalize(solar))+.27*(split-.52))*(.47+.53*cavity);
  vec3 color=base*(vec3(.28,.36,.47)+light*mix(vec3(1.31,1.11,.89),vec3(1.57,.87,.46),dusk));
- float haze=clamp(.025+dist*.000075+.25*exp(-max(0.,point.y-165.)*.004),.07,.73);
+ float haze=clamp(.025+dist*.000047+.16*exp(-max(0.,point.y-165.)*.004),.07,.73);
  vec3 air=mix(vec3(.308,.39,.472),vec3(.87,.59,.41),dusk);
- air=mix(air,vec3(.83,.588,.359),desertBlend*.77); color=mix(color,air,haze);
+ air=mix(air,vec3(.51,.59,.67),desertBlend*.77); color=mix(color,air,haze);
  // Match the streamed terrain's exponential extinction at the foot of the range.
  float viewDepth=max(0.,-(viewMatrix*vec4(point,1.)).z);
  float optical=clamp(viewDepth*fogDensity,0.,8.);
  float altitude=max(point.y-cameraPosition.y,0.);
  float valley=1.-smoothstep(85.,480.,altitude);
- float extinction=1.-exp(-optical*optical*mix(.055,1.,valley));
+ float extinction=1.-exp(-optical*optical*mix(.026,.82,valley));
  vec3 litRock=color*mix(vec3(1.),vec3(.021,.034,.066),night);
  gl_FragColor=vec4(mix(litRock,fogColor,extinction),1.);
  #include <tonemapping_fragment>
@@ -172,6 +179,7 @@ export function alpine(scene: T.Scene, geology: T.Texture, rock: T.Texture) {
         const basin = T.MathUtils.smoothstep(noise(a, b, 610), 0.26, 0.79);
         const crest = Math.pow(ridge(372), 3) * (0.57 + 0.43 * ridge(97));
         const y =
+          wall * (ridge(62) * 24 - 40 * Math.pow(1 - ridge(129), 3)) +
           summit * (186 * crest - 129 * basin) +
           wall * (1 - summit) * (63 * crest - 182 * basin) +
           scarp * (42 + 105 * ribs - 84 * channel + spurs) * (1 - summit) -

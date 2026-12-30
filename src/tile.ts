@@ -73,8 +73,8 @@ export function sampleTile(tx: number, tz: number, step: number, width = span) {
           1 - Math.abs(z - 477 - 13 * Math.sin(x * 0.036)) / 24,
         );
         const dune =
-          ([0.87, 0.5, 0.213][c] * (1 - canyon) +
-            [0.395, 0.144, 0.065][c] * canyon) *
+          ([0.54, 0.456, 0.356][c] * (1 - canyon) +
+            [0.305, 0.263, 0.229][c] * canyon) *
           (0.96 +
             0.04 * seed +
             0.046 * Math.sin(y * 1.3) +

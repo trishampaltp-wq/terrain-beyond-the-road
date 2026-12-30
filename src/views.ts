@@ -26,6 +26,17 @@ export class Views {
   pitch = 0;
   fixed = false;
   time = 0;
+  private zoomGoal = 1;
+  private zoomScale = 1;
+  zoom(delta: number) {
+    if (this.inside || this.mode === 14) return;
+    if (this.mode !== 9) this.set(9);
+    this.zoomGoal = T.MathUtils.clamp(
+      this.zoomGoal * Math.exp(delta * 0.0012),
+      0.66,
+      4.2,
+    );
+  }
   private reach = 1;
   private clearance = 0;
   get inside() {
@@ -36,6 +47,7 @@ export class Views {
     this.mode = (i + names.length) % names.length;
     this.yaw = this.pitch = 0;
     this.fixed = false;
+    this.zoomGoal = this.zoomScale = 1;
     this.reach = 1;
     this.clearance = 0;
   }
@@ -45,7 +57,7 @@ export class Views {
     if (this.inside) this.yaw = T.MathUtils.clamp(this.yaw, -1.27, 1.27);
     this.pitch = T.MathUtils.clamp(
       this.pitch - y * 0.005,
-      this.mode === 9 ? -0.47 : -1.2,
+      this.mode === 9 ? -1.89 : -1.2,
       this.mode === 9 ? 1.16 : 1.2,
     );
   }
@@ -168,6 +180,7 @@ export class Views {
                   -0.16,
                   1.47,
                 );
+      this.zoomScale = T.MathUtils.damp(this.zoomScale, this.zoomGoal, 10, dt);
       const distance =
         mode === 10
           ? 21
@@ -175,17 +188,19 @@ export class Views {
             ? 27
             : mode === 12
               ? 10
-              : 7.05 +
-                (d.car.spec.length - 1.93) * 1.5 +
-                (d.car.spec.radius - 0.405) * 2;
+              : (7.05 +
+                  (d.car.spec.length - 1.93) * 1.5 +
+                  (d.car.spec.radius - 0.405) * 2) *
+                this.zoomScale;
       dir.applyAxisAngle(cam.up, angle);
       cam.position.copy(target).addScaledVector(dir, distance * Math.cos(lift));
       cam.position.y += distance * Math.sin(lift);
       // Raise the full orbit over ridges before testing the boom against trees and rocks.
       const end = cam.position;
       let liftNeeded = 0;
-      for (let i = 1; i <= 14; i++) {
-        const t = i / 14;
+      const samples = Math.max(14, Math.ceil(distance * 1.6));
+      for (let i = 1; i <= samples; i++) {
+        const t = i / samples;
         const x = T.MathUtils.lerp(target.x, end.x, t),
           z = T.MathUtils.lerp(target.z, end.z, t);
         const floor = surface(x, z) + 0.41;
@@ -229,5 +244,16 @@ export class Views {
           T.MathUtils.smoothstep(lift, -0.16, 0.24);
     }
     cam.lookAt(target);
+    if (mode === 9 && this.pitch < -0.47) {
+      const elevation = Math.asin(
+        T.MathUtils.clamp(
+          (target.y - cam.position.y) / cam.position.distanceTo(target),
+          -1,
+          1,
+        ),
+      );
+      const t = (-this.pitch - 0.47) / 1.42;
+      cam.rotateX((1.53 - elevation) * t);
+    }
   }
 }

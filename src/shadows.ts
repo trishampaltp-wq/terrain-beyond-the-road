@@ -40,9 +40,10 @@ export function shadowRig(
         camera,
         parent: scene,
         cascades: 3,
-        maxFar: 115,
+        maxFar: 182,
         shadowMapSize: size,
-        shadowBias: -0.00017,
+        lightFar: 650,
+        shadowBias: -0.00007,
         mode: "practical",
       });
       const system = cascades;

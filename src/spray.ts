@@ -40,7 +40,7 @@ export function spray(scene: T.Scene, d: Drive) {
     new T.MeshStandardMaterial({ flatShading: true }),
     pool.length,
   );
-  mesh.frustumCulled = false;
+  mesh.frustumCulled = true;
   mesh.receiveShadow = true;
   mesh.count = 0;
   scene.add(mesh);
@@ -110,6 +110,8 @@ export function spray(scene: T.Scene, d: Drive) {
         mesh.setMatrixAt(mesh.count, obj.matrix);
         mesh.setColorAt(mesh.count++, a.tint);
       }
+    mesh.visible = enabled && mesh.count > 0;
+    if (mesh.visible) mesh.computeBoundingSphere();
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     return mesh.count;

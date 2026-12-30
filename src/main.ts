@@ -1,3 +1,4 @@
+import galaxyURL from "../assets/eso0932a.jpg?url";
 import { vehicleProbe } from "./probe.ts";
 import { frameMeter } from "./timing.ts";
 import notices from "../THIRD_PARTY_NOTICES.md?raw";
@@ -62,11 +63,11 @@ const sun = new T.DirectionalLight(0xffe1b2, 2.65);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1280, 1280);
 Object.assign(sun.shadow.camera, {
-  left: -20,
-  right: 20,
-  top: 20,
-  bottom: -20,
-  far: 140,
+  left: -52,
+  right: 52,
+  top: 52,
+  bottom: -52,
+  far: 265,
 });
 sun.shadow.normalBias = 0.016;
 sun.shadow.bias = -0.00008;
@@ -103,6 +104,10 @@ const d = new Drive(),
     coat,
   } = garage;
 sky.material.uniforms.horizon.value = panorama;
+const galaxy = await new T.TextureLoader().loadAsync(galaxyURL);
+galaxy.colorSpace = T.SRGBColorSpace;
+galaxy.wrapS = T.RepeatWrapping;
+sky.material.uniforms.galaxy.value = galaxy;
 loading(4, "Building trails and instruments");
 const soil = d.car.soil,
   storageKey = "terrain.ruts.v1";
@@ -381,7 +386,7 @@ function preset() {
 
   const enabled = [
     quality > 0,
-    quality > 2,
+    quality >= 2,
     quality >= 2,
     quality > 0,
     quality >= 2,
@@ -674,6 +679,17 @@ window.onkeydown = (e) => {
 };
 window.onkeyup = (e) => keys.delete(mapping.get(e.code) ?? e.code);
 const canvas = renderer.domElement;
+canvas.addEventListener(
+  "wheel",
+  (e) => {
+    if (dialog.open || views.inside || views.mode === 14 || e.ctrlKey) return;
+    e.preventDefault();
+    views.zoom(
+      e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 500 : 1),
+    );
+  },
+  { passive: false },
+);
 let dragging = false,
   travelled = 0;
 canvas.onpointerdown = (event) => {

@@ -80,3 +80,7 @@ The three revised fleet models and Garage.blend were generated locally with Blen
 
 ### Tempest 501 engine
 Local only, excluded from Git. User-supplied engine sound, excerpt 3–19 seconds. Mono at 48 kHz, filtered at 36 Hz and 6.1 kHz, encoded as 160 kbps MP3 without source metadata. No additional redistribution license asserted.
+
+## Milky Way panorama
+
+ESO/S. Brunier. The Milky Way panorama, https://www.eso.org/public/images/eso0932a/ — CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ under https://www.eso.org/public/copyright/. Original publication JPEG https://cdn.eso.org/images/publicationjpg/eso0932a.jpg embedded locally. In-game projection tilts the sky and adjusts brightness and colour with cloud cover.

@@ -204,6 +204,7 @@ export class Brush {
       }
       pose.updateMatrix();
       m.setMatrixAt(i, pose.matrix);
+      if (o.stone && m.boundingSphere) m.boundingSphere.expandByPoint(a);
       m.instanceMatrix.needsUpdate = true;
       if (done) {
         this.moving.delete(o);

@@ -19,6 +19,14 @@ export function grit(i: number, j: number) {
   return amplitude * (v * v - 0.33);
 }
 export class Soil {
+  forEachRut(visit: (x: number, z: number, d: number) => void) {
+    for (const [k, d] of this.cells) {
+      const i = Math.round(k / 131072);
+      visit(i, k - i * 131072, d);
+    }
+  }
+  onPress?: (i: number, j: number, depth: number) => void;
+  onRestore?: () => void;
   cells = new Map<number, number>();
   revision = 0;
   // Aggregate physics substeps into one rectangle for the terrain renderer.
@@ -100,6 +108,7 @@ export class Soil {
           delta = (target * weight - old) * rate;
         if (delta > 0.000003) {
           this.cells.set(key(i, j), old + delta);
+          this.onPress?.(i, j, old + delta);
           const r = this.dirty;
           r.left = Math.min(r.left, i);
           r.right = Math.max(r.right, i);
@@ -138,5 +147,6 @@ export class Soil {
         this.cells.set(k, mm / 1000);
     }
     this.revision++;
+    this.onRestore?.();
   }
 }

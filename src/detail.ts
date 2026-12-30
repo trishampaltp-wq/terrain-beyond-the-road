@@ -32,7 +32,7 @@ export function detail(
   geo.setAttribute("climate", climate);
   const mesh = new T.Mesh(geo, material);
   mesh.receiveShadow = true;
-  mesh.frustumCulled = false;
+  mesh.frustumCulled = true;
   scene.add(mesh);
   let revision = -1,
     left = Infinity,
@@ -141,6 +141,10 @@ export function detail(
         const len = Math.sqrt(dx * dx + 1 + dz * dz);
         normal.setXYZ(k, dx / len, 1 / len, dz / len);
       }
+    if (full) {
+      geo.computeBoundingSphere();
+      geo.boundingSphere!.radius += 0.25;
+    }
     for (const attr of [normal, pos, color]) {
       if (!(attr instanceof T.BufferAttribute)) continue;
       attr.clearUpdateRanges();

@@ -106,3 +106,18 @@ test("centred inspection fits the wheel and console and resets on camera change"
     assert.equal(cam.fov, 76);
   }
 });
+
+test("orbit zoom and upward look are independent of ground clearance", () => {
+  const { d, cam, views, g, update } = rig();
+  d.reset(2100, 0);
+  views.set(9);
+  update();
+  const start = cam.position.distanceTo(g.position);
+  views.zoom(1250);
+  for (let i = 0; i < 120; i++) update();
+  assert.ok(cam.position.distanceTo(g.position) > start * 2);
+  views.drag(0, 9999);
+  update();
+  assert.ok(cam.getWorldDirection(g.position.clone()).y > 0.99);
+  assert.ok(cam.position.y > surface(cam.position.x, cam.position.z) + 0.39);
+});

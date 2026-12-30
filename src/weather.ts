@@ -44,7 +44,9 @@ export function weather(scene: T.Scene, sun: T.DirectionalLight, d: Drive) {
       opacity: 0.21,
     }),
   );
-  dust.frustumCulled = false;
+  const dustBounds = new T.Box3(),
+    point = new T.Vector3();
+  dustGeo.boundingSphere = new T.Sphere();
   dustPos.fill(-9999);
   const life = new Float32Array(360);
   let cloud = 0;
@@ -107,9 +109,9 @@ export function weather(scene: T.Scene, sun: T.DirectionalLight, d: Drive) {
     const fog = scene.fog as T.FogExp2;
     fog.color
       .setHex(0xacbfc9)
-      .lerp(new T.Color(0xffd69e), warm)
+      .lerp(new T.Color(0xb2c6d7), warm)
       .lerp(new T.Color(0xb5cadc), cold);
-    fog.density = 0.00087 + cold * 0.00148 + warm * 0.00016;
+    fog.density = 0.00069 + cold * 0.00118 - warm * 0.00012;
     const woods =
       T.MathUtils.smoothstep(-p.z, 280, 340) *
       (1 - T.MathUtils.smoothstep(-p.z, 510, 600)) *
@@ -124,10 +126,10 @@ export function weather(scene: T.Scene, sun: T.DirectionalLight, d: Drive) {
     fog.color.lerp(new T.Color(0xb0bdb3), woods * 0.78);
     sun.color
       .setHex(0xffd7a2)
-      .lerp(new T.Color(0xffcd97), warm)
+      .lerp(new T.Color(0xfff3e0), warm)
       .lerp(new T.Color(0xdaebff), cold);
     fog.density += (0.002 - 0.00135 * warm) * rainfall.value;
-    sun.intensity = (2.65 - 0.62 * cold) * (1 - 0.62 * rainfall.value);
+    sun.intensity = (3.15 - 0.93 * cold) * (1 - 0.62 * rainfall.value);
     sun.intensity *= 1 - 0.32 * cedar;
     snow.visible = particles && cold > 0;
     snow.material.opacity = cold * 0.82;
@@ -150,7 +152,7 @@ export function weather(scene: T.Scene, sun: T.DirectionalLight, d: Drive) {
           15;
       }
     geo.attributes.position.needsUpdate = true;
-    dust.material.color.setHex(warm > 0.5 ? 0xe0b076 : 0xe2efff);
+    dust.material.color.setHex(warm > 0.5 ? 0xb9aa94 : 0xe2efff);
     for (let n = 0; n < life.length; n++)
       if (life[n] > 0) {
         life[n] -= dt;
@@ -185,6 +187,15 @@ export function weather(scene: T.Scene, sun: T.DirectionalLight, d: Drive) {
       }
       last[i].copy(q);
     });
-    dustGeo.attributes.position.needsUpdate = true;
+    dustBounds.makeEmpty();
+    for (let i = 0; i < life.length; i++)
+      if (life[i] > 0)
+        dustBounds.expandByPoint(point.fromArray(dustPos, 3 * i));
+    dust.visible = particles && !dustBounds.isEmpty();
+    if (dust.visible) {
+      dustBounds.getBoundingSphere(dustGeo.boundingSphere!);
+      dustGeo.boundingSphere!.radius += 2;
+      dustGeo.attributes.position.needsUpdate = true;
+    }
   };
 }

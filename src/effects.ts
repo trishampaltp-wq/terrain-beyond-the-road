@@ -179,7 +179,7 @@ export function pipeline(
    float zone=world[3].z;
    float dry=smoothstep(100.,345.,zone), snow=smoothstep(0.,185.,-zone-2540.);
    float lum=dot(c,vec3(.2126,.7152,.0722));
-   vec3 balance=mix(vec3(1.012,1.,.985),vec3(1.06,1.004,.94),dry);
+   vec3 balance=mix(vec3(1.012,1.,.985),vec3(.993,1.,1.023),dry);
    balance=mix(balance,vec3(.955,1.,1.046),snow);
    c=mix(vec3(lum),c,.953)*mix(balance,vec3(1.),night);
    c*=1.+.055*(smoothstep(.045,.62,lum)-.42);

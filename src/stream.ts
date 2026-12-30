@@ -1,3 +1,5 @@
+import { rutShader, type rutMap } from "./rutMap.ts";
+import { fractureShader } from "./geology.ts";
 import * as T from "three";
 import { sampleTile, span } from "./tile.ts";
 export function landscape(
@@ -6,6 +8,7 @@ export function landscape(
   worker?: Worker,
   rock?: T.Texture,
   canopy?: T.Texture,
+  tracks?: ReturnType<typeof rutMap> | null,
 ) {
   // Keep all terrain samples for seamless promotion as the camera approaches.
   // Reuse a coarse triangle list beyond the tyre and shadow region.
@@ -42,6 +45,8 @@ export function landscape(
   // Retain cliff structure on the coarse meshes past the PBR range.
   if (rock && canopy)
     horizon.onBeforeCompile = (s) => {
+      s.uniforms.rutDepth = { value: tracks?.relief };
+      s.uniforms.rutIndex = { value: tracks?.index };
       s.uniforms.canopy = { value: canopy };
       s.uniforms.rock = { value: rock };
       s.vertexShader =
@@ -51,6 +56,8 @@ export function landscape(
           "#include <begin_vertex>\nwall=position;rise=field.xy;",
         );
       s.fragmentShader =
+        rutShader +
+        fractureShader +
         "uniform sampler2D canopy;uniform highp sampler2DArray rock;varying vec3 wall;varying vec2 rise;\n" +
         s.fragmentShader.replace(
           "#include <color_fragment>",
@@ -64,11 +71,19 @@ export function landscape(
     float joints=texture(rock,vec3(uv*vec2(.052,.009)+blocks.b*.072,2.)).r; bed*=.39+1.42*joints;
     float bare=exposure*(1.-smoothstep(190.,310.,wall.y)*(1.-exposure));
     diffuseColor.rgb=mix(diffuseColor.rgb,bed,bare*.88);
-    float arid=smoothstep(100.,345.,wall.z);diffuseColor.rgb*=mix(vec3(1.),vec3(1.32,.91,.63),arid*exposure);
+    float jointDepth=cliffRelief(wall);
+    diffuseColor.rgb*=mix(1.,clamp(.64+.9*jointDepth,.28,1.18),bare);
+    float arid=smoothstep(100.,345.,wall.z);diffuseColor.rgb*=mix(vec3(1.),vec3(1.04,1.,.97),arid*exposure);
     float cover=texture2D(canopy,wall.xz/vec2(2048.,8192.)+.5).r;
+    diffuseColor.rgb*=1.-min(.69,trackDepth(wall.xz)*3.95);
     diffuseColor.rgb*=(.67+.61*fissure)*(1.-.56*cover);
    `,
         );
+      s.fragmentShader = s.fragmentShader.replace(
+        "#include <normal_fragment_begin>",
+        `#include <normal_fragment_begin>
+      normal=normalize(mix(normal,faultNormal(-vViewPosition,normal,jointDepth),bare));`,
+      );
     };
   const wanted = new Map<string, number>();
   let previous = "",
@@ -105,7 +120,8 @@ export function landscape(
       );
     }
     const mesh = new T.Mesh(geo, step >= 12 ? horizon : material);
-    mesh.castShadow = mesh.receiveShadow = step === 1;
+    mesh.castShadow = step <= 4;
+    mesh.receiveShadow = true;
     remove(key);
     scene.add(mesh);
     active.set(key, {

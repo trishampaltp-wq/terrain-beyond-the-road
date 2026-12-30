@@ -1,4 +1,14 @@
 # Changelog
+## v1.5.13 Cold desert, orbit camera and persistent tyre relief
+
+Scroll over the game to zoom in Orbit. Drag down to lower the camera and keep dragging to tilt up. Press L to cycle to 22:00. The full-sky Milky Way photograph is credited to ESO/S. Brunier in the embedded asset notices.
+
+High enables three sun-shadow cascades with 182 m coverage. The fallback shadow box spans 104 m. More terrain levels cast and receive shadows. The cold desert uses muted stone, cooler haze and neutral daylight. World-space fractures shade the streamed cliffs and distant mountains. Additional ridges displace only the non-driveable mountain backdrop.
+
+Tyre marks use the saved soil depths. Close geometry deforms in the 24 m patch. Beyond it the terrain uses depth-based shading and normal relief. The GPU caches up to 255 marked 32 m tiles within about 1 km and reloads others from soil on return. At high track density more distant pages may be evicted. Clearing saved ruts clears the visual cache. Tighter vegetation batches and updated bounds let Three.js cull per camera every frame. Shadows, reflections and physics still account for relevant objects outside the main view.
+
+Next check extended driving, heavily tracked areas and night performance across more GPUs. Previous verified checkpoint v1.5.12 at dd9073f.
+
 ## v1.5.12 Map-wide graphics
 
 Open Graphics settings in the pause menu. Select High on an HDR-capable WebGL2 device to enable all twelve switches. Changing one selects Custom. Lower presets reduce effects. These controls apply throughout the connected world.

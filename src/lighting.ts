@@ -83,7 +83,7 @@ export function daylight(scene: T.Scene, sun: T.DirectionalLight) {
     sunVector
       .set(-Math.sin(a), Math.max(0.1, Math.abs(e) * 0.96), -0.6)
       .normalize()
-      .multiplyScalar(59);
+      .multiplyScalar(112);
     sun.position.copy(car.position).add(sunVector);
     sun.target.position.copy(car.position);
     sun.color.lerp(warm, twilight).lerp(moon, n);
@@ -92,8 +92,8 @@ export function daylight(scene: T.Scene, sun: T.DirectionalLight) {
     fog.color.lerp(haze, 0.56 * twilight).lerp(blue, n);
     fog.density += 0.002 * n;
     fill.color.setHex(0xd9ecff).lerp(moon, n);
-    fill.intensity = (1.61 - 0.34 * twilight) * (1 - n) + 0.19 * n;
-    rim.intensity = 0.45 - 0.41 * n;
+    fill.intensity = (1.04 - 0.21 * twilight) * (1 - n) + 0.19 * n;
+    rim.intensity = 0.26 - 0.22 * n;
     const high = cycle.beam === 2;
     for (const { s, light } of lamps) {
       light.position
