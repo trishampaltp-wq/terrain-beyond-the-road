@@ -14,7 +14,7 @@ test("Cedar Hollow is reproducible and keeps all trail centres clear", () => {
 });
 test("Rustback Ridge has a continuous driveable bench with elevated walls", () => {
   assert.deepEqual(
-    stops.slice(-2).map((s) => s.name),
+    stops.slice(13,15).map((s) => s.name),
     ["Cedar Hollow", "Rustback Ridge"],
   );
   let high = 0;

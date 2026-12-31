@@ -66,9 +66,11 @@ export function navigation(d: Drive, jump: (s: number, id: number) => void) {
                               ? "Glacial Ford"
                               : s < 2550
                                 ? "Eagle Valley"
-                                : s < 3240
+                                : s < 2830
                                   ? "Snowline"
-                                  : "Summit Road";
+                                  : s < 3450
+                                    ? "Snow Switchbacks"
+                                    : "Summit Road";
     const next = id
       ? undefined
       : forks.find((f) => s > f.from - 90 && s < f.from + 12);

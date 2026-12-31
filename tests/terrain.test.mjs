@@ -223,3 +223,28 @@ test("Amber loop rejoins main road with all vehicles and scenery", () => {
   }
 });
 import { Vec3 } from "cannon-es";
+
+import { gorge, surface } from "../src/terrain.ts";
+test("the ice exit pulls away from rest and feeds seven traverses above a continuous stream", () => {
+  const d = new Drive();
+  d.reset(-2825, 0);
+  for (let i = 0; i < 460; i++) {
+    const p = d.body.position,
+      a = p.clone();
+    a.set(road(p.z - 5), p.y, p.z - 5);
+    d.step(
+      d.speed < 5 ? 1 : 0,
+      Math.max(-1, Math.min(1, -d.body.pointToLocalFrame(a).x * 0.45)),
+    );
+  }
+  assert.ok(-d.body.position.z > 2830);
+  for (let i = 0; i < 7; i++)
+    assert.ok(road(-2920 - i * 84) * (i % 2 ? -1 : 1) > 40);
+  for (let s = 2866; s < 3500; s++) {
+    const g = gorge(s),
+      y = surface(road(-s), -s);
+    assert.ok(y > g.y + 55 && surface(g.x, -s) < g.y);
+    for (const dir of [-1, 1])
+      assert.ok(surface(g.x + dir * (g.width + 4), -s) > g.y);
+  }
+});

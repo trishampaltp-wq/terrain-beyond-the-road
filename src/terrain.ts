@@ -25,6 +25,7 @@ export const stops = [
   { name: "Silk Pass • Hairpins", s: 345, id: 4 },
   { name: "Cedar Hollow", s: 628, id: 0 },
   { name: "Rustback Ridge", s: -1610, id: 0 },
+  { name: "Snow Switchbacks", s: 2910, id: 0 },
 ];
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const smooth = (v: number) => {
@@ -73,13 +74,38 @@ export function road(z: number): number {
     );
   }
   const s = -z;
-  return (
+  const old =
     12 * Math.sin(z * 0.028) +
     8 * Math.sin(z * 0.052) -
     0.752 * z * Math.exp((-z * z) / 500) +
     smooth((s - 720) / 370) *
-      (58 * Math.sin(s * 0.009) + 19 * Math.cos(s * 0.019))
+      (58 * Math.sin(s * 0.009) + 19 * Math.cos(s * 0.019));
+  if (s < 2830) return old;
+  // Seven rounded switchbacks. Extend the last tangent into the finish meadow.
+  const n = Math.max(0, Math.min(6, Math.round((s - 2920) / 84)));
+  const u = Math.abs(s - 2920 - 84 * n),
+    k = 1.72,
+    r = 21,
+    h = Math.hypot(1, k);
+  const cut =
+    u < (r * k) / h ? r - Math.sqrt(r * r - u * u) : k * u - r * (h - 1);
+  const turn =
+    s > 3450
+      ? 4 + 16 * k - 34 * (1 - Math.exp((-(s - 3450) * k) / 34))
+      : 4 + (n % 2 ? -1 : 1) * (42 * k - r * (h - 1) - cut);
+  return mix(
+    old,
+    turn,
+    smooth((s - 2830) / 86) * (1 - smooth((s - 3510) / 100)),
   );
+}
+export function gorge(s: number) {
+  const x = 118 + 13 * Math.sin(s * 0.024) + 6 * Math.sin(s * 0.051);
+  const width = 7.8 + 1.6 * Math.cos(s * 0.068);
+  return { x, width, y: 143 + (s - 2800) * 0.117 + 1.1 * Math.sin(s * 0.041) };
+}
+export function winterScale(z: number) {
+  return z < -2829 ? Math.hypot(1, (road(z + 1) - road(z - 1)) * 0.5) : 1;
 }
 // Circular 12 m fillets tangent to alternating traverses. End ramps
 // meet the existing trunk with the same heading at both junctions.
@@ -149,7 +175,8 @@ export function branch(z: number, id: number) {
 }
 export function nearest(x: number, z: number) {
   let id = 0,
-    dist = z > mergeZ ? loopDistance(x, z) : Math.abs(x - road(z));
+    dist =
+      z > mergeZ ? loopDistance(x, z) : Math.abs(x - road(z)) / winterScale(z);
   for (let i = 0; i < forks.length; i++) {
     const f = forks[i];
     if (-z <= f.from || -z >= f.to) continue;
@@ -175,8 +202,13 @@ export function height(x: number, z: number) {
     dx = x - road(z),
     a = Math.abs(dx);
   const rough = 0.04 * Math.sin(x * 2 + z * 0.7) + 0.032 * Math.sin(z * 1.6);
-  const valley = base(s);
-  let y = valley + rough;
+  // Give the tyres a nearly level run across both glacial bands and a gradual exit.
+  const iceBench = smooth((s - 2690) / 54) * (1 - smooth((s - 2832) / 87));
+  const valley =
+    mix(base(s), 210 + 0.011 * (s - 2750), iceBench) -
+    5.6 * smooth((s - 2833) / 75) * (1 - smooth((s - 2930) / 370));
+
+  let y = valley + rough * (1 - 0.85 * iceBench);
   if (a > 4) {
     const t = a - 4;
     const low =
@@ -367,6 +399,38 @@ export function height(x: number, z: number) {
         cross * (1 - shelf) +
         shelf *
           (wallSide * ledge - (1 - wallSide) * (0.88 * relief + 4) + scree));
+  }
+
+  if (s > 2800) {
+    const river = gorge(s),
+      bank = Math.abs(x - river.x) - river.width;
+    const tangent = (road(z - 1) - road(z + 1)) * 0.5;
+    const d = dx / Math.hypot(1, tangent);
+    const bench =
+      valley +
+      0.32 * rough * (1 - 0.85 * iceBench) +
+      ((0.14 * dx * tangent) / (1 + tangent * tangent)) *
+        (1 - smooth((Math.abs(d) - 4) / 9));
+    const stone = noise(x, z, 27) - 0.5;
+    const east =
+      river.y +
+      Math.min(350, Math.max(0, bank) * (0.72 + noise(x, z, 91) * 0.55));
+    const slope =
+      river.y +
+      (valley - river.y) *
+        smooth((bank + 1) / Math.max(19, river.x - road(z) - river.width - 7));
+    const west =
+      valley + Math.max(0, -dx - 5) * (0.46 + 0.48 * noise(x, z, 92));
+    const wall = x > river.x ? east : dx < 0 ? west : slope;
+    const face =
+      wall + (stone * 13 + 3 * (noise(x, z, 7) - 0.5)) * smooth(bank / 14);
+    const bed = mix(
+      river.y - 1.5 + bank * 0.22,
+      Math.max(face, river.y + bank * 0.51),
+      smooth((bank + 2) / 5),
+    );
+    const shelf = mix(bench, bed, smooth((Math.abs(d) - 4.65) / 10));
+    y = mix(y, shelf, smooth((s - 2800) / 66));
   }
   const rim = Math.max(s - 3590, z - 2130, Math.abs(x) - 680);
   if (rim > 0)

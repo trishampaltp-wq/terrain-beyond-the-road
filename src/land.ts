@@ -1,3 +1,5 @@
+import { mountainStream } from "./mountainStream.ts";
+import { gorge, winterScale } from "./terrain.ts";
 import { scree as gravelWindow } from "./scree.ts";
 import { blocks } from "./basin.ts";
 import { rangeLight, rangeGLSL, ledges, strataGLSL } from "./rangeLight.ts";
@@ -79,6 +81,7 @@ export function land(
   seed = 875;
   for (const b of blocks) obstacles.add("rock", b.x, b.y, b.z, b.r, b.h, b.yaw);
   const gravelCells = gravelWindow(scene, soil);
+  mountainStream(scene);
   const shadeField = canopyField();
   for (const a of sites) {
     if (a.kind < 2) shadeField.plant(a.x, a.z, a.h);
@@ -789,6 +792,10 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
       Math.sin(x * 0.15 + z * 0.062) + rand() > 0.26
     ) {
       const h = 3 + rand() * 10;
+      if (z < -2800 && Math.abs(x - gorge(-z).x) < gorge(-z).width + 3) {
+        rand();
+        continue;
+      }
       shadeField.plant(x, z, h);
       obstacles.add("tree", x, y + h * 0.4 - 0.35, z, h * 0.022, h * 0.84);
       trunk(x, y + h * 0.4 - 0.35, z, h * 0.022, h * 0.84, h * 0.022, 0x473425);
@@ -851,7 +858,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
                   Math.hypot(1, (branch(z + 1, id) - branch(z - 1, id)) * 0.5)
                 : id
                   ? 2.9
-                  : 3.65),
+                  : 3.65 * winterScale(z)),
           y = surface(x, z);
         marker(x, y + 0.39, z, 0.13, 0.98, 0.13, 0xe4d9bc);
         marker(x, y + 0.72, z, 0.14, 0.22, 0.14, 0x292a27);
@@ -1263,11 +1270,25 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
   const snowBarkGeometry = new T.CylinderGeometry(0.35, 1, 1, 5),
     snowBark = batch(snowBarkGeometry, 4500, false);
   for (let i = 0; i < 4500; i++) {
-    const z = -2490 - hash(i, 841) * 600,
-      x = road(z) + (i % 2 ? 1 : -1) * (27 + hash(i, 842) * 140);
-    if (noise(x, z, 33) < 0.51) continue;
+    const z = -2490 - hash(i, 841) * 1050,
+      x =
+        road(z) +
+        (i % 3 ? -1 : 1) *
+          (z < -2830
+            ? 7 * winterScale(z) + hash(i, 842) ** 2 * 91
+            : 27 + hash(i, 842) * 140);
+    if (
+      noise(x, z, 33) < 0.51 ||
+      (z < -2830 && x > road(z) && x < gorge(-z).x && i % 5)
+    )
+      continue;
     const y = surface(x, z);
-    if (y > 253 || Math.abs(height(x + 1, z) - y) > 0.78) continue;
+    if (
+      (z > -2800 && y > 253) ||
+      Math.abs(height(x + 1, z) - y) > 1.12 ||
+      (z < -2800 && (Math.abs(x - gorge(-z).x) < 12 || nearest(x, z).dist < 6))
+    )
+      continue;
     const h =
       (4 + hash(i, 846) * 9) * (1 - 0.44 * T.MathUtils.smoothstep(y, 191, 253));
     shadeField.plant(x, z, h);
@@ -1281,7 +1302,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
         h * 0.43,
         h,
         h * 0.43,
-        0x98b5c2,
+        z < -2800 ? 0xe6f2ff : 0x98b5c2,
         0.42 + hash(i, 847) * 0.46,
         a,
       );

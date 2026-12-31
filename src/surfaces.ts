@@ -1,4 +1,4 @@
-import { noise, height, nearest, road, waterY } from "./terrain.ts";
+import { gorge, noise, height, nearest, road, waterY } from "./terrain.ts";
 // Nominal friction, rolling resistance, slip stiffness and loss after peak adhesion.
 export const compounds = {
   Gravel: { mu: 0.88, roll: 0.016, stiff: 1, fade: 0 },
@@ -33,6 +33,13 @@ export function materialAt(x: number, z: number, y = height(x, z)): Surface {
     return dist > 3.5 ? "Dune" : "Sand";
   }
   if (Math.abs(z + 1130) < 10 && y < waterY) return "Ford";
+  if (
+    z < -2800 &&
+    z >= -3620 &&
+    y < gorge(-z).y &&
+    Math.abs(x - gorge(-z).x) < gorge(-z).width + 4
+  )
+    return "Ford";
   if (icy(x, z)) return "Ice";
   if (z < -2650 + 5 * Math.sin(x * 0.3) || y > 215)
     return dist < 3.75 ? "Snow" : "Powder";

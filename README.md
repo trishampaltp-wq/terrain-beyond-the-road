@@ -1,4 +1,10 @@
 # PROJECT TERRAIN — Beyond the Road
+## v1.5.17 Snow Switchbacks
+
+Travel to Ice Shelf for the flatter ice exit or Snow Switchbacks (5010 m) for seven radius-21 m bends, hillside pines and a deep eastern valley. A flowing mountain stream follows the cut channel with Ford contacts. The foam and current are shader effects without a fluid force solver. Restored the pre-v1.5.13 orbit limits and removed scroll zoom. Vehicle tuning is unchanged.
+
+All five playable vehicles pulled away from station 2825 in simulation. Chrome at native 1080p averaged 90 FPS on ice and 98 FPS at the bends in short 5.5 s runs. Frame times exceeded 16.7 ms on some frames. Next profile long downhill drives and refine snowbank transitions.
+
 ## v1.5.16 Desert basin
 
 Amber Dunes and Rustback Ridge now include lower mesas, washes, scanned Namaqualand formations with simplified collisions, gravel PBR, rolling and sliding gravel compression, instanced stones following the rut bed, compacted tracks and dry scrub. Use #desert or travel to Rustback Ridge and press L for noon. Two 5.5 s Chrome drives at 1920×1080 averaged 109 and 114 FPS (p95 13.1 and 12.3 ms), previously 71 and 85. Short runs include streaming and vary with system load. Small stones are visual. Next revisit the Ice Shelf ascent.
@@ -15,7 +21,7 @@ The five selectable diesels gain about 18% peak torque. Steering adds low-speed 
 
 ## v1.5.13 Cold desert, orbit camera and persistent tyre relief
 
-Scroll over the game to zoom in Orbit. Drag down to lower the camera and keep dragging to tilt up. Press L to cycle to 22:00. The full-sky Milky Way photograph is credited to ESO/S. Brunier in the embedded asset notices.
+Orbit controls reverted in v1.5.17. Press L to cycle to 22:00. The full-sky Milky Way photograph is credited to ESO/S. Brunier in the embedded asset notices.
 
 High enables three sun-shadow cascades with 182 m coverage. The fallback shadow box spans 104 m. More terrain levels cast and receive shadows. The cold desert uses muted stone, cooler haze and neutral daylight. World-space fractures shade the streamed cliffs and distant mountains. Additional ridges displace only the non-driveable mountain backdrop.
 

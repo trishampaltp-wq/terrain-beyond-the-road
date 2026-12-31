@@ -681,17 +681,6 @@ window.onkeydown = (e) => {
 };
 window.onkeyup = (e) => keys.delete(mapping.get(e.code) ?? e.code);
 const canvas = renderer.domElement;
-canvas.addEventListener(
-  "wheel",
-  (e) => {
-    if (dialog.open || views.inside || views.mode === 14 || e.ctrlKey) return;
-    e.preventDefault();
-    views.zoom(
-      e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 500 : 1),
-    );
-  },
-  { passive: false },
-);
 let dragging = false,
   travelled = 0;
 canvas.onpointerdown = (event) => {
