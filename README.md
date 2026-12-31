@@ -1,4 +1,8 @@
 # PROJECT TERRAIN — Beyond the Road
+## v1.5.18 Rut shadows and rock supports
+
+The moving tyre mesh now casts shadows. The coarse shadow caster excludes the same area as the visible terrain, preventing artificial black grooves. Reduced desert groove tint across LODs. Eight samples around each scanned rock anchor the visual and physical shape in the downslope soil or reject unsupported placements. Chrome native 1080p short runs averaged 75 FPS in Amber Dunes and 83 FPS on Rustback Ridge with p95 frame times of 21.2 and 20.2 ms. Next profile streaming spikes on longer drives and check side slopes at low camera angles.
+
 ## v1.5.17 Snow Switchbacks
 
 Travel to Ice Shelf for the flatter ice exit or Snow Switchbacks (5010 m) for seven radius-21 m bends, hillside pines and a deep eastern valley. A flowing mountain stream follows the cut channel with Ford contacts. The foam and current are shader effects without a fluid force solver. Restored the pre-v1.5.13 orbit limits and removed scroll zoom. Vehicle tuning is unchanged.

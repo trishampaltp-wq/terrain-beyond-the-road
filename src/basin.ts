@@ -28,6 +28,18 @@ for (let j = 0; j < 130; j++) {
     const yaw = cliff
       ? sign * 1.56 + (hash(k, 68) - 0.5) * 1.56
       : hash(k, 56) * 6.28;
-    blocks.push({ x, z, r, h, yaw, cliff, y: surface(x, z) - h * 0.11 });
+    // Sample the footprint in eight directions. Sink both render and collision
+    // shapes into the downhill shoulder and reject unsupported shelves.
+    const bed = surface(x, z);
+    let support = bed;
+    for (let t = 0; t < 8; t++) {
+      const a = (t * Math.PI) / 4;
+      support = Math.min(
+        support,
+        surface(x + 0.78 * r * Math.cos(a), z + 0.78 * r * Math.sin(a)),
+      );
+    }
+    if (bed - support > h * 0.53) continue;
+    blocks.push({ x, z, r, h, yaw, cliff, y: support - h * 0.1 });
   }
 }

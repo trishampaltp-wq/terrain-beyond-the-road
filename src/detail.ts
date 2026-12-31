@@ -31,7 +31,7 @@ export function detail(
   geo.setAttribute("color", color);
   geo.setAttribute("climate", climate);
   const mesh = new T.Mesh(geo, material);
-  mesh.receiveShadow = true;
+  mesh.receiveShadow = mesh.castShadow = true;
   mesh.frustumCulled = true;
   scene.add(mesh);
   let revision = -1,

@@ -14,7 +14,7 @@ test("Cedar Hollow is reproducible and keeps all trail centres clear", () => {
 });
 test("Rustback Ridge has a continuous driveable bench with elevated walls", () => {
   assert.deepEqual(
-    stops.slice(13,15).map((s) => s.name),
+    stops.slice(13, 15).map((s) => s.name),
     ["Cedar Hollow", "Rustback Ridge"],
   );
   let high = 0;
@@ -25,4 +25,19 @@ test("Rustback Ridge has a continuous driveable bench with elevated walls", () =
     if (surface(x - 52, z) > y + 30) high++;
   }
   assert.ok(high > 200);
+});
+
+import { blocks } from "../src/basin.ts";
+test("scanned formations stay embedded on the downslope and clear of the route", () => {
+  assert.ok(blocks.some((b) => b.cliff && b.r > 5));
+  for (const { x, y, z, r, h } of blocks) {
+    assert.ok(nearest(x, z).dist >= r + 3.6);
+    assert.ok(y + h * 0.94 > surface(x, z));
+    for (let k = 0; k < 8; k++) {
+      const a = (k * Math.PI) / 4;
+      assert.ok(
+        y < surface(x + 0.78 * r * Math.cos(a), z + 0.78 * r * Math.sin(a)),
+      );
+    }
+  }
 });

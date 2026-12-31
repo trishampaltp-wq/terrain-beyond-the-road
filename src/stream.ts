@@ -1,3 +1,4 @@
+import { detailWidth } from "./detail.ts";
 import { type RangeLight, rangeGLSL, strataGLSL } from "./rangeLight.ts";
 import { rutShader, type rutMap } from "./rutMap.ts";
 import { fractureShader } from "./geology.ts";
@@ -11,7 +12,30 @@ export function landscape(
   canopy?: T.Texture,
   tracks?: ReturnType<typeof rutMap> | null,
   range?: RangeLight,
+  bounds?: T.Vector2,
 ) {
+  // Exclude the flat grid beneath the moving tyre patch in the shadow pass too.
+  const depth = new T.MeshDepthMaterial({
+    depthPacking: T.RGBADepthPacking,
+    side: T.DoubleSide,
+  });
+  depth.onBeforeCompile = (s) => {
+    s.uniforms.localPatch = { value: bounds };
+    s.vertexShader =
+      "varying vec2 patchXZ;\n" +
+      s.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\npatchXZ=position.xz;",
+      );
+    s.fragmentShader =
+      "uniform vec2 localPatch; varying vec2 patchXZ;\n" +
+      s.fragmentShader.replace(
+        "void main() {",
+        "void main() { if(all(lessThan(abs(patchXZ-localPatch),vec2(" +
+          (detailWidth / 2 - 0.1).toFixed(2) +
+          ")))) discard;",
+      );
+  };
   // Keep all terrain samples for seamless promotion as the camera approaches.
   // Reuse a coarse triangle list beyond the tyre and shadow region.
   const active = new Map<
@@ -82,7 +106,7 @@ export function landscape(
     float cliffs=rockZone(wall)*bare;
     if(cliffs>.001)diffuseColor.rgb=mix(diffuseColor.rgb,lithology(rock,wall,normalize(vec3(rise.x,1.,rise.y)),jointDepth),cliffs);
     float cover=texture2D(canopy,wall.xz/vec2(2048.,8192.)+.5).r;
-    diffuseColor.rgb*=1.-min(.69,trackDepth(wall.xz)*3.95);
+    float rut=trackDepth(wall.xz);diffuseColor.rgb*=1.-mix(min(.69,rut*3.95),.32*(1.-exp(-rut*4.)),arid);
     diffuseColor.rgb*=(.67+.61*fissure)*(1.-.56*cover);
    `,
         );
@@ -136,6 +160,7 @@ export function landscape(
     const mesh = new T.Mesh(geo, step >= 12 ? horizon : material);
     mesh.userData.rangeCaster = true;
     mesh.castShadow = step <= 4;
+    if (bounds) mesh.customDepthMaterial = depth;
     mesh.receiveShadow = true;
     remove(key);
     scene.add(mesh);

@@ -534,7 +534,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
  // Transfer close-range vertex shading to the continuous depth field.
  float patchEdge=max(abs(terrainPoint.x-patchCenter.x),abs(terrainPoint.z-patchCenter.y));
  float farTrack=smoothstep(10.8,12.,patchEdge);
- float compression=min(.69,trailDepth*3.95);
+ float compression=mix(min(.69,trailDepth*3.95),.32*(1.-exp(-trailDepth*4.)),biome.x);
  diffuseColor.rgb*=1.-compression*mix(.18+.82*biome.x,1.,farTrack);
  aridAO*=1.-compression*.31;
  float sandMask=biome.x*localDetail;
@@ -582,6 +582,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
     shadeField.map,
     tracks,
     range,
+    bounds,
   );
   // Fixed mountain skyline around the perimeter, independent of camera motion.
   const distantRock = new T.IcosahedronGeometry(1, 1);
