@@ -1,6 +1,6 @@
 import * as T from "three";
 import { sunVector } from "./lighting.ts";
-import { hash, height } from "./terrain.ts";
+import { hash, nearest, height } from "./terrain.ts";
 
 // Long-range depth pass independent of the close cascades. Use the same
 // world coordinates for the terrain, the recessed cliffs and the sky apron.
@@ -114,7 +114,8 @@ export function ledges(scene: T.Scene, mat: T.Material) {
           z = -230 - region * 159 - hash(seed, 2) * 159;
         const y = height(x, z),
           rise = y - height(x - sign * 14, z);
-        if (rise < 14 || y < 145) continue;
+        if ((sign > 0 && nearest(x, z).dist < 22) || rise < 14 || y < 145)
+          continue;
         const w = 6 + hash(seed, 3) * 13,
           h = 18 + hash(seed, 4) * 44;
         const base = pos.length / 3;

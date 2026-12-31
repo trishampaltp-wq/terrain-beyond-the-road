@@ -6,6 +6,7 @@ import {
   mergeZ,
   returnLane,
   branch,
+  silkRoute,
   forks,
   start,
   end,
@@ -19,7 +20,10 @@ export function routeTable() {
       length = 0;
     for (let z = start; z >= end; z--) {
       const x = sample(z, id),
-        slope = sample(z + 0.5, id) - sample(z - 0.5, id);
+        slope =
+          id === 4
+            ? -silkRoute.derivative(-z)
+            : sample(z + 0.5, id) - sample(z - 0.5, id);
       if (z < start) length += Math.hypot(1, x - last);
       data.set(
         [x, 1 / Math.hypot(1, slope), length, slope],

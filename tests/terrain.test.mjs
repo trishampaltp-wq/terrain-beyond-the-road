@@ -128,7 +128,8 @@ test("outer terrain streams twelve tiles ahead and releases stale meshes", () =>
   assert.ok(disposed && !scene.children.includes(far));
 });
 
-test("Silk Pass completes eight hairpins with scenery", () => {
+import { silkRoute } from "../src/terrain.ts";
+test("Silk Pass climbs 1000 m and completes 21 bends with scenery", () => {
   const d = new Drive();
   globalThis.document = { createElement: () => ({ getContext: () => ctx }) };
   try {
@@ -136,28 +137,51 @@ test("Silk Pass completes eight hairpins with scenery", () => {
   } finally {
     delete globalThis.document;
   }
-  d.reset(-335, 4);
+  d.reset(-180, 4);
   d.low = true;
   d.locks = 1;
   let impacts = 0,
     max = 0,
-    station = 335;
+    station = 0,
+    peak = -Infinity;
   d.body.addEventListener("collide", () => impacts++);
-  for (let n = 0; n < 105000 && station < 900; n++) {
+  for (let n = 0; n < 470000 && station < silkRoute.length - 3; n++) {
     const p = d.body.position;
-    const distance = (s) => Math.hypot(p.x - branch(-s, 4), p.z + s);
-    while (distance(station + 0.2) < distance(station)) station += 0.2;
+    const distance = (m) => {
+      const pt = silkRoute.sample(m);
+      return Math.hypot(p.x - pt.x, p.z + pt.s);
+    };
+    while (
+      station < silkRoute.length &&
+      distance(station + 0.15) < distance(station)
+    )
+      station += 0.15;
     max = Math.max(max, distance(station));
+    peak = Math.max(peak, p.y);
     if (max > 4) break;
-    let ahead = station;
-    while (distance(ahead) < 4.4) ahead += 0.4;
+    const dest = silkRoute.sample(station + 5.2);
     const aim = p.clone();
-    aim.set(branch(-ahead, 4), p.y, -ahead);
+    aim.set(dest.x, p.y, -dest.s);
     const local = d.body.pointToLocalFrame(aim);
-    d.step(d.speed < 4.6 ? 1 : 0, Math.max(-1, Math.min(1, -local.x * 0.52)));
+    d.step(
+      d.speed < 5 ? 1 : d.speed > 6 ? -1 : 0,
+      Math.max(-1, Math.min(1, -local.x * 0.52)),
+    );
   }
-  console.log({ station, max, impacts });
-  assert.ok(station >= 900 && max < 3.5 && impacts === 0);
+  console.log({
+    station,
+    max,
+    impacts,
+    peak,
+    p: d.body.position,
+    speed: d.speed,
+  });
+  assert.ok(
+    station >= silkRoute.length - 4 &&
+      peak > 1007 &&
+      max < 3.5 &&
+      impacts === 0,
+  );
 });
 import { roster } from "../src/fleet.ts";
 import {
@@ -247,4 +271,14 @@ test("the ice exit pulls away from rest and feeds seven traverses above a contin
     for (const dir of [-1, 1])
       assert.ok(surface(g.x + dir * (g.width + 4), -s) > g.y);
   }
+});
+
+test("Silk recovery stays on the current traverse after lateral drift", () => {
+  const d = new Drive();
+  const pt = silkRoute.sample(3360);
+  d.reset(-pt.s, 4);
+  d.body.position.z += 2;
+  d.reset();
+  assert.ok(Math.abs(d.body.position.x - pt.x) < 2);
+  assert.ok(Math.abs(-d.body.position.z - pt.s) < 1);
 });

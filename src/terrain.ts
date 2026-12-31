@@ -1,3 +1,4 @@
+import { silkPath } from "./silk.ts";
 import { massif } from "./massif.ts";
 export const start = 2200,
   end = -3712,
@@ -7,7 +8,7 @@ export const forks = [
   { name: "Ibex Ridge", from: 110, to: 970, side: -1, rise: 64 },
   { name: "Eagle Traverse", from: 1280, to: 2460, side: 1, rise: 103 },
   { name: "Falcon Peak", from: 1190, to: 2390, side: -1, rise: 170 },
-  { name: "Silk Pass", from: 180, to: 1060, side: 1, rise: 86 },
+  { name: "Silk Pass", from: 180, to: 1060, side: 1, rise: 1000 },
 ];
 export const stops = [
   { name: "Amber Dunes", s: -2100, id: 0 },
@@ -22,10 +23,12 @@ export const stops = [
   { name: "Falcon Peak", s: 1320, id: 3 },
   { name: "Timberline Pass", s: 354, id: 1 },
   { name: "Pine Basin Vista", s: 1020, id: 0 },
-  { name: "Silk Pass • Hairpins", s: 345, id: 4 },
+  { name: "Silk Pass • Hairpins", s: 224, id: 4 },
   { name: "Cedar Hollow", s: 628, id: 0 },
   { name: "Rustback Ridge", s: -1610, id: 0 },
   { name: "Snow Switchbacks", s: 2910, id: 0 },
+  { name: "Silk Pass • Halfway up", s: 440, id: 4 },
+  { name: "Silk Pass • Summit", s: 620, id: 4 },
 ];
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const smooth = (v: number) => {
@@ -107,56 +110,14 @@ export function gorge(s: number) {
 export function winterScale(z: number) {
   return z < -2829 ? Math.hypot(1, (road(z + 1) - road(z - 1)) * 0.5) : 1;
 }
-// Circular 12 m fillets tangent to alternating traverses. End ramps
-// meet the existing trunk with the same heading at both junctions.
-function silk(s: number) {
-  const n = Math.max(0, Math.min(7, Math.round((s - 380) / 68)));
-  const u = Math.abs(s - 380 - 68 * n),
-    k = 2.9,
-    r = 12,
-    h = Math.hypot(1, k);
-  const fall =
-    u < (r * k) / h ? r - Math.sqrt(r * r - u * u) : k * u - r * (h - 1);
-  const x = 167 + (n % 2 ? -1 : 1) * (34 * k - r * (h - 1) - fall);
-  if (s < 346)
-    return mix(
-      road(-s),
-      167 + k * (s - 346) * smooth((s - 300) / 46),
-      smooth((s - 180) / 166),
-    );
-  if (s > 890)
-    return mix(
-      167 + k * (s - 890) * smooth((936 - s) / 46),
-      road(-s),
-      smooth((s - 890) / 170),
-    );
-  return x;
-}
-const silkX = Float64Array.from({ length: 885 }, (_, j) => silk(j + 178));
+export const silkRoute = silkPath(road);
 function silkDistance(x: number, s: number) {
-  const idx = Math.round(s) - 178,
-    dx = Math.abs(silkX[idx] - x);
-  if (dx > 55) return dx;
-  let best = Infinity;
-  for (
-    let j = Math.max(0, idx - 10);
-    j < Math.min(idx + 10, silkX.length - 1);
-    j++
-  ) {
-    const t = silkX[j + 1] - silkX[j],
-      a = x - silkX[j],
-      b = s - j - 178;
-    const u = clamp((a * t + b) / (1 + t * t)),
-      d = (a - t * u) ** 2 + (b - u) ** 2;
-    if (d < best) {
-      best = d;
-    }
-  }
-  return Math.sqrt(best);
+  const key = silkRoute.lookup(x, s);
+  return key < 0 ? Infinity : Math.sqrt(silkRoute.distance[key]);
 }
 export function branch(z: number, id: number) {
   if (!id) return road(z);
-  if (id === 4) return silk(-z);
+  if (id === 4) return silkRoute.xAt(-z);
   const f = forks[id - 1],
     u = clamp((-z - f.from) / (f.to - f.from));
   if (id === 3)
@@ -231,32 +192,54 @@ export function height(x: number, z: number) {
     const meadow = smooth((s - 750) / 170) * (1 - smooth((s - 1250) / 160));
     y += smooth(t / 6) * mix(low, relief * (1 - 0.82 * meadow), smooth(t / 90));
   }
+  // Feather the lower approach into an open spur instead of leaving a
+  // second cliff at the boundary of the original branch.
+  if (s > 60 && s < 270 && dx > 4) {
+    const approach =
+      (1 - smooth((s - 227) / 43)) *
+      smooth((s - 60) / 103) *
+      smooth((dx - 4) / 36) *
+      smooth((755 - x) / 119);
+    y = mix(y, valley + noise(x, s, 42) * 5, approach);
+  }
   for (let i = 0; i < forks.length; i++) {
     const f = forks[i];
     if (s <= f.from || s >= f.to) continue;
     if (dx * f.side < 4) continue;
     if (i === 3) {
       const dist = silkDistance(x, s),
-        rise =
-          f.rise * Math.sin((Math.PI * (s - f.from)) / (f.to - f.from)) ** 2;
-      const fade =
-        smooth((dx - 4) / 48) *
-        smooth((345 - x) / 75) *
-        smooth((s - f.from) / 80) *
-        smooth((f.to - s) / 80);
-      const t = (silk(s + 1) - silk(s - 1)) * 0.5;
-      const grade =
-        0.044 +
-        ((f.rise * Math.PI) / 880) *
-          Math.sin((2 * Math.PI * (s - f.from)) / 880) -
-        0.0432 * Math.cos(s * 0.036);
-      const cross = (grade * (x - silk(s)) * t) / (1 + t * t);
+        key = silkRoute.lookup(x, s);
+      const envelope = smooth((dx - 4) / 99) * smooth((750 - x) / 147);
+      const progress = Math.min(s - 180, 1060 - s) / 440;
+      const core =
+        base(180) +
+        0.04 * Math.sin(road(-180) * 2 - 180 * 0.7) +
+        0.032 * Math.sin(-180 * 1.6) +
+        f.rise;
+      const mountain =
+        mix(
+          mix(base(180), base(1060), smooth((s - 570) / 100)),
+          core,
+          silkRoute.grade(x, s),
+        ) +
+        massif(x, z, noise) * 0.19 +
+        10 * (noise(x, z, 38) - 0.5);
+      const natural = mix(y, mountain, envelope * smooth(progress * 12));
+      if (dist >= 14) return natural;
+      const m = silkRoute.chain[key],
+        up = m <= silkRoute.summit;
+      const length = up
+        ? silkRoute.summit
+        : silkRoute.length - silkRoute.summit;
+      const travel = up ? m : silkRoute.length - m;
+      const gate = smooth((travel - 40) / 85);
+      const gain = Math.max(0, travel - 80) / (length - 80);
+      const climb =
+        length - travel < 2 ? core : mix(base(up ? 180 : 1060), core, gain);
       const shelf =
-        valley + rise + rough + cross * (1 - smooth((dist - 4) / 6));
-      const ridge =
-        (noise(x, s, 21) - 0.47) * 10 + (noise(x, s, 72) - 0.45) * 28;
-      y = mix(y, shelf + ridge * smooth((dist - 3.9) / 17), fade);
-      continue;
+        mix(valley, climb, gate) +
+        rough * 0.23 * (1 - smooth((travel - length + 16) / 16));
+      return mix(shelf, natural, smooth((dist - 5.1) / 8.9));
     }
     const d = Math.abs(x - branch(z, i + 1));
     if (d > 126 && a > Math.abs(branch(z, i + 1) - road(z))) continue;

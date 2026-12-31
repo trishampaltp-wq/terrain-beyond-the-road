@@ -40,7 +40,7 @@ export function navigation(d: Drive, jump: (s: number, id: number) => void) {
       s = -z;
     const { dist, id } = nearest(x, z);
     const name =
-      s >= 600 && s <= 930 && Math.abs(x - branch(z, 0)) < 90
+      id !== 4 && s >= 600 && s <= 930 && Math.abs(x - branch(z, 0)) < 90
         ? "Cedar Hollow"
         : z > 1190 && z < 1720
           ? "Rustback Ridge"
@@ -77,19 +77,25 @@ export function navigation(d: Drive, jump: (s: number, id: number) => void) {
     const path = materialAt(x, z);
     const warning = iceBands.some(([a, b]) => s > a - 55 && s <= a);
     const line =
-      z > 2106 ||
-      (z > mergeZ && Math.abs(x - returnLane(z)) < dist + 0.1 && dist < 5)
-        ? "DUNE LOOP · TO RUSTBACK RIDGE"
-        : path === "Ice"
-          ? "ICE · LOW GRIP"
-          : warning
-            ? "ICE AHEAD · SLOW"
-            : next
-              ? (next.side < 0 ? "LEFT · " : "RIGHT · ") +
-                next.name.toUpperCase()
-              : s > finish
-                ? "SUMMIT PLATEAU"
-                : path.toUpperCase() + " · " + Math.round(y + 2350) + " M";
+      id === 4
+        ? "BEND " +
+          Math.min(21, Math.max(1, 1 + Math.round((s - 260) / 36))) +
+          " / 21 · " +
+          Math.round(y + 2350) +
+          " M"
+        : z > 2106 ||
+            (z > mergeZ && Math.abs(x - returnLane(z)) < dist + 0.1 && dist < 5)
+          ? "DUNE LOOP · TO RUSTBACK RIDGE"
+          : path === "Ice"
+            ? "ICE · LOW GRIP"
+            : warning
+              ? "ICE AHEAD · SLOW"
+              : next
+                ? (next.side < 0 ? "LEFT · " : "RIGHT · ") +
+                  next.name.toUpperCase()
+                : s > finish
+                  ? "SUMMIT PLATEAU"
+                  : path.toUpperCase() + " · " + Math.round(y + 2350) + " M";
     location.classList.toggle("ice", warning || path === "Ice");
     const label = name.toUpperCase() + "<small>" + line + "</small>";
     if (label !== last) {
@@ -120,7 +126,7 @@ export function navigation(d: Drive, jump: (s: number, id: number) => void) {
     ctx.lineCap = "round";
     for (const route of [0, 1, 2, 3, 4]) {
       ctx.beginPath();
-      for (let j = 0; j <= 400; j += 2) {
+      for (let j = 0; j <= 400; j += route === 4 ? 0.35 : 2) {
         const b = z + (j - 242) / 1.15;
         if (!route && b > bendZ) break;
         if (route && (-b < forks[route - 1].from || -b > forks[route - 1].to))

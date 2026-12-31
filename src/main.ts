@@ -472,6 +472,11 @@ const career = await expedition(
     if (color) cockpit.paint.color.set(color);
   },
 );
+if (location.hash === "#silk") {
+  career.cancel();
+  d.reset(-224, 4);
+  hold = true;
+}
 if (location.hash === "#desert") {
   career.cancel();
   d.reset(2100, 0);
@@ -911,7 +916,11 @@ function frame(now: number) {
   if (firstFrame) {
     firstFrame = false;
     $("boot").hidden = true;
-    landing(location.hash !== "#drive" && location.hash !== "#desert");
+    landing(
+      location.hash !== "#silk" &&
+        location.hash !== "#drive" &&
+        location.hash !== "#desert",
+    );
     return;
   }
   samples++;

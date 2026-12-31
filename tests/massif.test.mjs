@@ -5,12 +5,11 @@ import { height, branch, noise } from "../src/terrain.ts";
 import { massif } from "../src/massif.ts";
 import { ledges, rangeLight } from "../src/rangeLight.ts";
 import { sunVector } from "../src/lighting.ts";
-test("Silk Pass preserves road stations and has deep flank relief", () => {
-  for (const [s, y] of [
-    [270, 20.869988507058096],
-    [408, 62.443656166830664],
-  ])
-    assert.ok(Math.abs(height(branch(-s, 4), -s) - y) < 1e-6);
+test("Silk Pass rises 1000 metres from the lower junction and has deep flank relief", () => {
+  const altitude = (s) => height(branch(-s, 4), -s);
+  assert.ok(Math.abs(altitude(620) - altitude(180) - 1000) < 0.05);
+  for (let i = 0; i < 21; i++)
+    assert.ok((branch(-260 - 36 * i, 4) - 357) * (i % 2 ? -1 : 1) > 270);
   let min = Infinity,
     max = -Infinity;
   for (let z = -300; z >= -990; z -= 4) {

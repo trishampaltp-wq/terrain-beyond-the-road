@@ -1,4 +1,10 @@
 # Progress
+## v1.5.19 Silk Pass • 1000 m ascent
+
+Open #silk or choose Silk Pass • Hairpins. The 12.51 km branch climbs 1000 m from the lower junction to bend 11 over 6.26 km, then descends to the existing northern junction. There are 21 hairpins and two extra travel choices at bend 6 and the summit. Use G for low range. The climb uses distance along the road, with graded shoulders, an updated bend counter, arc-length recovery and shoulder markers. Vehicle parameters are unchanged.
+
+The full traversal regression follows the centreline in low range and measures collisions and cross-track error. At native 1080p, short Chrome samples averaged 52 FPS during initial streaming, 120 halfway up and 117 at the summit. A cold-start frame exceeded 500 ms. Next profile startup and distant terrain transitions.
+
 ## v1.5.18 Rut shadows and rock supports
 
 The moving tyre mesh now casts shadows. The coarse shadow caster excludes the same area as the visible terrain, preventing artificial black grooves. Reduced desert groove tint across LODs. Eight samples around each scanned rock anchor the visual and physical shape in the downslope soil or reject unsupported placements. Chrome native 1080p short runs averaged 75 FPS in Amber Dunes and 83 FPS on Rustback Ridge with p95 frame times of 21.2 and 20.2 ms. Next profile streaming spikes on longer drives and check side slopes at low camera angles.

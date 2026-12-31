@@ -59,6 +59,7 @@ import {
   end,
   road,
   height,
+  silkRoute,
   branch,
   nearest,
   waterY,
@@ -759,7 +760,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
   boughs.computeVertexNormals();
   const canopy = batch(boughs, 8500, true, needles);
   const stalk = batch(tuft, 75000, false);
-  const marker = batch(new T.BoxGeometry(), 1600);
+  const marker = batch(new T.BoxGeometry(), 3000);
   for (let j = 0; j < 13500; j++) {
     const z = 128 - rand() * (128 - end);
     const route = forks.findIndex((f) => -z > f.from && -z < f.to) + 1;
@@ -844,7 +845,16 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
         );
       }
   }
-  for (const id of [0, 1, 2, 3, 4])
+  for (let m = 85; m < silkRoute.length - 60; m += 30) {
+    const a = silkRoute.sample(m),
+      b = silkRoute.sample(m + 1);
+    const x = a.x + 4.1 * (b.s - a.s),
+      z = -a.s + 4.1 * (b.x - a.x),
+      y = surface(x, z);
+    marker(x, y + 0.54, z, 0.14, 1.08, 0.14, 0xd8d0ad);
+    marker(x, y + 0.94, z, 0.15, 0.22, 0.15, 0xd14c1b);
+  }
+  for (const id of [0, 1, 2, 3])
     for (
       let z = id ? -forks[id - 1].from - 12 : 90;
       z > (id ? -forks[id - 1].to : end + 5);

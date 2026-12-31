@@ -4,7 +4,16 @@ import { materialAt } from "./surfaces.ts";
 import { Chassis } from "./chassis.ts";
 import { Obstacles } from "./obstacles.ts";
 import { World, Body, ConvexPolyhedron, Vec3, Heightfield } from "cannon-es";
-import { height, road, branch, nearest, start, end, size } from "./terrain.ts";
+import {
+  silkRoute,
+  height,
+  road,
+  branch,
+  nearest,
+  start,
+  end,
+  size,
+} from "./terrain.ts";
 export { height, road } from "./terrain.ts";
 export const dt = 1 / 120;
 // Preserve the chassis extents and belly, but sweep up toward both bumpers.
@@ -154,7 +163,16 @@ export class Drive {
     });
     this.reset();
   }
-  reset(z = this.body.position.z, id = nearest(this.body.position.x, z).id) {
+  reset(
+    station?: number,
+    id = nearest(this.body.position.x, station ?? this.body.position.z).id,
+  ) {
+    let z = station ?? this.body.position.z;
+    if (station === undefined && id === 4) {
+      const k = silkRoute.lookup(this.body.position.x, -z);
+      if (k >= 0 && silkRoute.distance[k] < 196)
+        z = -silkRoute.sample(silkRoute.chain[k]).s;
+    }
     z = Math.max(end + 15, Math.min(start - 15, z));
     const b = this.body;
     const x = branch(z, id);
