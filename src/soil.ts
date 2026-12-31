@@ -75,10 +75,11 @@ export class Soil {
     forwardZ = 1,
     sideSpeed = 0,
   ) {
-    // Only a moving, shearing contact displaces the compact gravel crust.
+    // Rolling loads settle loose gravel. Lateral slip cuts deeper grooves.
     const max =
       s === "Gravel"
-        ? 0.022 * Math.min(1, Math.abs(speed) / 2) * Math.min(1, scrub / 2)
+        ? (0.014 + 0.008 * Math.min(1, scrub / 2)) *
+          Math.min(1, (Math.abs(speed) + scrub) / 1.4)
         : limit[s];
     if (!max || load <= 0) return 0;
     // A loaded footprint settles toward bearing equilibrium. Shear excavates deeper soil.

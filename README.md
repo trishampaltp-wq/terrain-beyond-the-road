@@ -1,4 +1,8 @@
 # PROJECT TERRAIN — Beyond the Road
+## v1.5.16 Desert basin
+
+Amber Dunes and Rustback Ridge now include lower mesas, washes, scanned Namaqualand formations with simplified collisions, gravel PBR, rolling and sliding gravel compression, instanced stones following the rut bed, compacted tracks and dry scrub. Use #desert or travel to Rustback Ridge and press L for noon. Two 5.5 s Chrome drives at 1920×1080 averaged 109 and 114 FPS (p95 13.1 and 12.3 ms), previously 71 and 85. Short runs include streaming and vary with system load. Small stones are visual. Next revisit the Ice Shelf ascent.
+
 ## v1.5.15 Silk Pass
 
 The upper flanks now use warped ridges, fault cuts, downhill runoff and slope relaxation on a cached 4 m grid. Tyre sampling shares those heights. Separate overhanging ledges cast shadows but have no collision mesh. A filtered 2048 px sun depth map complements near shadows and refreshes on tile replacement. Rock layers reuse existing texture arrays with two projection orientations.

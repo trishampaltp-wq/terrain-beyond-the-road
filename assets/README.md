@@ -88,4 +88,4 @@ ESO/S. Brunier. The Milky Way panorama, https://www.eso.org/public/images/eso093
 ### Desert basin
 [Cliff 01](https://polyhaven.com/a/namaqualand_cliff_01) and [Boulder 02](https://polyhaven.com/a/namaqualand_boulder_02) from Poly Haven, Namaqualand series, [CC0](https://polyhaven.com/license). Simplified 1K glTF exports using meshoptimizer to 5999 and 2399 triangles respectively, retaining supplied diffuse, OpenGL normal and ARM textures in offline GLBs.
 
-Gravel.jpg uses the CC0 Poly Haven Gravelly Sand 1K diffuse map paired with sand.webp above.
+gravel*.jpg use the [Rocky Gravel](https://polyhaven.com/a/rocky_gravel) 1K diffuse, OpenGL normal and ARM maps (Poly Haven CC0).

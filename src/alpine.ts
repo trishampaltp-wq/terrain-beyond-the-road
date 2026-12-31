@@ -27,7 +27,9 @@ export function alpine(
     vertexShader: `varying vec3 point,face;
  void main(){
  point=position;face=normal;
- gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+ // Foreshorten the remote northern alpine skyline across the open basin.
+ point.y*=1.-.84*smoothstep(260.,1000.,cameraPosition.z)*smoothstep(750.,1450.,distance(cameraPosition.xz,position.xz));
+ gl_Position=projectionMatrix*modelViewMatrix*vec4(point,1.);
  // Compress only the backdrop depth into the space just in front of the skydome.
  float z=gl_Position.w;
  if(z>980.){float depth=980.+490.*(1.-980./z);

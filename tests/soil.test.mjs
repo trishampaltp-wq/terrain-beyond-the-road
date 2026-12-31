@@ -123,3 +123,12 @@ test("steering rotates tyre footprints and old gravel ruts cannot amplify grip",
   const pack = soil.press(2, 0, "Gravel", 4800, 8, 0.001, 0.01);
   assert.ok(pack > 0 && pack <= 1);
 });
+
+test("rolling gravel settles without slip and wheelspin excavates deeper, within the crust", () => {
+  const soil = new Soil();
+  for (let i = 0; i < 35; i++) soil.press(0, 0, "Gravel", 4800, 6, 0, 1 / 120);
+  const roll = soil.depth(0, 0);
+  assert.ok(roll > 0.005 && roll < 0.014);
+  for (let i = 0; i < 35; i++) soil.press(0, 0, "Gravel", 4800, 0, 5, 1 / 120);
+  assert.ok(soil.depth(0, 0) > roll && soil.depth(0, 0) <= 0.022);
+});

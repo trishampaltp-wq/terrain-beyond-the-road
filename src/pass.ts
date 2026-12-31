@@ -1,5 +1,7 @@
+import gravelN from "../assets/pass/gravelnor_gl.jpg";
+import gravelARM from "../assets/pass/gravelarm.jpg";
 import gravel from "../assets/pass/gravel.jpg";
-import {blocks} from "./basin.ts";
+import { blocks } from "./basin.ts";
 import crag from "../assets/pass/namaqualand_cliff_01.glb?url";
 import slab from "../assets/pass/namaqualand_boulder_02.glb?url";
 import sandNormal from "../assets/pass/sand.webp";
@@ -17,7 +19,7 @@ import normal from "../assets/pass/nor_gl.webp";
 import arm from "../assets/pass/arm.webp";
 
 // Independent wrap and mip chains prevent neighbouring atlas tiles bleeding at grazing angles.
-function layers(source: T.Texture, extra?:T.Texture) {
+function layers(source: T.Texture, extra?: T.Texture) {
   const image = source.image as HTMLImageElement;
   const w = image.width / 2,
     h = image.height / 2,
@@ -25,13 +27,17 @@ function layers(source: T.Texture, extra?:T.Texture) {
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
-  const pixels = new Uint8Array(w * h * (extra?20:16));
+  const pixels = new Uint8Array(w * h * (extra ? 20 : 16));
   for (let i = 0; i < 4; i++) {
     ctx.setTransform(1, 0, 0, -1, 0, h);
     ctx.drawImage(image, (i % 2) * w, i < 2 ? h : 0, w, h, 0, 0, w, h);
     pixels.set(ctx.getImageData(0, 0, w, h).data, i * w * h * 4);
   }
-  if(extra){ctx.drawImage(extra.image as HTMLImageElement,0,0,w,h);pixels.set(ctx.getImageData(0,0,w,h).data,w*h*16)} const out = new T.DataArrayTexture(pixels, w, h, extra?5:4);
+  if (extra) {
+    ctx.drawImage(extra.image as HTMLImageElement, 0, 0, w, h);
+    pixels.set(ctx.getImageData(0, 0, w, h).data, w * h * 16);
+  }
+  const out = new T.DataArrayTexture(pixels, w, h, extra ? 5 : 4);
   out.wrapS = out.wrapT = T.RepeatWrapping;
   out.minFilter = T.LinearMipmapLinearFilter;
   out.magFilter = T.LinearFilter;
@@ -44,7 +50,9 @@ export async function passAssets(scene: T.Scene) {
   const loader = new GLTFLoader(),
     images = new T.TextureLoader();
   const maps = await Promise.all(
-    [albedo, normal, arm, sandNormal,gravel].map((src) => images.loadAsync(src)),
+    [albedo, normal, arm, sandNormal, gravel, gravelN, gravelARM].map((src) =>
+      images.loadAsync(src),
+    ),
   );
   maps[3].wrapS = maps[3].wrapT = T.RepeatWrapping;
   maps[0].colorSpace = T.SRGBColorSpace;
@@ -178,21 +186,44 @@ export async function passAssets(scene: T.Scene) {
       }
     }),
   );
-  await Promise.all([slab,crag].map(async(url,index)=>{
-const mesh=(await loader.loadAsync(url)).scene.children[0] as T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>;
-const geo=mesh.geometry;geo.center();geo.computeBoundingBox();
-const size=geo.boundingBox!.getSize(new T.Vector3());geo.scale(2/size.x,1/size.y,1.7/size.z);geo.translate(0,.44,0);
-mesh.material.side=T.DoubleSide;
-for(let z=240;z<2160;z+=80){
-const group=blocks.filter(b=>b.cliff===!!index&&b.z>=z&&b.z<z+80);if(!group.length)continue;
-const m=new T.InstancedMesh(geo,mesh.material,group.length);
-m.castShadow=m.receiveShadow=true;
-group.forEach((b,i)=>{const o=new T.Object3D();o.position.set(b.x,b.y,b.z);o.rotation.y=b.yaw;o.scale.set(b.r,b.h,b.r);o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,new T.Color().setScalar(.77+.21*Math.sin(b.x)))});
-scene.add(m);cells.push({m,x:0,z:z+40,range:index?520:265});
-}
-}))
+  await Promise.all(
+    [slab, crag].map(async (url, index) => {
+      const mesh = (await loader.loadAsync(url)).scene.children[0] as T.Mesh<
+        T.BufferGeometry,
+        T.MeshStandardMaterial
+      >;
+      const geo = mesh.geometry;
+      geo.center();
+      geo.computeBoundingBox();
+      const size = geo.boundingBox!.getSize(new T.Vector3());
+      geo.scale(2 / size.x, 1 / size.y, 1.7 / size.z);
+      geo.translate(0, 0.44, 0);
+      mesh.material.side = T.DoubleSide;
+      for (let z = 240; z < 2160; z += 80) {
+        const group = blocks.filter(
+          (b) => b.cliff === !!index && b.z >= z && b.z < z + 80,
+        );
+        if (!group.length) continue;
+        const m = new T.InstancedMesh(geo, mesh.material, group.length);
+        m.castShadow = m.receiveShadow = true;
+        group.forEach((b, i) => {
+          const o = new T.Object3D();
+          o.position.set(b.x, b.y, b.z);
+          o.rotation.y = b.yaw;
+          o.scale.set(b.r, b.h, b.r);
+          o.updateMatrix();
+          m.setMatrixAt(i, o.matrix);
+          m.setColorAt(i, new T.Color().setScalar(0.77 + 0.21 * Math.sin(b.x)));
+        });
+        scene.add(m);
+        cells.push({ m, x: 0, z: z + 40, range: index ? 520 : 265 });
+      }
+    }),
+  );
   return {
-    maps: maps.slice(0,4).map((t, i) => (i === 3 ? t : layers(t,i===0?maps[4]:undefined))),
+    maps: maps
+      .slice(0, 4)
+      .map((t, i) => (i === 3 ? t : layers(t, maps[4 + i]))),
     refresh(x: number, z: number, factor: number) {
       for (const c of cells)
         c.m.visible = (x - c.x) ** 2 + (z - c.z) ** 2 < (c.range * factor) ** 2;

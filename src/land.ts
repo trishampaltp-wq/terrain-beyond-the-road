@@ -1,5 +1,5 @@
-import {scree as gravelWindow} from "./scree.ts";
-import {blocks} from "./basin.ts";
+import { scree as gravelWindow } from "./scree.ts";
+import { blocks } from "./basin.ts";
 import { rangeLight, rangeGLSL, ledges, strataGLSL } from "./rangeLight.ts";
 import { rutMap, rutShader } from "./rutMap.ts";
 import { fractureShader } from "./geology.ts";
@@ -77,8 +77,9 @@ export function land(
   maps?: T.Texture[],
 ) {
   seed = 875;
-  for(const b of blocks) obstacles.add("rock",b.x,b.y,b.z,b.r,b.h,b.yaw);
-  const gravelCells=gravelWindow(scene);const shadeField = canopyField();
+  for (const b of blocks) obstacles.add("rock", b.x, b.y, b.z, b.r, b.h, b.yaw);
+  const gravelCells = gravelWindow(scene, soil);
+  const shadeField = canopyField();
   for (const a of sites) {
     if (a.kind < 2) shadeField.plant(a.x, a.z, a.h);
     if (a.kind === 2)
@@ -114,7 +115,7 @@ export function land(
    c=mix(c,hd/(1.+hd*.43),.37*smoothstep(.012,.21,d.y)*(1.-rainfall*.65));
  }
  vec2 q=d.xz/max(.07,d.y)*2.+vec2(time*.009,0.);
- float cloud=noise(q)*.54+noise(q*2.1)*.26+noise(q*5.)*.13+noise(q*13.)*.07;
+ float basinSky=smoothstep(160.,510.,cameraPosition.z)*(1.-rainfall)*(1.-dusk);c=mix(c,mix(vec3(.49,.64,.79),vec3(.042,.155,.43),smoothstep(.01,.47,d.y)),basinSky*.85);float cloud=-.141*basinSky+noise(q)*.54+noise(q*2.1)*.26+noise(q*5.)*.13+noise(q*13.)*.07;
  cloud+=rainfall*.32+.048*noise(q*27.)+.021*noise(q*62.)+.012*noise(q*133.);
  vec3 vapor=mix(vec3(.95,.94,.92),vec3(.99,.55,.35),dusk)*(1.-smoothstep(.57,.85,cloud)*.38);
  float mu=dot(d,normalize(solar));
@@ -487,7 +488,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
     soilBump=mix(soilBump,vec3(dunes.x,0.,dunes.y),loose);
     vec2 gritUV=groundUV*.52+mineral*.029;
     vec3 grit=mix(texture(soilColor,vec3(gritUV,4.)).rgb,texture(soilColor,vec3(mat2(.62,.78,-.78,.62)*gritUV*.81,4.)).rgb,smoothstep(.34,.65,breakup+.26*(channel-.5)));
-    vec3 pavement=mix(grit*vec3(.84,.83,.8),detailColor*.95,smoothstep(.028,.18,incline));
+    vec3 pavement=mix(mix(grit,vec3(dot(grit,vec3(.3,.6,.1))),.64)*vec3(1.45,1.23,1.03),detailColor*.95,smoothstep(.028,.18,incline));
     float trackDist=landField.z+3.7;
     float wear=worn(terrainPoint.xz,0.);
     float edge=trackDist+.53*(breakup-.5)+.39*(channel-.5)+.24*(grit.r-.4);
@@ -496,7 +497,12 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
     vec3 chalk=vec3(.46,.376,.282)*(.74+.43*channel+.27*grit.g);
     pavement=mix(pavement*vec3(.74,.70,.65),chalk,compacted);
     diffuseColor.rgb=mix(diffuseColor.rgb,pavement,biome.x*detailFade*.97);
-    soilBump*=1.63-.94*compacted;
+    vec3 sediment=texture(soilARM,vec3(gritUV,4.)).rgb;
+    vec2 ridges=texture(soilNormal,vec3(gritUV,4.)).xy*2.-1.;
+    float gritWeight=loose*(1.-.92*compacted);
+    soilBump=mix(soilBump,vec3(ridges.x,0.,ridges.y),gritWeight);
+    aridAO*=mix(1.,sediment.r,gritWeight);
+    soilRough=mix(soilRough,sediment.g,gritWeight);
   }
   vec3 tint=clamp(diffuseColor.rgb/max(vColor.rgb,vec3(.025)),vec3(.1),vec3(1.42));
   diffuseColor.rgb=mix(diffuseColor.rgb,detailColor*tint*(.55+.45*channels.r),.89*localDetail*(1.-biome.x));
@@ -526,7 +532,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
  float patchEdge=max(abs(terrainPoint.x-patchCenter.x),abs(terrainPoint.z-patchCenter.y));
  float farTrack=smoothstep(10.8,12.,patchEdge);
  float compression=min(.69,trailDepth*3.95);
- diffuseColor.rgb*=1.-compression*mix(.18,1.,farTrack);
+ diffuseColor.rgb*=1.-compression*mix(.18+.82*biome.x,1.,farTrack);
  aridAO*=1.-compression*.31;
  float sandMask=biome.x*localDetail;
  soilBump+=vec3(.84,0.,-.54)*(deposit-.5)*(.33*sandMask+.19*snowDetail*(1.-glazing));
@@ -1193,15 +1199,37 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
         turn,
       );
   }
-  const thorns=willow(), sage=batch(thorns,12000,false);
- for(let j=0;j<4400;j++){
- const z=305+hash(j,819)*1820,x=road(z)+(hash(j,262)>.5?-1:1)*(2.5+hash(j,599)**2*53);
- if(nearest(x,z).dist<2.55||noise(x,z,8)<.43||Math.abs(surface(x+1,z)-surface(x,z))>.56)continue;
- const w=.35+hash(j,33)*.85;
- for(let i=0;i<3;i++){const u=x+hash(j,i)*w,v=z+hash(i,j)*w;
- sage(u,surface(u,v)-.04,v,w,w*(.44+.49*hash(i+21,j)),w,i===0?0x565530:i===1?0x777345:0x978359,.78+hash(i,j)*.34,hash(j,i)*6.28)}
- }
- const twigs = thorns,
+  const thorns = willow(),
+    sage = batch(thorns, 12000, false);
+  for (let j = 0; j < 4400; j++) {
+    const z = 305 + hash(j, 819) * 1820,
+      x =
+        road(z) +
+        (hash(j, 262) > 0.5 ? -1 : 1) * (2.5 + hash(j, 599) ** 2 * 53);
+    if (
+      nearest(x, z).dist < 2.55 ||
+      noise(x, z, 8) < 0.43 ||
+      Math.abs(surface(x + 1, z) - surface(x, z)) > 0.56
+    )
+      continue;
+    const w = 0.35 + hash(j, 33) * 0.85;
+    for (let i = 0; i < 3; i++) {
+      const u = x + hash(j, i) * w,
+        v = z + hash(i, j) * w;
+      sage(
+        u,
+        surface(u, v) - 0.04,
+        v,
+        w,
+        w * (0.44 + 0.49 * hash(i + 21, j)),
+        w,
+        i === 0 ? 0x565530 : i === 1 ? 0x777345 : 0x978359,
+        0.78 + hash(i, j) * 0.34,
+        hash(j, i) * 6.28,
+      );
+    }
+  }
+  const twigs = thorns,
     shrubs = batch(twigs, 20400, false);
   for (let i = 0; i < 5100; i++) {
     const z = 720 - 3050 * hash(i, 280),
@@ -1441,7 +1469,8 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
     brush,
     update: (x: number, z: number, density = 1, reach = 1) => {
       update(x, z);
-      gravelCells(x,z,density);tracks?.update(x, z);
+      gravelCells(x, z, density);
+      tracks?.update(x, z);
       refine(x, z);
       for (const cell of clusters) {
         const dist = (cell.x - x) ** 2 + (cell.z - z) ** 2;
