@@ -173,6 +173,7 @@ export class Drive {
       if (k >= 0 && silkRoute.distance[k] < 196)
         z = -silkRoute.sample(silkRoute.chain[k]).s;
     }
+    if (id === 5 || id === 6) z = Math.max(-3669.99, z);
     z = Math.max(end + 15, Math.min(start - 15, z));
     const b = this.body;
     const x = branch(z, id);
@@ -184,7 +185,8 @@ export class Drive {
     );
     b.quaternion.setFromEuler(
       0,
-      Math.atan((branch(z + 1, id) - branch(z - 1, id)) / 2),
+      (id === 5 ? Math.PI : 0) +
+        Math.atan((branch(z + 1, id) - branch(z - 1, id)) / 2),
       0,
     );
     b.velocity.setZero();

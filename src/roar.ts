@@ -18,6 +18,7 @@ export function loopSamples(
 }
 export class RallyRoar {
   private bus: GainNode;
+  private tone: BiquadFilterNode;
   private loops: AudioBufferSourceNode[] = [];
   private levels: GainNode[] = [];
   private pressed = false;
@@ -30,7 +31,14 @@ export class RallyRoar {
     this.buffer = buffer;
     this.bus = ctx.createGain();
     this.bus.gain.value = 0;
-    this.bus.connect(output);
+    const bass = ctx.createBiquadFilter();
+    bass.type = "lowshelf";
+    bass.frequency.value = 145;
+    bass.gain.value = 2.3;
+    this.tone = ctx.createBiquadFilter();
+    this.tone.type = "lowpass";
+    this.tone.Q.value = 0.44;
+    this.bus.connect(bass).connect(this.tone).connect(output);
     for (const [a, b] of [
       [0.28, 2.96],
       [10.55, 12.48],
@@ -54,7 +62,14 @@ export class RallyRoar {
       this.levels.push(level);
     }
   }
-  update(active: boolean, rpm: number, load: number) {
+  update(
+    active: boolean,
+    rpm: number,
+    load: number,
+    grade = 0,
+    boost = 0,
+    drag = 0,
+  ) {
     const now = this.ctx.currentTime;
     this.bus.gain.setTargetAtTime(active ? 1 : 0, now, 0.024);
     if (!active) {
@@ -62,15 +77,25 @@ export class RallyRoar {
       return;
     }
     const spin = Math.max(0, Math.min(1, (rpm - 800) / 2500));
-    this.loops[0].playbackRate.setTargetAtTime(0.94 + 0.69 * spin, now, 0.08);
-    this.loops[1].playbackRate.setTargetAtTime(0.78 + 0.59 * spin, now, 0.09);
+    const strain = Math.min(
+      1,
+      load * (0.75 + 0.65 * Math.max(0, grade) + 0.24 * boost),
+    );
+    const overrun = (1 - load) * Math.min(1, drag / 180) * spin;
+    this.tone.frequency.setTargetAtTime(
+      1250 + 1900 * spin + 2800 * strain,
+      now,
+      0.085,
+    );
+    this.loops[0].playbackRate.setTargetAtTime(0.9 + 0.77 * spin, now, 0.08);
+    this.loops[1].playbackRate.setTargetAtTime(0.72 + 0.66 * spin, now, 0.09);
     this.levels[0].gain.setTargetAtTime(
       0.68 * (1 - 0.83 * spin) * (1 - 0.53 * load),
       now,
       0.06,
     );
     this.levels[1].gain.setTargetAtTime(
-      0.12 * spin + load * (0.45 + 0.29 * spin),
+      0.075 * spin + strain * (0.43 + 0.24 * spin) + 0.16 * overrun,
       now,
       0.08,
     );
@@ -78,12 +103,12 @@ export class RallyRoar {
       const src = this.ctx.createBufferSource(),
         env = this.ctx.createGain();
       src.buffer = this.buffer;
-      const rate = 0.95 + 0.18 * spin;
+      const rate = 0.89 + 0.29 * spin;
       src.playbackRate.value = rate;
       const end = now + 1.16 / rate;
       env.gain.setValueAtTime(0, now);
-      env.gain.linearRampToValueAtTime(0.78 * load, now + 0.09);
-      env.gain.setValueAtTime(0.65 * load, now + 0.46);
+      env.gain.linearRampToValueAtTime(0.46 * strain, now + 0.09);
+      env.gain.setValueAtTime(0.32 * strain, now + 0.46);
       env.gain.linearRampToValueAtTime(0, end - 0.01);
       src.connect(env).connect(this.bus);
       src.onended = () => {

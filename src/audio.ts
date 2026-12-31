@@ -66,7 +66,14 @@ export class Engine {
       load = d.engine.cut ? 0 : d.throttle * (0.74 + 0.26 * d.engine.boost),
       blend = Math.min(1, Math.max(0, (rpm - 900) / 1250));
     const truck = d.vehicle === "tempest" && !!this.roar;
-    this.roar?.update(truck, d.rpm, load);
+    this.roar?.update(
+      truck,
+      d.rpm,
+      load,
+      d.grade,
+      d.engine.boost,
+      d.engine.drag,
+    );
     const stock = truck ? 0.21 : 1;
     const shift = this.gear !== d.gear;
     this.gear = d.gear;

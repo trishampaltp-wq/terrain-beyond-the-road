@@ -472,6 +472,11 @@ const career = await expedition(
     if (color) cockpit.paint.color.set(color);
   },
 );
+if (location.hash === "#summit") {
+  career.cancel();
+  d.reset(-3494, 0);
+  hold = true;
+}
 if (location.hash === "#silk") {
   career.cancel();
   d.reset(-224, 4);
@@ -643,7 +648,7 @@ window.onkeydown = (e) => {
       break;
     case "KeyR":
       if (finished || !d.fuel) d.fuel = 0.86;
-      d.reset(finished ? 2100 : undefined);
+      d.reset();
       hold = true;
       finished = false;
       break;
@@ -819,13 +824,13 @@ function frame(now: number) {
   if (isTrail) classic.update(d, range, blink, cycle.beam, cycle.darkness);
   if (views.inside) cockpit.reflect(scene, now, d.vehicle);
   navigate();
-  if (-p.z >= finish && Math.abs(p.x - road(p.z)) < 5) finished = true;
+  finished = -p.z >= finish;
   $("distance").textContent = finished
     ? "5,600 m"
     : Math.max(0, Math.floor(2100 - p.z)) + " m";
-  $("camera").textContent = finished ? "R · Restart" : names[views.mode];
+  $("camera").textContent = finished ? "Follow amber posts" : names[views.mode];
   $("progress").textContent = finished
-    ? "SUMMIT REACHED"
+    ? "SUMMIT · TO AMBER DUNES"
     : !d.fuel
       ? "R · REFUEL"
       : "OF 5,600 M";
@@ -917,7 +922,8 @@ function frame(now: number) {
     firstFrame = false;
     $("boot").hidden = true;
     landing(
-      location.hash !== "#silk" &&
+      location.hash !== "#summit" &&
+        location.hash !== "#silk" &&
         location.hash !== "#drive" &&
         location.hash !== "#desert",
     );

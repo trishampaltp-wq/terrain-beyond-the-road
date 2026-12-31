@@ -18,12 +18,18 @@ export const iceBands = [
   [2818, 2827],
   [3467, 3491],
 ];
-export function icy(x: number, z: number) {
+export function iceMargin(x: number, z: number) {
   const s = -z + Math.sin(x * 1.4) * 0.84;
-  return (
-    iceBands.some(([from, to]) => s > from && s < to) &&
-    Math.abs(x - road(z)) < 3.42 + 0.37 * Math.cos(z * 0.73)
+  let inside = -Infinity;
+  for (const [a, b] of iceBands)
+    inside = Math.max(inside, Math.min(s - a, b - s));
+  return Math.min(
+    inside,
+    3.42 + 0.37 * Math.cos(z * 0.73) - Math.abs(x - road(z)),
   );
+}
+export function icy(x: number, z: number) {
+  return iceMargin(x, z) > 0;
 }
 export function materialAt(x: number, z: number, y = height(x, z)): Surface {
   const { dist, id } = nearest(x, z);

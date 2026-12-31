@@ -4,7 +4,6 @@ import {
   bendRadius,
   bendX,
   mergeZ,
-  returnLane,
   branch,
   silkRoute,
   forks,
@@ -15,7 +14,7 @@ import {
 export function routeTable() {
   const data = new Float32Array(2048 * 3 * (forks.length + 2) * 4);
   for (let id = 0; id <= forks.length + 1; id++) {
-    const sample = id === forks.length + 1 ? returnLane : branch;
+    const sample = branch;
     let last = sample(start, id),
       length = 0;
     for (let z = start; z >= end; z--) {
@@ -69,8 +68,9 @@ float worn(vec2 p,float fade){
    float station=atan(v.y,v.x)*${bendRadius}.;
    return .18*exp(-lane*lane/.23)+(.22+.064*fade*cos(station*31.4))*(1.-smoothstep(.115,.30,abs(lane)));
  }
+ if(p.y< -3560.){vec2 d=(p+vec2(270.,3560.))/vec2(270.,110.);float lane=length((d-normalize(d))*vec2(270.,110.))-.89;return .28*exp(-lane*lane/.087);}
  float w=routeWear(p,0,fade);
- if(p.y>${mergeZ}.)w=max(w,routeWear(p,${forks.length + 1},fade)*smoothstep(${mergeZ}.,${mergeZ + 32}.,p.y));
+ if(p.x<0.)w=max(w,routeWear(p,5,fade));
  ${forks.map((f, i) => `if(-p.y>${f.from}. && -p.y<${f.to}.)w=max(w,routeWear(p,${i + 1},fade)*smoothstep(0.,5.,min(-p.y-${f.from}.,${f.to}.+p.y)));`).join("\n")}
  return w;
 }`;

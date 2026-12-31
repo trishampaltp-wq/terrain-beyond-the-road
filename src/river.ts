@@ -6,7 +6,7 @@ import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import { road, waterY, surface } from "./terrain.ts";
 import { clock, night, sunVector, tyrePositions } from "./lighting.ts";
 
-import { iceBands, icy } from "./surfaces.ts";
+import { iceBands, iceMargin } from "./surfaces.ts";
 // Use one reflection target for widely separated crossings and frozen roads.
 export function reflectionSites() {
   return [
@@ -36,7 +36,9 @@ export function reflectionSites() {
       const edge =
         T.MathUtils.smoothstep(1 - (Math.abs(dz) * 2) / length, 0, 0.24) *
         T.MathUtils.smoothstep(8 - Math.abs(dx), 0, 3);
-      depth[i] = frozen ? (icy(wx, wz) ? 0.18 : 0) : Math.max(0, y - h) * edge;
+      depth[i] = frozen
+        ? 0.07 * T.MathUtils.smoothstep(iceMargin(wx, wz), -0.32, 0.46)
+        : Math.max(0, y - h) * edge;
       point
         .set(wx - x, frozen ? h + 0.018 - y : 0, dz)
         .applyAxisAngle(axis, -angle);

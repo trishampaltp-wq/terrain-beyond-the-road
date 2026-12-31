@@ -1,3 +1,4 @@
+import { iceBands } from "./surfaces.ts";
 import { mountainStream } from "./mountainStream.ts";
 import { gorge, winterScale } from "./terrain.ts";
 import { scree as gravelWindow } from "./scree.ts";
@@ -289,6 +290,21 @@ export function land(
         .replace(
           "#include <color_fragment>",
           `#include <color_fragment>
+ float glazing=0.;
+ if(terrainPoint.z< -2742. && terrainPoint.z> -3496.){
+ vec2 iceP=terrainPoint.xz;
+ float ib=-iceP.y+.84*sin(iceP.x*1.4);
+ float bandEdge=-9999.;
+ ${iceBands.map(([a, b]) => "bandEdge=max(bandEdge,min(ib-" + a + ".," + b + ".-ib));").join("\n")}
+ float row=2200.-iceP.y;
+ int idx=int(row);
+ float centre=mix(routeSample(idx,0).x,routeSample(idx+1,0).x,fract(row));
+ float edge=min(bandEdge,3.42+.37*cos(iceP.y*.73)-abs(iceP.x-centre));
+ float feather=max(.36,.82*fwidth(edge));
+ float chip=(texture2D(geology,iceP*.44).r-.5)*.18;
+ glazing=smoothstep(-feather,feather,edge+chip);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.125,.245,.34)*(.82+.24*texture2D(geology,iceP*.1).r),glazing);
+ }
  if(refined<.5&&all(lessThan(abs(terrainPoint.xz-patchCenter),vec2(${(detailWidth / 2 - 0.1).toFixed(2)})))) discard;
  diffuseColor.rgb*=1.-.56*texture2D(canopy,terrainPoint.xz/vec2(2048.,8192.)+.5).r;
  vec2 delta=terrainPoint.xz-carPose.xy;
@@ -389,13 +405,13 @@ export function land(
  float deposit=texture2D(geology,windCoord*vec2(.024,.128)+vec2(.09*channel,.21*breakup)).r;
  float gravelPocket=smoothstep(.46,.75,deposit*.57+.43*erosion-.12*slipFace);
  diffuseColor.rgb*=mix(vec3(1.),vec3(.66,.63,.62),biome.x*gravelPocket);
- diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.75,.84,.93),vec3(1.08,1.065,1.03),smoothstep(.23,.73,deposit)),cover*(1.-biome.z));
+ diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.75,.84,.93),vec3(1.08,1.065,1.03),smoothstep(.23,.73,deposit)),cover*(1.-glazing));
  diffuseColor.rgb=mix(diffuseColor.rgb,shale*(.62+.8*deposit),bluff*.63);
  float trailDepth=trackDepth(terrainPoint.xz);
  float splitDepth=cliffRelief(terrainPoint);
  float steep=smoothstep(.08,.38,incline)*(1.-cover);
  diffuseColor.rgb*=mix(1.,clamp(.7+.74*splitDepth,.32,1.15),steep);
- float glazing=smoothstep(.12,.88,biome.z);
+
  if(glazing>.001){float fissure=abs(sin(terrainPoint.x*1.8+terrainPoint.z*.53+sin(terrainPoint.z*2.1)*.47+sin(terrainPoint.x*9.)*.043));
  float vein=(1.-smoothstep(.0,.046,fissure))*closeUp;
  diffuseColor.rgb*=1.-.4*glazing;
@@ -760,7 +776,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
   boughs.computeVertexNormals();
   const canopy = batch(boughs, 8500, true, needles);
   const stalk = batch(tuft, 75000, false);
-  const marker = batch(new T.BoxGeometry(), 3000);
+  const marker = batch(new T.BoxGeometry(), 4000);
   for (let j = 0; j < 13500; j++) {
     const z = 128 - rand() * (128 - end);
     const route = forks.findIndex((f) => -z > f.from && -z < f.to) + 1;
@@ -860,30 +876,41 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
       z > (id ? -forks[id - 1].to : end + 5);
       z -= id ? 28 : 36
     )
-      for (const s of id ? [forks[id - 1].side] : [-1, 1]) {
-        const x =
-            branch(z, id) +
-            s *
-              (id === 4
-                ? 4.3 *
-                  Math.hypot(1, (branch(z + 1, id) - branch(z - 1, id)) * 0.5)
-                : id
-                  ? 2.9
-                  : 3.65 * winterScale(z)),
-          y = surface(x, z);
-        marker(x, y + 0.39, z, 0.13, 0.98, 0.13, 0xe4d9bc);
-        marker(x, y + 0.72, z, 0.14, 0.22, 0.14, 0x292a27);
-        marker(
-          x,
-          y + 0.72,
-          z + 0.074,
-          0.09,
-          0.115,
-          0.02,
-          id ? 0x35e5d3 : 0xef5821,
-        );
-      }
+      if (z >= -3560)
+        for (const s of id ? [forks[id - 1].side] : [-1, 1]) {
+          const x =
+              branch(z, id) +
+              s *
+                (id === 4
+                  ? 4.3 *
+                    Math.hypot(1, (branch(z + 1, id) - branch(z - 1, id)) * 0.5)
+                  : id
+                    ? 2.9
+                    : 3.65 * winterScale(z)),
+            y = surface(x, z);
+          marker(x, y + 0.39, z, 0.13, 0.98, 0.13, 0xe4d9bc);
+          marker(x, y + 0.72, z, 0.14, 0.22, 0.14, 0x292a27);
+          marker(
+            x,
+            y + 0.72,
+            z + 0.074,
+            0.09,
+            0.115,
+            0.02,
+            id ? 0x35e5d3 : 0xef5821,
+          );
+        }
 
+  for (let z = -3669; z < 2035; z += z < -3559 ? 5 : 29) {
+    for (const id of z < -3560 ? [6, 5] : [5]) {
+      const x =
+        branch(z, id) +
+        (id === 5 ? -1 : 1) *
+          5.5 *
+          Math.hypot(1, (branch(z + 1, id) - branch(z - 1, id)) * 0.5);
+      marker(x, surface(x, z) + 0.61, z, 0.23, 1.32, 0.23, 0xf5a13d);
+    }
+  }
   // Reflective stakes mark the desert track through the dune field.
   for (let z = 150; z < 2160; z += 180) {
     const x = road(z) + 4.5,
@@ -973,7 +1000,8 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
     const h = r * (0.35 + rand() * 0.7),
       yaw = rand() * 6;
     const clear = z <= 1880 || nearest(x, z).dist > 4.2 + r;
-    if (clear) obstacles.add("rock", x, y - 0.045, z, r, h, yaw);
+    if (clear && nearest(x, z).dist > r + 3.7)
+      obstacles.add("rock", x, y - 0.045, z, r, h, yaw);
     // Scatter small fragments without advancing the obstacle random stream.
     if (clear && r > 0.44)
       for (let i = 0; i < 4; i++) {
@@ -995,7 +1023,8 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
         );
       }
     const shade = 0.55 + rand() * 0.46;
-    if (clear) rust(x, y - 0.045, z, r, h, r * 0.85, 0x89796e, shade, yaw);
+    if (clear && nearest(x, z).dist > r + 3.7)
+      rust(x, y - 0.045, z, r, h, r * 0.85, 0x89796e, shade, yaw);
     for (let k = 0; k < 5; k++) {
       const xx = x + rand() * 4 - 2,
         zz = z + rand() * 4 - 2;

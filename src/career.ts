@@ -89,7 +89,7 @@ export function decode(raw: string): Save {
     a.z > 2200 ||
     !Number.isInteger(a.path) ||
     a.path < 0 ||
-    a.path > 4 ||
+    a.path > 6 ||
     !Array.isArray(a.routes) ||
     !Array.isArray(a.upgrades) ||
     !a.paint ||

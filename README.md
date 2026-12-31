@@ -1,4 +1,10 @@
 # PROJECT TERRAIN — Beyond the Road
+## v1.5.20 Summit Road to Amber Dunes
+
+Open #summit and follow the amber posts left around the summit and down the western road. Use #silk for the 21 hairpins. The ice edge now follows distance from the road and ice bands per pixel. Tempest (9) varies the recorded engine mix with hill load, boost and engine braking. The recording stays local.
+
+All 132 tests passed including the full crossing with scenery, Falcon Peak and the Amber loop. Chrome at native 1080p averaged 28 FPS at Ice Shelf and 37 FPS at the summit in short driving samples. Next profile the snow rendering and streaming stalls before claiming stable 60 FPS. Previous checkpoint 4beaf37.
+
 ## v1.5.19 Silk Pass • 1000 m ascent
 
 Open #silk or choose Silk Pass • Hairpins. The 12.51 km branch climbs 1000 m from the lower junction to bend 11 over 6.26 km, then descends to the existing northern junction. There are 21 hairpins and two extra travel choices at bend 6 and the summit. Use G for low range. The climb uses distance along the road, with graded shoulders, an updated bend counter, arc-length recovery and shoulder markers. Vehicle parameters are unchanged.

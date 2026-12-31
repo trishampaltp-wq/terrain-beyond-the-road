@@ -1,3 +1,4 @@
+import { west, westOffset, saddleHeight, crestZ, crestX } from "./west.ts";
 import { silkPath } from "./silk.ts";
 import { massif } from "./massif.ts";
 export const start = 2200,
@@ -29,6 +30,7 @@ export const stops = [
   { name: "Snow Switchbacks", s: 2910, id: 0 },
   { name: "Silk Pass • Halfway up", s: 440, id: 4 },
   { name: "Silk Pass • Summit", s: 620, id: 4 },
+  { name: "Summit Road • Amber descent", s: 3494, id: 0 },
 ];
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const smooth = (v: number) => {
@@ -68,6 +70,8 @@ export function loopDistance(x: number, z: number) {
   return Math.min(Math.abs(x - road(z)), Math.abs(x - returnLane(z)));
 }
 export function road(z: number): number {
+  if (z < crestZ) return 0;
+  if (z < -3500) return road(-3500) * (1 - smooth((-z - 3500) / 47));
   if (z > 2105) {
     const t = Math.min(1, (z - 2105) / 35);
     const slope = (road(2105) - road(2104.99)) * 100;
@@ -117,6 +121,8 @@ function silkDistance(x: number, s: number) {
 }
 export function branch(z: number, id: number) {
   if (!id) return road(z);
+  if (id === 5) return west(z);
+  if (id === 6) return crestX(z);
   if (id === 4) return silkRoute.xAt(-z);
   const f = forks[id - 1],
     u = clamp((-z - f.from) / (f.to - f.from));
@@ -146,6 +152,12 @@ export function nearest(x: number, z: number) {
       id = i + 1;
       dist = d;
     }
+  }
+  if (z < crestZ) return { id: x < -270 ? 5 : 6, dist: westOffset(x, z) };
+  if (z < 2140 && x < 0) {
+    const d = westOffset(x, z);
+    if ((d < dist || (z > 2030 && d <= dist)) && d < 26)
+      return { dist: d, id: 5 };
   }
   return { dist, id };
 }
@@ -420,6 +432,7 @@ export function height(x: number, z: number) {
     y +=
       Math.min(460, rim) *
       (0.32 + noise(x, z, 130) * 0.8 + noise(x, z, 40) * 0.19);
+  if (z > mergeZ && x < -32 && z < 2080) y = saddleHeight(x,z,y);
   if (z > mergeZ && z < 2184) {
     const d = loopDistance(x, z);
     const roadbed =
@@ -438,7 +451,10 @@ export function height(x: number, z: number) {
       cut * smooth((z - mergeZ) / 36) * (1 - smooth((d - 5) / 15)),
     );
   }
-  return y + massif(x, z, noise) * smooth((y - 115) / 55);
+  const original = y + massif(x, z, noise) * smooth((y - 115) / 55);
+  return z < -3495 || (x < -32 && z <= mergeZ)
+    ? saddleHeight(x, z, original)
+    : original;
 }
 export function surface(x: number, z: number) {
   const a = Math.floor(x),

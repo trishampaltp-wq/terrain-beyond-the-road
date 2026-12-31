@@ -64,7 +64,6 @@ export function sampleTile(tx: number, tz: number, step: number, width = span) {
           (wet ? 0.39 : 1) *
             (id ? [0.31, 0.212, 0.135] : [0.54, 0.384, 0.238])[c] +
           snow * 0.16;
-        const icyColor = [0.125, 0.245, 0.34][c] * (0.82 + seed * 0.24);
         const alpine =
           (base * (1 - road) +
             (gravel * (1 - snow) + [0.47, 0.58, 0.69][c] * snow) * road) *
@@ -86,9 +85,7 @@ export function sampleTile(tx: number, tz: number, step: number, width = span) {
         colors[k + c] =
           id === 3 && dist < 3.75 && y < 244
             ? [0.29, 0.245, 0.19][c] * mottling
-            : ice
-              ? icyColor
-              : alpine * (1 - sand) + sand * dune;
+            : alpine * (1 - sand) + sand * dune;
       }
     }
   return { pos, colors, climate, field };

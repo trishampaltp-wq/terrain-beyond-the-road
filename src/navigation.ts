@@ -40,37 +40,39 @@ export function navigation(d: Drive, jump: (s: number, id: number) => void) {
       s = -z;
     const { dist, id } = nearest(x, z);
     const name =
-      id !== 4 && s >= 600 && s <= 930 && Math.abs(x - branch(z, 0)) < 90
-        ? "Cedar Hollow"
-        : z > 1190 && z < 1720
-          ? "Rustback Ridge"
-          : id === 1 && s >= 300 && s <= 560
-            ? "Timberline Pass"
-            : id === 3 && s > 1740 && s < 1840
-              ? "Falcon Summit"
-              : z > 1200
-                ? "Amber Dunes"
-                : z > 595
-                  ? "Red Canyon"
-                  : z > 245
-                    ? "Dry Wash"
-                    : dist > 14
-                      ? "Backcountry"
-                      : id
-                        ? forks[id - 1].name
-                        : s < 680
-                          ? "Karu Pass"
-                          : s < 1000
-                            ? "Pine Basin"
-                            : s < 1210
-                              ? "Glacial Ford"
-                              : s < 2550
-                                ? "Eagle Valley"
-                                : s < 2830
-                                  ? "Snowline"
-                                  : s < 3450
-                                    ? "Snow Switchbacks"
-                                    : "Summit Road";
+      id >= 5
+        ? "Amber descent"
+        : id !== 4 && s >= 600 && s <= 930 && Math.abs(x - branch(z, 0)) < 90
+          ? "Cedar Hollow"
+          : z > 1190 && z < 1720
+            ? "Rustback Ridge"
+            : id === 1 && s >= 300 && s <= 560
+              ? "Timberline Pass"
+              : id === 3 && s > 1740 && s < 1840
+                ? "Falcon Summit"
+                : z > 1200
+                  ? "Amber Dunes"
+                  : z > 595
+                    ? "Red Canyon"
+                    : z > 245
+                      ? "Dry Wash"
+                      : dist > 14
+                        ? "Backcountry"
+                        : id
+                          ? forks[id - 1].name
+                          : s < 680
+                            ? "Karu Pass"
+                            : s < 1000
+                              ? "Pine Basin"
+                              : s < 1210
+                                ? "Glacial Ford"
+                                : s < 2550
+                                  ? "Eagle Valley"
+                                  : s < 2830
+                                    ? "Snowline"
+                                    : s < 3450
+                                      ? "Snow Switchbacks"
+                                      : "Summit Road";
     const next = id
       ? undefined
       : forks.find((f) => s > f.from - 90 && s < f.from + 12);
@@ -129,14 +131,24 @@ export function navigation(d: Drive, jump: (s: number, id: number) => void) {
       for (let j = 0; j <= 400; j += route === 4 ? 0.35 : 2) {
         const b = z + (j - 242) / 1.15;
         if (!route && b > bendZ) break;
+        if (b < -3670) continue;
         if (route && (-b < forks[route - 1].from || -b > forks[route - 1].to))
           continue;
-        ctx.lineTo(px(branch(b, route)), j);
+        ctx.lineTo(px(branch(b, !route && b < -3560 ? 6 : route)), j);
       }
       ctx.lineWidth = route ? 6 : 9;
       ctx.strokeStyle = route ? "#4ce4cb" : "#ffac60";
       ctx.stroke();
     }
+    ctx.beginPath();
+    for (let j = 0; j <= 400; j++) {
+      const b = z + (j - 242) / 1.15;
+      if (b < -3670 || b > 2140) continue;
+      ctx.lineTo(px(branch(b, 5)), j);
+    }
+    ctx.strokeStyle = "#ffac60";
+    ctx.lineWidth = 8;
+    ctx.stroke();
     if (z > mergeZ - 180) {
       ctx.beginPath();
       ctx.arc(px(bendX), py(bendZ), bendRadius * 1.15, 0, Math.PI);
