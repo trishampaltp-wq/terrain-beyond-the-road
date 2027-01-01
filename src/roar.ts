@@ -28,7 +28,11 @@ export class RallyRoar {
   private firing: OscillatorNode;
   private ctx: AudioContext;
 
-  constructor(ctx: AudioContext, buffer: AudioBuffer, output: AudioNode) {
+  constructor(
+    ctx: AudioContext,
+    buffer: AudioBuffer | null,
+    output: AudioNode,
+  ) {
     this.ctx = ctx;
 
     this.bus = ctx.createGain();
@@ -41,28 +45,29 @@ export class RallyRoar {
     this.tone.type = "lowpass";
     this.tone.Q.value = 0.44;
     this.bus.connect(bass).connect(this.tone).connect(output);
-    for (const [a, b] of [
-      [0.36, 1.56],
-      [3.65, 4.24],
-    ]) {
-      const data = loopSamples(
-        buffer.getChannelData(0),
-        buffer.sampleRate,
-        a,
-        b,
-      );
-      const clip = ctx.createBuffer(1, data.length, buffer.sampleRate);
-      clip.getChannelData(0).set(data);
-      const src = ctx.createBufferSource(),
-        level = ctx.createGain();
-      src.buffer = clip;
-      src.loop = true;
-      level.gain.value = 0;
-      src.connect(level).connect(this.bus);
-      src.start();
-      this.loops.push(src);
-      this.levels.push(level);
-    }
+    if (buffer)
+      for (const [a, b] of [
+        [0.36, 1.56],
+        [3.65, 4.24],
+      ]) {
+        const data = loopSamples(
+          buffer.getChannelData(0),
+          buffer.sampleRate,
+          a,
+          b,
+        );
+        const clip = ctx.createBuffer(1, data.length, buffer.sampleRate);
+        clip.getChannelData(0).set(data);
+        const src = ctx.createBufferSource(),
+          level = ctx.createGain();
+        src.buffer = clip;
+        src.loop = true;
+        level.gain.value = 0;
+        src.connect(level).connect(this.bus);
+        src.start();
+        this.loops.push(src);
+        this.levels.push(level);
+      }
     // Continuous combustion harmonics hold pitch through throttle changes.
     this.firing = ctx.createOscillator();
     this.firing.setPeriodicWave(
@@ -103,6 +108,12 @@ export class RallyRoar {
       now,
       0.085,
     );
+    this.levels[this.levels.length - 1].gain.setTargetAtTime(
+      0.025 + 0.105 * strain + 0.04 * overrun,
+      now,
+      0.04,
+    );
+    if (!this.loops.length) return;
     this.loops[0].playbackRate.setTargetAtTime(pitch, now, 0.08);
     this.loops[1].playbackRate.setTargetAtTime(0.51 * pitch, now, 0.09);
     this.levels[0].gain.setTargetAtTime(
@@ -114,11 +125,6 @@ export class RallyRoar {
       0.075 * spin + strain * (0.34 + 0.15 * spin) + 0.16 * overrun,
       now,
       0.08,
-    );
-    this.levels[2].gain.setTargetAtTime(
-      0.025 + 0.105 * strain + 0.04 * overrun,
-      now,
-      0.04,
     );
   }
 }

@@ -1,4 +1,4 @@
-import { RallyRoar } from "./roar.ts";
+import { RallyRoar, roarPitch } from "./roar.ts";
 const rally = import.meta.glob<string>("../assets/tempest.mp3", {
   eager: true,
   query: "?inline",
@@ -45,7 +45,10 @@ export class Engine {
       source.start();
       this.layers.push({ source, gain });
     }
-    if (!rally) return;
+    if (!rally) {
+      this.roar = new RallyRoar(ctx, null, this.filter);
+      return;
+    }
     try {
       const decoded = await ctx.decodeAudioData(
         await (await fetch(rally)).arrayBuffer(),
@@ -62,7 +65,10 @@ export class Engine {
   update(d: Drive, inside: boolean) {
     if (!this.ctx || this.layers.length !== 3) return;
     const now = this.ctx.currentTime;
-    const rpm = d.rpm * d.engine.spec.pitch,
+    const rpm =
+        !rally && d.vehicle === "tempest"
+          ? 850 * roarPitch(d.rpm)
+          : d.rpm * d.engine.spec.pitch,
       load = d.engine.cut ? 0 : d.throttle * (0.74 + 0.26 * d.engine.boost),
       blend = Math.min(1, Math.max(0, (rpm - 900) / 1250));
     const truck = d.vehicle === "tempest" && !!this.roar;
@@ -74,7 +80,7 @@ export class Engine {
       d.engine.boost,
       d.engine.drag,
     );
-    const stock = truck ? 0.21 : 1;
+    const stock = truck ? (rally ? 0.21 : 0.68) : 1;
     const shift = this.gear !== d.gear;
     this.gear = d.gear;
     const [base, power, exhaust] = this.layers;

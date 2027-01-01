@@ -2,7 +2,7 @@
 
 ## v1.5.23 — Tempest acceleration and lower mountain forest
 
-Tempest now blends short steady engine samples with continuous firing harmonics. Pitch follows RPM through shifts without replaying throttle bursts. The local recording stays outside Git. Source builds without it use the standard engine.
+Tempest now blends short steady engine samples with continuous firing harmonics. Pitch follows RPM through shifts without replaying throttle bursts. The local recording stays outside Git. Public builds without the recording use synthesized firing harmonics and RPM-scaled standard layers.
 Lower Silk Pass gains denser groves, two crossed images per distant fir and 14-tier crowns near the road. A four-second Chrome drive at native 1080p averaged 105 FPS (104 before), with a 10.6 ms p95 frame time. Longer runs across other routes remain unverified.
 
 ## v1.5.22 — Tyre response and Silk Pass
