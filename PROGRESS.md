@@ -1,5 +1,15 @@
 # Progress
 
+## v1.5.22 — Tyre response and Silk Pass
+
+The 33 turns now vary in approach, apex, width and exit. The pass covers 16.66 km with a 1,000 m ascent. New roadside grass follows the curved shoulders and bends down in tyre grooves. Use #silk to drive, #loops to see the route or #drive for Glacial Ford.
+
+Rolling tyres displace grass and gravel more deeply. Ice and rocky terrain take shallow scuffs while solid boulder colliders stay rigid. Expanding the rut table to the east keeps marks visible on the upper pass. The existing terrain save format is unchanged and browser storage limits still apply.
+
+Peak engine torque in Nm is 483 for Classic, 428 for Briar, 626 for Atlas, 704 for Pickup and 1,402 for Tempest. Steering responds faster and allows more lock at low speed. Tread grip improves most on grass and gravel while ice remains slippery.
+
+134 tests passed, including the full simulated pass without collisions. Chrome recorded 1,825 deformed samples on a gravel-to-grass run, up to 46 mm deep. A short 1920×1080 Silk Pass drive averaged 104.5 FPS with a 14.9 ms 95th-percentile frame time. This is not a sustained all-biome measurement. Previous checkpoint 9eedb65. Next test prolonged driving and storage use.
+
 ## v1.5.21 — Silk Pass across two ridges
 
 The 16.48 km pass climbs 1,000 m from the lower junction. Sixteen green-to-snow hairpins lead to the summit turn, followed by sixteen bends down the other flank. The fitted hillside, wheel paths, recovery and map use the same route. The new trunk relief and higher-resolution needle textures are generated locally.

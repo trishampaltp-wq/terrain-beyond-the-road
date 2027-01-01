@@ -7,7 +7,7 @@ const metres = 32,
   side = metres * density,
   width = side + 1,
   area = width * width;
-const columns = 64,
+const columns = 96,
   rows = 256,
   capacity = 256;
 export function rutMap(soil: Soil) {
@@ -28,7 +28,7 @@ export function rutMap(soil: Soil) {
       tz = Math.floor(j / side);
     for (let x = tx; x >= tx - Number(i % side === 0); x--)
       for (let z = tz; z >= tz - Number(j % side === 0); z--) {
-        if (x < -32 || x >= 32 || z < -128 || z >= 128) continue;
+        if (x < -32 || x >= columns - 32 || z < -128 || z >= 128) continue;
         const key = x + 32 + columns * (z + 128);
         let page = pages.get(key);
         if (!page) {
@@ -98,7 +98,7 @@ uniform highp sampler2DArray rutDepth;
 uniform sampler2D rutIndex;
 float trackDepth(vec2 p){
  vec2 tile=floor(p/32.);
- float layer=floor(texture2D(rutIndex,(tile+vec2(32.5,128.5))/vec2(64.,256.)).r*255.+.5);
+ float layer=floor(texture2D(rutIndex,(tile+vec2(32.5,128.5))/vec2(96.,256.)).r*255.+.5);
  if(layer<.5)return 0.;
  vec2 uv=((p-32.*tile)*6.+.5)/193.;
  return texture(rutDepth,vec3(uv,layer)).r;

@@ -6,7 +6,7 @@ const limit: Partial<Record<Surface, number>> = {
   Dune: 0.17,
   Snow: 0.065,
   Powder: 0.19,
-  Grass: 0.025,
+  Grass: 0.053,
   Ford: 0.055,
 };
 const key = (i: number, j: number) => i * 131072 + j;
@@ -76,11 +76,13 @@ export class Soil {
     sideSpeed = 0,
   ) {
     // Rolling loads settle loose gravel. Lateral slip cuts deeper grooves.
+    const rolling = Math.min(1, (Math.abs(speed) + scrub) / 0.8);
     const max =
-      s === "Gravel"
-        ? (0.014 + 0.008 * Math.min(1, scrub / 2)) *
-          Math.min(1, (Math.abs(speed) + scrub) / 1.4)
-        : limit[s];
+      s === "Ice" || s === "Rock"
+        ? (s === "Ice" ? 0.004 : 0.0025) * rolling
+        : s === "Gravel"
+          ? (0.02 + 0.002 * Math.min(1, scrub / 2)) * rolling
+          : limit[s];
     if (!max || load <= 0) return 0;
     // A loaded footprint settles toward bearing equilibrium. Shear excavates deeper soil.
     const force = Math.min(1.45, Math.sqrt(load / 4800)),
@@ -118,6 +120,7 @@ export class Soil {
           this.revision++;
         }
       }
+    if (s === "Rock" || s === "Ice") return 0;
     return Math.min(1, this.depth(x, z) / (s === "Gravel" ? 0.022 : max));
   }
   encode() {

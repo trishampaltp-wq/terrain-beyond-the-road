@@ -1,3 +1,4 @@
+import { rutShader, type rutMap } from "./rutMap.ts";
 import * as T from "three";
 import { surface } from "./terrain.ts";
 import {
@@ -17,6 +18,7 @@ export function foliageMaterial(
   grass = false,
   forest = false,
   shrub = false,
+  tracks?: ReturnType<typeof rutMap> | null,
 ) {
   const before = mat.onBeforeCompile,
     key = mat.customProgramCacheKey();
@@ -66,6 +68,20 @@ export function foliageMaterial(
  transformed+=transpose(mat3(instanceMatrix))*push/vec3(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),dot(instanceMatrix[1].xyz,instanceMatrix[1].xyz),dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz));
  #include <project_vertex>`,
       );
+    if (grass && tracks) {
+      s.uniforms.rutIndex = { value: tracks.index };
+      s.uniforms.rutDepth = { value: tracks.relief };
+      s.vertexShader =
+        rutShader +
+        s.vertexShader.replace(
+          "vec3 leaf=",
+          `
+        float crush=smoothstep(.009,.084,trackDepth(instanceMatrix[3].xz));
+        transformed.y=mix(transformed.y,-.51,crush);
+        transformed.x+=.21*crush*(position.y+.5);
+        vec3 leaf=`,
+        );
+    }
     s.fragmentShader =
       "varying float dryTip; uniform vec3 sunDir;uniform float leafLight,leafNight;\n" +
       s.fragmentShader.replace(

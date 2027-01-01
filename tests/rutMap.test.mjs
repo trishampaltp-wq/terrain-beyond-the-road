@@ -10,7 +10,8 @@ test("rut depth survives tile edges, camera travel, save and clearing", () => {
   mark();
   gpu.update(-32, 10);
   const sample = (tx, tz, i, j) => {
-    const layer = gpu.index.image.data[tx + 32 + (tz + 128) * 64];
+    const layer =
+      gpu.index.image.data[tx + 32 + (tz + 128) * gpu.index.image.width];
     return gpu.relief.image.data[layer * 193 ** 2 + j * 193 + i];
   };
   const depth = sample(-1, 2, 0, 0);
@@ -37,7 +38,35 @@ test("more than 255 marked pages reload as the camera moves", () => {
   gpu.update(0, 0);
   const map = gpu.index.image.data;
   assert.equal(map.filter(Boolean).length, 255);
-  assert.ok(map[32 + 128 * 64]);
+  assert.ok(map[32 + 128 * gpu.index.image.width]);
   gpu.update(610, 610);
-  assert.ok(map[51 + 147 * 64]);
+  assert.ok(map[51 + 147 * gpu.index.image.width]);
+});
+
+test("loaded tyres deform each surface and upload beyond the old eastern boundary", () => {
+  for (const type of [
+    "Gravel",
+    "Grass",
+    "Ice",
+    "Rock",
+    "Snow",
+    "Powder",
+    "Sand",
+    "Dune",
+    "Ford",
+  ]) {
+    const soil = new Soil(),
+      gpu = rutMap(soil);
+    for (let i = 0; i < 12; i++)
+      soil.press(1610, -620, type, 4800, 5, 0, 1 / 120);
+    gpu.update(1610, -620);
+    const slot = gpu.index.image.data[82 + 108 * gpu.index.image.width];
+    assert.ok(soil.depth(1610, -620) > 0 && slot > 0, type);
+    assert.ok(
+      gpu.relief.image.data[slot * 193 ** 2 + 120 * 193 + 60] > 0,
+      type,
+    );
+    gpu.index.dispose();
+    gpu.relief.dispose();
+  }
 });

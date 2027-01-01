@@ -362,7 +362,18 @@ export class Chassis extends RaycastVehicle {
           : t.surface === "Rock"
             ? 1 + 0.55 * (this.spec.looseGrip - 1)
             : 1;
-        const mu = compounds[t.surface].mu * this.condition * bite;
+        // Siped all-terrain tread. Small gains on ice, larger on turf and loose stone.
+        const tread =
+          t.surface === "Ice"
+            ? 1.025
+            : t.surface === "Grass"
+              ? 1.18
+              : t.surface === "Gravel"
+                ? 1.11
+                : t.surface === "Rock"
+                  ? 1.055
+                  : 1.085;
+        const mu = compounds[t.surface].mu * this.condition * bite * tread;
         t.grip =
           mu *
           t.load *
@@ -391,7 +402,7 @@ export class Chassis extends RaycastVehicle {
       }
       const compound = compounds[t.surface];
       const lateral =
-        -Math.min(48000 * this.spec.footprint, 9 * t.load) *
+        -Math.min(51000 * this.spec.footprint, 9.6 * t.load) *
         t.alpha *
         compound.stiff;
       return { t, w, v, compound, lateral, p, forward, right, r: w.radius };

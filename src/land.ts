@@ -569,8 +569,8 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
    vec3 alpine=mix(lane,hillside,soilEdge)*(.65+.7*channel)*(.74+.5*breakup);
    diffuseColor.rgb=mix(diffuseColor.rgb,alpine,silk*mix(.81,.55,closeUp));
  }
- float compression=mix(min(.69,trailDepth*3.95),.32*(1.-exp(-trailDepth*4.)),biome.x);
- diffuseColor.rgb*=1.-compression*mix(.18+.82*biome.x,1.,farTrack);
+ float compression=mix(.57*(1.-exp(-trailDepth*12.)),.42*(1.-exp(-trailDepth*6.)),biome.x);
+ diffuseColor.rgb*=1.-compression*mix(.86,1.,farTrack);
  aridAO*=1.-compression*.31;
  float sandMask=biome.x*localDetail;
  soilBump+=vec3(.84,0.,-.54)*(deposit-.5)*(.33*sandMask+.19*snowDetail*(1.-glazing));
@@ -1105,7 +1105,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
   }
   // Patchy understory along the road verge. Keep the collider seed independent.
   seed = 4521;
-  const verge = batch(tuft, 22000, false);
+  const verge = batch(tuft, 90000, false);
   for (let j = 0; j < 3300; j++) {
     const z = 2140 - rand() * 4700,
       x = road(z) + (rand() < 0.5 ? -1 : 1) * (4.6 + rand() ** 2 * 18);
@@ -1469,6 +1469,51 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
       }
     }
   });
+  // Follow the surveyed tangent rather than offsetting by world X on hairpins.
+
+  function plantEdge(
+    x: number,
+    z: number,
+    nx: number,
+    nz: number,
+    i: number,
+    edge: number,
+  ) {
+    const side = i % 2 ? 1 : -1;
+    const r = side * (edge + 0.25 + 1.7 * hash(i, 801) ** 2);
+    const a = x + nx * r,
+      b = z + nz * r;
+    const damp = noise(a, b, 9) * 0.7 + noise(a, b, 2.5) * 0.3;
+    if (damp < 0.24 || nearest(a, b).dist < edge - 0.25) return;
+    const y = surface(a, b);
+    if (y > 610 || Math.abs(height(a + 0.7, b) - y) > 0.91) return;
+    const dry = b > 200;
+    const h = (0.12 + 0.32 * hash(i, 802)) * (0.55 + damp) * (dry ? 0.58 : 1);
+    verge(
+      a,
+      y + h * 0.36,
+      b,
+      0.47,
+      h,
+      0.47,
+      dry ? 0xb9a66d : i % 3 ? 0x879344 : 0x9b9849,
+      0.7 + hash(i, 803) * 0.42,
+      i * 2.4,
+    );
+  }
+  for (let i = 0; i < 68000; i++) {
+    if (i < 46500) {
+      const m = hash(i, 805) * silkRoute.length;
+      const a = silkRoute.sample(m),
+        b = silkRoute.sample(m + 1);
+      plantEdge(a.x, -a.s, b.s - a.s, b.x - a.x, i, 3.15);
+    } else {
+      const z = 2070 - hash(i, 806) * 4650,
+        t = road(z + 0.5) - road(z - 0.5),
+        k = Math.hypot(1, t);
+      plantEdge(road(z), z, 1 / k, -t / k, i, 3.85);
+    }
+  }
   // Split instancing by position so the GPU can skip whole valleys.
   const brush = new Brush();
   for (const batch of batches) {
@@ -1484,6 +1529,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
         batch.geometry === tuft,
         batch.geometry === woodsGeometry,
         batch.geometry === twigs,
+        tracks,
       );
     const cellSize =
       batch.geometry === tuft || batch.geometry === twigs
@@ -1499,7 +1545,15 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
       if (batch.geometry === tuft) {
         const x = matrix.elements[12],
           z = matrix.elements[14];
-        if (z < 90) {
+        if (
+          z < 90 &&
+          !(
+            x > 105 &&
+            z > -1240 &&
+            matrix.elements[13] < 610 &&
+            nearest(x, z).dist < 6
+          )
+        ) {
           const moisture =
             0.52 +
             0.22 * Math.sin(x * 0.24 + z * 0.37) +

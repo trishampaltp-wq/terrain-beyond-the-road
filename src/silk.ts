@@ -47,8 +47,10 @@ export function silkPath(trunk: (z: number) => number) {
         w = Math.sin(Math.PI * t) ** 2;
       const shift =
         w *
-        (18 * Math.sin(5 * t + seed * 1.8) +
-          7 * Math.sin(10 * t + seed * 0.75));
+        ((15 + 7 * Math.cos(seed)) *
+          Math.sin((4 + 1.6 * Math.sin(seed)) * t + seed * 1.8) +
+          8 * Math.sin(10 * t + seed * 0.75) +
+          3 * Math.cos(17 * t + seed));
       add(a.x + dx * ease(t) + shift, a.s + ds * t);
     }
   }
@@ -71,7 +73,15 @@ export function silkPath(trunk: (z: number) => number) {
     const out = i < 16,
       j = out ? i : 32 - i,
       side = (i % 2 ? -1 : 1) * (out ? 1 : -1);
-    const r = 18 + 5 * Math.cos(i * 1.73);
+    // Long, tight and off-centre tips follow different shoulders of the ridge.
+    const r = [
+      22, 17, 26, 18, 21, 15, 23, 17, 21, 19, 27, 16, 23, 17, 21, 18, 16, 19,
+      24, 16, 20, 26, 17, 21, 15, 25, 18, 22, 17, 24, 19, 16, 22,
+    ][i];
+    const reach = 0.91 + 0.23 * Math.sin(2.39 * i + 0.5);
+    const apex = 0.21 * Math.sin(1.84 * i + 0.36);
+    const shoulder = 12 * Math.cos(i * 1.28);
+
     if (i === 16) {
       traverse(1510, 520, i);
       corner(1610, 620 - r, true);
@@ -88,10 +98,16 @@ export function silkPath(trunk: (z: number) => number) {
       side * (205 + 49 * Math.sin(i * 1.43) + 24 * Math.cos(i * 0.49));
     const direction = out ? 1 : -1;
     if (i === 17) corner(1524, 752, false);
-    traverse(x - direction * r, s, i);
+    traverse(x - direction * r, s - shoulder, i);
     for (let q = 0; q <= 100; q++) {
       const a = (q * Math.PI) / 100;
-      add(x - direction * r * Math.cos(a), s + side * r * Math.sin(a));
+      const u = q / 100;
+      // Zero transverse velocity at both joins, with independently tilted
+      // entries and exits. Keep the nose of the bend clear of the next road.
+      add(
+        x - direction * r * (Math.cos(a) - apex * Math.sin(a) ** 2),
+        s + shoulder * (2 * ease(u) - 1) + side * r * reach * Math.sin(a),
+      );
       if (q === 50) bends.push(points[points.length - 1].m);
     }
   }
