@@ -168,27 +168,31 @@ export class Drive {
     id = nearest(this.body.position.x, station ?? this.body.position.z).id,
   ) {
     let z = station ?? this.body.position.z;
-    if (station === undefined && id === 4) {
-      const k = silkRoute.lookup(this.body.position.x, -z);
-      if (k >= 0 && silkRoute.distance[k] < 196)
-        z = -silkRoute.sample(silkRoute.chain[k]).s;
-    }
     if (id === 5 || id === 6) z = Math.max(-3669.99, z);
     z = Math.max(end + 15, Math.min(start - 15, z));
     const b = this.body;
-    const x = branch(z, id);
+    let x = branch(z, id);
+    let yaw = Math.atan((branch(z + 1, id) - branch(z - 1, id)) / 2);
+    if (id === 4) {
+      const k = silkRoute.lookup(b.position.x, -z);
+      const m =
+        station === undefined && k >= 0 && silkRoute.distance[k] < 324
+          ? silkRoute.chain[k]
+          : silkRoute.station(-z);
+      const pt = silkRoute.sample(m),
+        a = silkRoute.sample(m - 1),
+        c = silkRoute.sample(m + 1);
+      x = pt.x;
+      z = -pt.s;
+      yaw = Math.atan2(a.x - c.x, c.s - a.s);
+    }
     this.syncFloor(x, z);
     b.position.set(
       x,
       height(x, z) + this.car.spec.radius + this.car.spec.rest + 0.065,
       z,
     );
-    b.quaternion.setFromEuler(
-      0,
-      (id === 5 ? Math.PI : 0) +
-        Math.atan((branch(z + 1, id) - branch(z - 1, id)) / 2),
-      0,
-    );
+    b.quaternion.setFromEuler(0, (id === 5 ? Math.PI : 0) + yaw, 0);
     b.velocity.setZero();
     b.angularVelocity.setZero();
     b.aabbNeedsUpdate = true;
@@ -209,7 +213,8 @@ export class Drive {
     if (
       p.z < end + 4 ||
       p.z > start - 4 ||
-      Math.abs(p.x) > size - 5 ||
+      p.x < -size + 5 ||
+      p.x > (p.z < 200 && p.z > -1490 ? 1680 : size - 5) ||
       p.y < -20
     )
       this.reset(0);

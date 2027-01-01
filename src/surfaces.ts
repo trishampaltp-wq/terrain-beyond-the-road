@@ -47,7 +47,10 @@ export function materialAt(x: number, z: number, y = height(x, z)): Surface {
   )
     return "Ford";
   if (icy(x, z)) return "Ice";
-  if (z < -2650 + 5 * Math.sin(x * 0.3) || y > 215)
+  if (
+    z < -2650 + 5 * Math.sin(x * 0.3) ||
+    y > (id === 4 || (x > 105 && z < 0 && z > -1240) ? 675 : 215)
+  )
     return dist < 3.75 ? "Snow" : "Powder";
   return dist > 3.7 ? "Grass" : "Gravel";
 }

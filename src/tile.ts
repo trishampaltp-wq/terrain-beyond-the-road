@@ -1,5 +1,5 @@
 import { icy, desert } from "./surfaces.ts";
-import { height, nearest, noise } from "./terrain.ts";
+import { height, nearest, noise, silkRoute } from "./terrain.ts";
 export const span = 96;
 export function sampleTile(tx: number, tz: number, step: number, width = span) {
   const n = width / step;
@@ -31,15 +31,23 @@ export function sampleTile(tx: number, tz: number, step: number, width = span) {
         0.11 * Math.sin(x * 0.29 + z * 0.38) +
         0.09 * Math.cos(x * 0.062 - z * 0.071);
       const snow =
-        (1 - desert(z)) *
-        Math.max(
-          Math.min(1, Math.max(0, (-z - 2550) / 105)),
-          Math.max(
-            0,
-            Math.min(1, (y + 6 * Math.sin(z * 0.08) + seed * 10 - 207) / 22),
-          ) *
-            (1 - Math.max(0, Math.min(1, slope - 1))),
-        );
+        id === 4 || (x > 105 && z < 0 && z > -1240)
+          ? Math.min(
+              1,
+              Math.max(0, (y + 55 * (noise(x, z, 34) - 0.5) - 570) / 195),
+            ) * Math.min(1, Math.max(0.09, (dist - 2.35) / 1.95))
+          : (1 - desert(z)) *
+            Math.max(
+              Math.min(1, Math.max(0, (-z - 2550) / 105)),
+              Math.max(
+                0,
+                Math.min(
+                  1,
+                  (y + 6 * Math.sin(z * 0.08) + seed * 10 - 207) / 22,
+                ),
+              ) *
+                (1 - Math.max(0, Math.min(1, slope - 1))),
+            );
       const rock = Math.max(
         0,
         Math.min(1, (slope - 0.33) * 1.9 + Math.max(0, y - 125) * 0.007),
@@ -52,7 +60,9 @@ export function sampleTile(tx: number, tz: number, step: number, width = span) {
         ice = icy(x, z) ? 1 : 0;
       climate[k] = sand;
       climate[k + 1] = snow;
-      climate[k + 2] = ice;
+      // The ice channel is unused here. Store signed lateral distance so
+      // tyre tracks interpolate continuously across the road centre.
+      climate[k + 2] = id === 4 ? silkRoute.signedOffset(x, -z) : ice;
       const wet = Math.abs(z + 1130) < 9 && y < 55;
       for (let c = 0; c < 3; c++) {
         const grass = [0.155, 0.193, 0.059][c];

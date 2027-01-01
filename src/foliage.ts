@@ -4,9 +4,10 @@ import { hash } from "./terrain.ts";
 // Rasterize many tiers of hanging branchlets once for the crossed forest cards.
 export function firTexture(variant: number) {
   const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 1024;
+  canvas.width = 1024;
+  canvas.height = 2048;
   const ctx = canvas.getContext("2d")!;
+  ctx.scale?.(2, 2);
   let index = 0;
   const rand = () => hash(index++, variant + 810);
   ctx.lineCap = "round";
@@ -51,14 +52,24 @@ export function firTexture(variant: number) {
       const dx = (rand() - 0.42) * len + span * 0.056,
         dy = len * (rand() - 0.38);
       ctx.strokeStyle = tone(light * (0.63 + 0.5 * rand()));
-      ctx.lineWidth = 1.1 + 1.75 * rand();
+      ctx.lineWidth = 0.7 + 1.25 * rand();
       ctx.beginPath();
       for (let n = 0; n < 16; n++) {
         const f = n / 16,
           xx = x + dx * f,
           yy = b + dy * f;
+        const angle =
+          Math.atan2(dy, dx) + (n % 2 ? 1 : -1) * (0.55 + rand() * 0.64);
+        const size = (4 + rand() * 7) * (1 - 0.42 * f);
         ctx.moveTo(xx, yy);
-        ctx.lineTo(xx + (rand() - 0.42) * 15, yy + rand() * 15 - 10);
+        ctx.lineTo(xx + Math.cos(angle) * size, yy + Math.sin(angle) * size);
+        if (n === 11) {
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.strokeStyle =
+            "rgb(" + [light * 1.11, light * 1.17, light * 0.88].join(",") + ")";
+          ctx.lineWidth = 0.86;
+        }
       }
       ctx.stroke();
     }
@@ -235,4 +246,45 @@ export function willow() {
   g.setAttribute("color", new T.Float32BufferAttribute(rgb, 3));
   g.computeVertexNormals();
   return g;
+}
+
+// Periodic, vertically split bark plates. One shared relief map for every trunk.
+export function pineBark() {
+  const w = 256,
+    h = 512,
+    data = new Uint8Array(w * h * 4);
+  function grain(u: number, v: number, n: number, m: number) {
+    const x = u * n,
+      y = v * m,
+      i = Math.floor(x),
+      j = Math.floor(y);
+    const at = (a: number, b: number) => hash((a + n) % n, (b + m) % m);
+    const row = (b: number) => at(i, b) * (1 - x + i) + at(i + 1, b) * (x - i);
+    return row(j) * (1 - y + j) + row(j + 1) * (y - j);
+  }
+  for (let j = 0, k = 0; j < h; j++)
+    for (let i = 0; i < w; i++, k += 4) {
+      const v = j / h,
+        u =
+          i / w +
+          0.039 * grain(i / w, v, 8, 7) +
+          0.012 * grain(i / w, v, 19, 26);
+      const split = Math.abs(grain(u, v, 39, 12) - 0.48);
+      const plate = Math.min(1, split * 6);
+      const fine = grain(u, v, 104, 53);
+      const a = 67 + plate * 97 + fine * 53 + hash(i, j) * 31;
+      data[k] = a;
+      data[k + 1] = a * (0.84 + 0.14 * fine);
+      data[k + 2] = a * 0.83;
+      data[k + 3] = 255;
+    }
+  const tex = new T.DataTexture(data, w, h);
+  tex.wrapS = tex.wrapT = T.RepeatWrapping;
+  tex.repeat.set(1, 4);
+  tex.generateMipmaps = true;
+  tex.minFilter = T.LinearMipmapLinearFilter;
+  tex.magFilter = T.LinearFilter;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
 }

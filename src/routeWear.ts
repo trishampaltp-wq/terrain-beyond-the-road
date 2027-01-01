@@ -5,7 +5,6 @@ import {
   bendX,
   mergeZ,
   branch,
-  silkRoute,
   forks,
   start,
   end,
@@ -14,15 +13,13 @@ import {
 export function routeTable() {
   const data = new Float32Array(2048 * 3 * (forks.length + 2) * 4);
   for (let id = 0; id <= forks.length + 1; id++) {
+    if (id === 4) continue; // Signed distance travels with terrain vertices.
     const sample = branch;
     let last = sample(start, id),
       length = 0;
     for (let z = start; z >= end; z--) {
       const x = sample(z, id),
-        slope =
-          id === 4
-            ? -silkRoute.derivative(-z)
-            : sample(z + 0.5, id) - sample(z - 0.5, id);
+        slope = sample(z + 0.5, id) - sample(z - 0.5, id);
       if (z < start) length += Math.hypot(1, x - last);
       data.set(
         [x, 1 / Math.hypot(1, slope), length, slope],
@@ -71,6 +68,12 @@ float worn(vec2 p,float fade){
  if(p.y< -3560.){vec2 d=(p+vec2(270.,3560.))/vec2(270.,110.);float lane=length((d-normalize(d))*vec2(270.,110.))-.89;return .28*exp(-lane*lane/.087);}
  float w=routeWear(p,0,fade);
  if(p.x<0.)w=max(w,routeWear(p,5,fade));
- ${forks.map((f, i) => `if(-p.y>${f.from}. && -p.y<${f.to}.)w=max(w,routeWear(p,${i + 1},fade)*smoothstep(0.,5.,min(-p.y-${f.from}.,${f.to}.+p.y)));`).join("\n")}
+ ${forks
+   .slice(0, 3)
+   .map(
+     (f, i) =>
+       `if(-p.y>${f.from}. && -p.y<${f.to}.)w=max(w,routeWear(p,${i + 1},fade)*smoothstep(0.,5.,min(-p.y-${f.from}.,${f.to}.+p.y)));`,
+   )
+   .join("\n")}
  return w;
 }`;

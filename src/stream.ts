@@ -206,7 +206,8 @@ export function landscape(
           for (let j = -r; j <= r; j++) {
             if (
               Math.max(Math.abs(i), Math.abs(j)) !== r ||
-              i * i + j * j > 13 * 13
+              (i * i + j * j > 13 * 13 &&
+                !(cx === 8 && cz === -6 && Math.abs(j) <= 7))
             )
               continue;
             const a = cx + i,
@@ -217,7 +218,17 @@ export function landscape(
                 b <= -1 &&
                 b >= -11,
               step =
-                r <= 1 ? 1 : r <= 3 || (scarp && r <= 6) ? 4 : r <= 7 ? 12 : 24;
+                r <= 1
+                  ? 1
+                  : a >= -2 && a <= 19 && b >= -13 && b <= 1 && r <= 11
+                    ? r <= 3
+                      ? 2
+                      : 4
+                    : r <= 3 || (scarp && r <= 6)
+                      ? 4
+                      : r <= 7
+                        ? 12
+                        : 24;
             const key = a + "," + b;
             wanted.set(key, step);
             if (active.get(key)?.step === step) continue;

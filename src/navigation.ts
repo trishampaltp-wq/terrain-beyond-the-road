@@ -1,5 +1,6 @@
 import { iceBands, materialAt } from "./surfaces.ts";
 import {
+  silkRoute,
   bendZ,
   bendX,
   bendRadius,
@@ -81,8 +82,18 @@ export function navigation(d: Drive, jump: (s: number, id: number) => void) {
     const line =
       id === 4
         ? "BEND " +
-          Math.min(21, Math.max(1, 1 + Math.round((s - 260) / 36))) +
-          " / 21 · " +
+          (1 +
+            silkRoute.bends.reduce(
+              (best, v, i, arr) =>
+                Math.abs(v - silkRoute.chain[silkRoute.lookup(x, s)]) <
+                Math.abs(arr[best] - silkRoute.chain[silkRoute.lookup(x, s)])
+                  ? i
+                  : best,
+              0,
+            )) +
+          " / " +
+          silkRoute.turns +
+          " · " +
           Math.round(y + 2350) +
           " M"
         : z > 2106 ||
@@ -128,14 +139,21 @@ export function navigation(d: Drive, jump: (s: number, id: number) => void) {
     ctx.lineCap = "round";
     for (const route of [0, 1, 2, 3, 4]) {
       ctx.beginPath();
-      for (let j = 0; j <= 400; j += route === 4 ? 0.35 : 2) {
-        const b = z + (j - 242) / 1.15;
-        if (!route && b > bendZ) break;
-        if (b < -3670) continue;
-        if (route && (-b < forks[route - 1].from || -b > forks[route - 1].to))
-          continue;
-        ctx.lineTo(px(branch(b, !route && b < -3560 ? 6 : route)), j);
-      }
+      if (route === 4) {
+        for (let m = 0; m <= silkRoute.length; m += 4) {
+          const p = silkRoute.sample(m);
+          ctx.lineTo(px(p.x), py(-p.s));
+        }
+      } else
+        for (let j = 0; j <= 400; j += 2) {
+          const b = z + (j - 242) / 1.15;
+          if (!route && b > bendZ) break;
+          if (b < -3670) continue;
+          if (route && (-b < forks[route - 1].from || -b > forks[route - 1].to))
+            continue;
+          const rx = branch(b, !route && b < -3560 ? 6 : route);
+          ctx.lineTo(px(rx), j);
+        }
       ctx.lineWidth = route ? 6 : 9;
       ctx.strokeStyle = route ? "#4ce4cb" : "#ffac60";
       ctx.stroke();

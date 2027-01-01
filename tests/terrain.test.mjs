@@ -129,7 +129,7 @@ test("outer terrain streams twelve tiles ahead and releases stale meshes", () =>
 });
 
 import { silkRoute } from "../src/terrain.ts";
-test("Silk Pass climbs 1000 m and completes 21 bends with scenery", () => {
+test("Silk Pass climbs 1000 m and completes 33 bends with scenery", () => {
   const d = new Drive();
   globalThis.document = { createElement: () => ({ getContext: () => ctx }) };
   try {
@@ -137,6 +137,7 @@ test("Silk Pass climbs 1000 m and completes 21 bends with scenery", () => {
   } finally {
     delete globalThis.document;
   }
+  assert.equal(silkRoute.turns, 33);
   d.reset(-180, 4);
   d.low = true;
   d.locks = 1;
@@ -145,7 +146,7 @@ test("Silk Pass climbs 1000 m and completes 21 bends with scenery", () => {
     station = 0,
     peak = -Infinity;
   d.body.addEventListener("collide", () => impacts++);
-  for (let n = 0; n < 470000 && station < silkRoute.length - 3; n++) {
+  for (let n = 0; n < 750000 && station < silkRoute.length - 3; n++) {
     const p = d.body.position;
     const distance = (m) => {
       const pt = silkRoute.sample(m);
@@ -276,9 +277,29 @@ test("the ice exit pulls away from rest and feeds seven traverses above a contin
 test("Silk recovery stays on the current traverse after lateral drift", () => {
   const d = new Drive();
   const pt = silkRoute.sample(3360);
-  d.reset(-pt.s, 4);
-  d.body.position.z += 2;
+  d.reset(-180 - (440 * 3360) / silkRoute.summit, 4);
+  const tangent = silkRoute.sample(3361);
+  d.body.position.x += 2 * (tangent.s - pt.s);
+  d.body.position.z += 2 * (tangent.x - pt.x);
   d.reset();
   assert.ok(Math.abs(d.body.position.x - pt.x) < 2);
   assert.ok(Math.abs(-d.body.position.z - pt.s) < 1);
+});
+
+test("Silk Pass crosses the treeline and keeps snow on high shoulders", async () => {
+  const { materialAt } = await import("../src/surfaces.ts");
+  for (const [bend, surfaceType, snow] of [
+    [3, "Gravel", 0],
+    [13, "Snow", 1],
+  ]) {
+    const p = silkRoute.sample(silkRoute.bends[bend]);
+    assert.equal(materialAt(p.x, -p.s), surfaceType);
+    const x = Math.round(p.x),
+      z = Math.round(-p.s) - 6;
+    const tx = Math.floor(x / span),
+      tz = Math.ceil(z / span);
+    const tile = sampleTile(tx, tz, 1);
+    const index = (tz * span - z + 1) * (span + 3) + x - tx * span + 1;
+    assert.equal(tile.climate[index * 3 + 1], snow);
+  }
 });

@@ -1,4 +1,4 @@
-import { branch, height } from "./terrain.ts";
+import { branch, height, silkRoute } from "./terrain.ts";
 import { roster, type GarageId } from "./fleet.ts";
 export const jobs = [
   {
@@ -106,6 +106,10 @@ export function target(s: Save) {
   if (!j) return null;
   const z = -(j.start + ((j.end - j.start) * (s.stage + 1)) / 4),
     x = branch(z, j.path);
+  if (j.path === 4) {
+    const p = silkRoute.sample(silkRoute.station(-z));
+    return { x: p.x, y: height(p.x, -p.s), z: -p.s };
+  }
   return { x, y: height(x, z), z };
 }
 export function advance(s: Save, x: number, z: number, dt: number) {

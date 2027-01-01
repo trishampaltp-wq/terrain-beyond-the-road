@@ -31,6 +31,7 @@ import {
   canopyField,
   crownFan,
   grassClump,
+  pineBark,
   firTexture,
 } from "./foliage.ts";
 import { alpine } from "./alpine.ts";
@@ -551,6 +552,23 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
  // Transfer close-range vertex shading to the continuous depth field.
  float patchEdge=max(abs(terrainPoint.x-patchCenter.x),abs(terrainPoint.z-patchCenter.y));
  float farTrack=smoothstep(10.8,12.,patchEdge);
+ // Exposed switchback cuts, sheltered scrub and wind-scoured high rock.
+ float silk=smoothstep(65.,120.,terrainPoint.x)*(1.-smoothstep(1660.,1790.,terrainPoint.x))
+   *smoothstep(-60.,20.,-terrainPoint.z)*(1.-smoothstep(1200.,1270.,-terrainPoint.z));
+ if(silk>.001){
+   float gradeMask=smoothstep(570.,766.,terrainPoint.y+70.*(erosion-.5)+26.*(channel-.5));
+   float soilEdge=smoothstep(-.32,.84,landField.z+.32*(channel-.5));
+   float plant=smoothstep(.26,.73,.53*erosion+.29*channel+.18*breakup+.17*hillNormal.y);
+   vec3 turf=mix(vec3(.088,.106,.045),vec3(.169,.222,.09),plant);
+   vec3 rockFace=mix(vec3(.066,.067,.075),vec3(.24,.212,.171),crags);
+   vec3 hillside=mix(rockFace,turf,(1.-smoothstep(370.,660.,terrainPoint.y))*plant);
+   float powder=smoothstep(.2,.68,.63*hillNormal.y+.65*erosion+.22*channel-.11);
+   hillside=mix(hillside,vec3(.70,.78,.88),gradeMask*powder);
+   vec3 lane=mix(vec3(.415,.339,.226),vec3(.058,.063,.072),gradeMask);
+   lane*=1.-.34*exp(-pow(abs(abs(biome.z)-.9)*3.7,2.))*(1.-smoothstep(.1,1.3,landField.z));
+   vec3 alpine=mix(lane,hillside,soilEdge)*(.65+.7*channel)*(.74+.5*breakup);
+   diffuseColor.rgb=mix(diffuseColor.rgb,alpine,silk*mix(.81,.55,closeUp));
+ }
  float compression=mix(min(.69,trailDepth*3.95),.32*(1.-exp(-trailDepth*4.)),biome.x);
  diffuseColor.rgb*=1.-compression*mix(.18+.82*biome.x,1.,farTrack);
  aridAO*=1.-compression*.31;
@@ -615,6 +633,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
   const obj = new T.Object3D();
   const tuft = grassClump(false),
     closeGrass = grassClump(true);
+  const barkMap = pineBark();
   function batch(
     geo: T.BufferGeometry,
     count: number,
@@ -635,6 +654,16 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
       }),
       count,
     );
+    if (
+      geo instanceof T.CylinderGeometry &&
+      m.material instanceof T.MeshStandardMaterial
+    ) {
+      m.material.map = barkMap;
+      m.material.bumpMap = barkMap;
+      m.material.bumpScale = 0.034;
+      m.material.roughness = 0.94;
+      m.material.color.setScalar(1.52);
+    }
     if (geo === stone) {
       m.material.onBeforeCompile = (shader) => {
         if (maps) {
@@ -738,7 +767,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
     normal.setXYZ(i, v.x, v.y, v.z);
   }
   const rock = batch(stone, 14200, true, map);
-  const trunk = batch(new T.CylinderGeometry(0.65, 1, 1, 6), 7500);
+  const trunk = batch(new T.CylinderGeometry(0.65, 1, 1, 10), 7500);
   // Preserve the exact v1.1.0 placement stream after retiring the old needle painter.
   seed = 1411461646; // Park-Miller state after 574800 draws from seed 875.
   const needles = firTexture(0),
@@ -1346,6 +1375,33 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
         0.42 + hash(i, 847) * 0.46,
         a,
       );
+  }
+  // Downhill drainage pockets retain denser fir stands. Reduce crown height
+  // through the frost line and leave exposed ridges and switchbacks clear.
+  for (let i = 0; i < 16500; i++) {
+    const x = 225 + hash(i, 2811) * 1130,
+      z = -35 - hash(i, 2812) * 1175;
+    const pocket = noise(x, z, 63) * 0.67 + noise(x, z, 19) * 0.33;
+    if (pocket < 0.41 + 0.2 * hash(i, 2813) || nearest(x, z).dist < 7) continue;
+    const y = surface(x, z);
+    if (
+      y < 170 ||
+      y > 740 + 110 * pocket ||
+      Math.hypot(height(x + 1, z) - y, height(x, z + 1) - y) > 1.04
+    )
+      continue;
+    const frost = T.MathUtils.smoothstep(y + 36 * hash(i, 2814), 555, 760);
+    const h = (4 + hash(i, 2815) * 9) * (1 - 0.55 * frost),
+      w = h * (0.27 + 0.15 * hash(i, 2816));
+    if (!spacing.accept(x, z, 1.3 + h * 0.16)) continue;
+    const yaw = hash(i, 2817) * Math.PI;
+    const tint = new T.Color(i % 3 ? 0x465b38 : 0x596b43)
+      .lerp(new T.Color(0xd3dfe9), frost)
+      .getHex();
+    obstacles.add("tree", x, y + h * 0.37 - 0.31, z, h * 0.014, h * 0.79);
+    bark(x, y + h * 0.37 - 0.31, z, h * 0.014, h * 0.79, h * 0.014, 0x594337);
+    for (const a of [yaw, yaw + Math.PI / 2])
+      woods(x, y + h * 0.43, z, w, h, w, tint, 0.7 + 0.35 * hash(i, 2818), a);
   }
   const grove = cedarStand(spacing);
   const trunks = batch(barkGeometry, grove.length, false);

@@ -116,8 +116,8 @@ export function ledges(scene: T.Scene, mat: T.Material) {
           rise = y - height(x - sign * 14, z);
         if ((sign > 0 && nearest(x, z).dist < 22) || rise < 14 || y < 145)
           continue;
-        const w = 6 + hash(seed, 3) * 13,
-          h = 18 + hash(seed, 4) * 44;
+        const w = (6 + hash(seed, 3) * 13)*(sign>0?.46:1),
+          h = (18 + hash(seed, 4) * 44)*(sign>0?.45:1);
         const base = pos.length / 3;
         const rings = [
           [-1.15, 0.36, 0],

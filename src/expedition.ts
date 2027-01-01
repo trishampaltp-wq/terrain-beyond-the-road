@@ -7,7 +7,7 @@ import {
 } from "cannon-es";
 import * as T from "three";
 import { advance, jobs, storage, target, tension, fresh } from "./career.ts";
-import { road, height, nearest } from "./terrain.ts";
+import { road, height, nearest, silkRoute } from "./terrain.ts";
 import type { Drive } from "./drive.ts";
 import type { GarageId } from "./fleet.ts";
 export async function expedition(
@@ -94,6 +94,10 @@ export async function expedition(
   function persist() {
     s.z = d.body.position.z;
     s.path = nearest(d.body.position.x, s.z).id;
+    if (s.path === 4) {
+      const k = silkRoute.lookup(d.body.position.x, -s.z);
+      s.z = -silkRoute.menuStation(silkRoute.chain[k]);
+    }
     store.write();
   }
   function cancel() {
@@ -119,11 +123,8 @@ export async function expedition(
   };
   el("roam").onclick = () => {
     cancel();
-    recover(
-      d.body.position.z,
-      nearest(d.body.position.x, d.body.position.z).id,
-    );
     persist();
+    recover(s.z, s.path);
   };
   el("newCareer").onclick = () => {
     if (confirm("Reset career, credits and garage?")) {

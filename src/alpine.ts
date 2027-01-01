@@ -152,10 +152,12 @@ export function alpine(
       for (let k = 0; k <= count; k++, i++) {
         const u = k / count,
           r = j < 29 ? j * 12 : 348 + (j - 29) * 47;
-        const x = (x0 + (x1 - x0) * u) * (1 + r / size);
+        let x = (x0 + (x1 - x0) * u) * (1 + r / size);
         const z =
           center +
           (z0 + (z1 - z0) * u - center) * (1 + (2 * r) / (start - end));
+        // Carry the eastern skyline around the extended Silk Pass watershed.
+        if(edge===1) x+=975*T.MathUtils.smoothstep(z,-1950,-1230)*(1-T.MathUtils.smoothstep(z,0,650));
         const a = x + 122 * noise(x, z, 303),
           b = z + 155 * noise(z, x, 374);
         const ridge = (scale: number) =>

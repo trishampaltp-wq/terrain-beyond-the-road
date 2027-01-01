@@ -28,7 +28,7 @@ export const stops = [
   { name: "Cedar Hollow", s: 628, id: 0 },
   { name: "Rustback Ridge", s: -1610, id: 0 },
   { name: "Snow Switchbacks", s: 2910, id: 0 },
-  { name: "Silk Pass • Halfway up", s: 440, id: 4 },
+  { name: "Silk Pass • Halfway up", s: 444, id: 4 },
   { name: "Silk Pass • Summit", s: 620, id: 4 },
   { name: "Summit Road • Amber descent", s: 3494, id: 0 },
 ];
@@ -146,7 +146,7 @@ export function nearest(x: number, z: number) {
       z > mergeZ ? loopDistance(x, z) : Math.abs(x - road(z)) / winterScale(z);
   for (let i = 0; i < forks.length; i++) {
     const f = forks[i];
-    if (-z <= f.from || -z >= f.to) continue;
+    if (i !== 3 && (-z <= f.from || -z >= f.to)) continue;
     const d = i === 3 ? silkDistance(x, -z) : Math.abs(x - branch(z, i + 1));
     if (d < dist) {
       id = i + 1;
@@ -218,41 +218,7 @@ export function height(x: number, z: number) {
     const f = forks[i];
     if (s <= f.from || s >= f.to) continue;
     if (dx * f.side < 4) continue;
-    if (i === 3) {
-      const dist = silkDistance(x, s),
-        key = silkRoute.lookup(x, s);
-      const envelope = smooth((dx - 4) / 99) * smooth((750 - x) / 147);
-      const progress = Math.min(s - 180, 1060 - s) / 440;
-      const core =
-        base(180) +
-        0.04 * Math.sin(road(-180) * 2 - 180 * 0.7) +
-        0.032 * Math.sin(-180 * 1.6) +
-        f.rise;
-      const mountain =
-        mix(
-          mix(base(180), base(1060), smooth((s - 570) / 100)),
-          core,
-          silkRoute.grade(x, s),
-        ) +
-        massif(x, z, noise) * 0.19 +
-        10 * (noise(x, z, 38) - 0.5);
-      const natural = mix(y, mountain, envelope * smooth(progress * 12));
-      if (dist >= 14) return natural;
-      const m = silkRoute.chain[key],
-        up = m <= silkRoute.summit;
-      const length = up
-        ? silkRoute.summit
-        : silkRoute.length - silkRoute.summit;
-      const travel = up ? m : silkRoute.length - m;
-      const gate = smooth((travel - 40) / 85);
-      const gain = Math.max(0, travel - 80) / (length - 80);
-      const climb =
-        length - travel < 2 ? core : mix(base(up ? 180 : 1060), core, gain);
-      const shelf =
-        mix(valley, climb, gate) +
-        rough * 0.23 * (1 - smooth((travel - length + 16) / 16));
-      return mix(shelf, natural, smooth((dist - 5.1) / 8.9));
-    }
+    if (i === 3) continue;
     const d = Math.abs(x - branch(z, i + 1));
     if (d > 126 && a > Math.abs(branch(z, i + 1) - road(z))) continue;
     const u = (s - f.from) / (f.to - f.from);
@@ -432,7 +398,7 @@ export function height(x: number, z: number) {
     y +=
       Math.min(460, rim) *
       (0.32 + noise(x, z, 130) * 0.8 + noise(x, z, 40) * 0.19);
-  if (z > mergeZ && x < -32 && z < 2080) y = saddleHeight(x,z,y);
+  if (z > mergeZ && x < -32 && z < 2080) y = saddleHeight(x, z, y);
   if (z > mergeZ && z < 2184) {
     const d = loopDistance(x, z);
     const roadbed =
@@ -452,6 +418,51 @@ export function height(x: number, z: number) {
     );
   }
   const original = y + massif(x, z, noise) * smooth((y - 115) / 55);
+  // Broad eastern spur. Drainage divides run downhill across the road,
+  // and only a narrow cut follows the actual driving surface.
+  if (x > -40 && s > -200 && s < 1490) {
+    const key = silkRoute.lookup(x, s);
+    const dist = key < 0 ? Infinity : Math.sqrt(silkRoute.distance[key]);
+    const weight =
+      smooth((x - 24) / 112) *
+      smooth((s + 200) / 240) *
+      smooth((1280 - s) / 72);
+    const fold = noise(x, s, 150) - 0.5;
+    const creek = Math.abs(noise(x + 75 * fold, s, 82) - 0.49);
+    const slope =
+      base(180) + 0.62 * x + silkRoute.fit(x, s) - 1.08 * Math.max(0, x - 1594);
+    const relief = smooth((dist - 5) / 12);
+    const ridge =
+      slope +
+      relief *
+        (fold * 15 +
+          7 * (noise(x, s, 35) - 0.5) +
+          3 * (noise(x, s, 9) - 0.5) -
+          6 * Math.exp(-creek * creek * 140) +
+          2 * Math.sin(0.1 * x + 0.035 * s));
+    const natural = mix(original, ridge, weight);
+    if (dist < 17) {
+      const m = silkRoute.chain[key],
+        up = m <= silkRoute.summit;
+      const len = up ? silkRoute.summit : silkRoute.length - silkRoute.summit;
+      const travel = up ? m : silkRoute.length - m;
+      const peak =
+        base(180) +
+        0.04 * Math.sin(road(-180) * 2 - 126) +
+        0.032 * Math.sin(-288) +
+        1000;
+      const bed = mix(
+        base(up ? 180 : 1060),
+        peak,
+        clamp((travel - 72) / (len - 72)),
+      );
+      const shelf =
+        mix(valley, bed, smooth((travel - 35) / 74)) +
+        rough * 0.24 * smooth((len - travel) / 16);
+      return mix(shelf, natural, smooth((dist - 4.9) / 11.8));
+    }
+    if (weight > 0) return natural;
+  }
   return z < -3495 || (x < -32 && z <= mergeZ)
     ? saddleHeight(x, z, original)
     : original;

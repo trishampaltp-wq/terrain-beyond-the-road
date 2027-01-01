@@ -477,6 +477,19 @@ if (location.hash === "#summit") {
   d.reset(-3494, 0);
   hold = true;
 }
+const survey = new T.OrthographicCamera(-1, 1, 1, -1, 5, 4400);
+let overlook = location.hash === "#loops";
+let vista = location.hash === "#upper" ? 2 : location.hash === "#lower" ? 1 : 0;
+if (vista) {
+  career.cancel();
+  d.reset(vista === 2 ? -563 : -306, 4);
+  hold = true;
+}
+if (overlook) {
+  career.cancel();
+  d.reset(-620, 4);
+  hold = true;
+}
 if (location.hash === "#silk") {
   career.cancel();
   d.reset(-224, 4);
@@ -492,6 +505,8 @@ bodyChoice.onchange = () => {
   career.persist();
 };
 const navigate = navigation(d, (s, id) => {
+  overlook = false;
+  vista = 0;
   career.cancel();
   if (s === 354 || s === 1020) {
     bodyChoice.value = s === 354 ? "pickup" : "classic";
@@ -603,6 +618,20 @@ window.onkeydown = (e) => {
   }
   if (dialog.open) return;
   if (e.code === "Space") e.preventDefault();
+  if (e.code === "KeyP") {
+    overlook = false;
+    vista = (vista + 1) % 3;
+    return;
+  }
+  if (e.code === "KeyO") {
+    vista = 0;
+    overlook = !overlook;
+    return;
+  }
+  if (["KeyW", "KeyS", "KeyC", "Digit1", "Digit2"].includes(e.code)) {
+    overlook = false;
+    vista = 0;
+  }
   keys.add(mapping.get(e.code) ?? e.code);
   switch (e.code) {
     case "BracketLeft":
@@ -797,6 +826,33 @@ function frame(now: number) {
     cockpit.update(d, blink, cycle.beam, elapsed, views.mode === 1, cycle.hour);
   }
   views.update(cam, g, d, keys, elapsed);
+  if (overlook) {
+    const halfHeight = Math.max(643, 1025 / cam.aspect);
+    survey.top = halfHeight;
+    survey.bottom = -halfHeight;
+    survey.right = halfHeight * cam.aspect;
+    survey.left = -survey.right;
+    survey.up.set(0, 0, -1);
+    survey.position.set(-210, 2500, -620);
+    survey.lookAt(840, 500, -620);
+    survey.updateProjectionMatrix();
+    cam.position.set(840, 1750, -620);
+    cam.lookAt(840, 500, -621);
+  }
+  const scenicZoom = vista ? 1.36 : 1;
+  if(cam.zoom !== scenicZoom){
+    cam.zoom = scenicZoom;
+    cam.updateProjectionMatrix();
+  }
+  if (vista) {
+    if (vista === 2) {
+      cam.position.set(1010, 1070, -50);
+      cam.lookAt(1190, 760, -324);
+    } else {
+      cam.position.set(341, 633, -42);
+      cam.lookAt(490, 290, -315);
+    }
+  }
   engine.update(d, views.inside);
   pass.refresh(
     cam.position.x,
@@ -814,7 +870,11 @@ function frame(now: number) {
   fx.settings.focus = views.mode === 14 && on("focus");
   cycle.advance(elapsed);
   illuminate(now * 0.001, cycle, g, d.car.spec.length, d.car.spec.radius);
-  (scene.fog as T.FogExp2).density *= Number(fogLevel.value) / 100;
+  (scene.fog as T.FogExp2).density *= overlook
+    ? 0.028
+    : vista
+      ? 0.16
+      : Number(fogLevel.value) / 100;
   coat(d, elapsed);
   lights(cycle.beam, cycle.darkness);
 
@@ -828,7 +888,13 @@ function frame(now: number) {
   $("distance").textContent = finished
     ? "5,600 m"
     : Math.max(0, Math.floor(2100 - p.z)) + " m";
-  $("camera").textContent = finished ? "Follow amber posts" : names[views.mode];
+  $("camera").textContent = overlook
+    ? "Silk Pass · O to return"
+    : vista
+      ? "Silk Pass · P to cycle"
+      : finished
+        ? "Follow amber posts"
+        : names[views.mode];
   $("progress").textContent = finished
     ? "SUMMIT · TO AMBER DUNES"
     : !d.fuel
@@ -915,7 +981,11 @@ function frame(now: number) {
     fx.hdr && !views.inside ? Number(probeSize.value) : 0,
     d.speed,
   );
-  fx.render(rig.shaftLight, d.body.velocity, g, views.mode);
+  if (overlook) {
+    sky.visible = false;
+    renderer.render(scene, survey);
+    sky.visible = true;
+  } else fx.render(rig.shaftLight, d.body.velocity, g, views.mode);
 
   meter.end();
   if (firstFrame) {
@@ -923,6 +993,9 @@ function frame(now: number) {
     $("boot").hidden = true;
     landing(
       location.hash !== "#summit" &&
+        location.hash !== "#upper" &&
+        location.hash !== "#lower" &&
+        location.hash !== "#loops" &&
         location.hash !== "#silk" &&
         location.hash !== "#drive" &&
         location.hash !== "#desert",

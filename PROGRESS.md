@@ -1,4 +1,13 @@
 # Progress
+
+## v1.5.21 — Silk Pass across two ridges
+
+The 16.48 km pass climbs 1,000 m from the lower junction. Sixteen green-to-snow hairpins lead to the summit turn, followed by sixteen bends down the other flank. The fitted hillside, wheel paths, recovery and map use the same route. The new trunk relief and higher-resolution needle textures are generated locally.
+
+Start with #silk to drive, #loops for the complete route, #lower for the foothills or #upper for the snow line. Press O for the overhead survey, P to cycle viewpoints, or W to drive. Give the surrounding terrain time to stream after jumping.
+
+Validation included the full 120 Hz climb and descent with scenery, recovery, tyre lanes, snow coverage, the offline production build and Chrome screenshots. All 133 tests passed. The simulated drive had no impacts and stayed within 0.57 m of the centreline. A four-second warmed 1920×1080 Chrome drive averaged 113.8 FPS with a 10.6 ms 95th-percentile frame time. This sample covers the approach only. Previous checkpoint bc7964f. Next refine distant rock and foliage detail and measure sustained 1080p frame pacing. The overview can briefly show incomplete tiles while streaming.
+
 ## v1.5.20 Summit Road to Amber Dunes
 
 Open #summit and follow the amber posts left around the summit and down the western road. Use #silk for the 21 hairpins. The ice edge now follows distance from the road and ice bands per pixel. Tempest (9) varies the recorded engine mix with hill load, boost and engine braking. The recording stays local.

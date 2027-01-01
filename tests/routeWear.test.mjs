@@ -1,11 +1,30 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { routeTable } from "../src/routeWear.ts";
-import { branch, forks, start, end } from "../src/terrain.ts";
+import { branch, forks, start, end, silkRoute } from "../src/terrain.ts";
 test("permanent wheel paths follow all routes through bends, chunk and texture row boundaries", () => {
   const map = routeTable(),
     data = map.image.data;
   for (let id = 0; id <= forks.length; id++) {
+    if (id === 4) {
+      // A switchback can cross the same latitude dozens of times.
+      // Sample both wheel lanes on the signed metre grid at every bend.
+      for (const m of silkRoute.bends) {
+        const p = silkRoute.sample(m),
+          q = silkRoute.sample(m + 0.1);
+        assert.ok(
+          Math.abs(silkRoute.station(silkRoute.menuStation(m)) - m) < 1e-6,
+        );
+        for (const sign of [-1, 1]) {
+          const offset = silkRoute.signedOffset(
+            p.x + sign * 9 * (q.s - p.s),
+            p.s - sign * 9 * (q.x - p.x),
+          );
+          assert.ok(Math.abs(offset - 0.9 * sign) < 0.72);
+        }
+      }
+      continue;
+    }
     const from = id ? forks[id - 1].from : -start,
       to = id ? forks[id - 1].to : -end;
     for (let s = from; s < to; s++) {
