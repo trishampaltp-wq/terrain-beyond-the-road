@@ -1,4 +1,9 @@
 # Progress
+## v1.5.24 — Tyres, rack and transmissions
+
+Briar and Classic have five forward gears. Canyon, Atlas and Tempest have six. Each uses its own ratios, load-sensitive downshifts and the original low range. The HUD scales to theoretical geared speed with a governor-relative rev arc, shift cue and L/D gear readout. Increased surface grip and low-speed steering lock with wheelbase compensation.
+Gravel starts from rest in locked low range (2 m in 4 s, whole degrees): Briar 40, Atlas 43, Classic 44, Canyon 45, Tempest 47. These are simulated limits on a uniform test surface. Next check sustained climbs in mixed conditions.
+
 
 ## v1.5.23 — Tempest acceleration and lower mountain forest
 

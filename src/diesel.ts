@@ -1,6 +1,6 @@
 import { fleet } from "./fleet.ts";
 // Crankshaft speed in rad/s, torque in N m. Ratios include the final drive.
-const ratios = [0, 15, 8, 5.3, 3.9];
+
 const curve = [
   [700, 215],
   [1000, 264],
@@ -52,6 +52,7 @@ export class Diesel {
     const spec = this.spec,
       scale = spec.torque / 365;
     const titan = spec === fleet.monster;
+    const ratios = spec.ratios;
     const range = (low ? this.spec.crawl : 1) * spec.final;
     this.lockout = Math.max(0, this.lockout - dt);
     this.shift = Math.max(0, this.shift - dt);
@@ -64,15 +65,17 @@ export class Diesel {
     if (!reverse && !this.lockout && !park) {
       const speed = input * ratios[this.gear];
       const up = spec.shiftAt - (1 - pedal) * 930;
-      const down = spec.shiftAt * 0.338 + pedal * 450;
-      if (speed > up && this.gear < 4 && this.rpm > up - 350) {
+      const down =
+        Math.max(spec.idle * 1.55, spec.peak * 0.86) +
+        pedal * (low ? 860 : 710);
+      if (speed > up && this.gear < ratios.length - 1 && this.rpm > up - 350) {
         this.gear++;
         this.shift = this.shiftDuration = titan ? 0.21 : spec.shiftTime;
         this.lockout = 0.62;
       } else if (
         this.gear > 1 &&
         speed < down &&
-        input * ratios[this.gear - 1] < spec.shiftAt - 80
+        input * ratios[this.gear - 1] < up - 180
       ) {
         this.gear--;
         this.shift = this.shiftDuration = titan
@@ -156,7 +159,7 @@ export class Diesel {
     return (
       (Math.sign(this.gear) *
         torque *
-        ratios[Math.abs(this.gear)] *
+        this.spec.ratios[Math.abs(this.gear)] *
         (low ? this.spec.crawl : 1) *
         this.spec.final *
         0.88) /

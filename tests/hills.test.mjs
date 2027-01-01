@@ -20,7 +20,7 @@ test("locked low-range gravel starts produce distinct climbing envelopes", () =>
   const grades = [];
   for (const id of ["briar", "atlas", "classic", "pickup", "tempest"]) {
     let best = 0;
-    for (let angle = 35; angle <= 45; angle++) {
+    for (let angle = 35; angle <= 55; angle++) {
       const d = rig();
       d.configure(id);
       d.low = true;

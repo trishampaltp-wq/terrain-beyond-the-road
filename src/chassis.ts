@@ -365,14 +365,14 @@ export class Chassis extends RaycastVehicle {
         // Siped all-terrain tread. Small gains on ice, larger on turf and loose stone.
         const tread =
           t.surface === "Ice"
-            ? 1.025
+            ? 1.045
             : t.surface === "Grass"
-              ? 1.18
+              ? 1.25
               : t.surface === "Gravel"
-                ? 1.11
+                ? 1.17
                 : t.surface === "Rock"
-                  ? 1.055
-                  : 1.085;
+                  ? 1.125
+                  : 1.15;
         const mu = compounds[t.surface].mu * this.condition * bite * tread;
         t.grip =
           mu *

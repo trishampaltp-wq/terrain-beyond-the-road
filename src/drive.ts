@@ -225,18 +225,18 @@ export class Drive {
     this.lastTurn = turn;
     const digital = Math.abs(turn) === 1;
     const response = digital
-      ? Math.min(1, 0.15 + this.held * 4.12 * this.sensitivity)
+      ? Math.min(1, 0.105 + this.held * (3.65 + Math.min(1.25, this.held * 7)) * this.sensitivity)
       : 1;
-    const lock = 0.57 + 0.075 / (1 + (s / 4) ** 2);
-    const target = (turn * response * lock) / (1 + 0.0097 * s * s);
+    const lock = 0.57 + (0.104 + 0.036 * (this.car.spec.base - 2.22)) / (1 + (s / 5) ** 2);
+    const target = (turn * response * lock) / (1 + 0.0093 * s * s);
     const rate =
       turn === 0
-        ? 9.4 + Math.min(6, s * 0.42)
+        ? 10.5 + Math.min(6, s * 0.42)
         : target * this.steer < 0
-          ? 21
+          ? 24
           : 10 * this.sensitivity;
     this.steer +=
-      Math.max(-2.6, Math.min(2.6, (target - this.steer) * rate)) * dt;
+      Math.max(-3.05, Math.min(3.05, (target - this.steer) * rate)) * dt;
     // Keep the selected direction through coasting, rollback and handbrake stops.
     const wasReverse = this.gear < 0;
     const change = !park && gas !== 0 && gas < 0 !== wasReverse;

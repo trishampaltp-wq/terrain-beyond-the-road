@@ -765,6 +765,20 @@ let samples = 0,
   windowStart = performance.now(),
   fps = 0;
 const shadowPosition = new T.Vector3(Infinity, 0, 0);
+let dialMax = 0;
+function speedScale(max:number) {
+  if (dialMax === max) return;
+  dialMax = max;
+  const marks = [];
+  for(let k=0;k<=max;k+=5){
+    const angle = -130 + 260*k/max;
+    const rad = angle*Math.PI/180;
+    const major = k%20===0;
+    marks.push(`<path transform="rotate(${angle} 100 100)" d="M100 14v${major?10:k%10?4:7}" stroke="#eee" stroke-width="${major?2:1}"/>`);
+    if(major) marks.push(`<text x="${100+65*Math.sin(rad)}" y="${104-65*Math.cos(rad)}">${k}</text>`);
+  }
+  $("speedTicks").innerHTML=marks.join("");
+}
 let shadowTime = -Infinity;
 function frame(now: number) {
   requestAnimationFrame(frame);
@@ -901,10 +915,17 @@ function frame(now: number) {
       ? "R · REFUEL"
       : "OF 5,600 M";
   const kmh = Math.abs(d.speed) * 3.6;
+  const spec = d.engine.spec;
+  const top = spec.governor * Math.PI / 30 * spec.radius * 3.6 /
+    (spec.final * spec.ratios[spec.ratios.length - 1]);
+  speedScale(Math.ceil(top / 20) * 20);
+  const rev = Math.min(1,d.rpm/spec.governor);
+  $("rpmArc").setAttribute("stroke-dasharray", Math.round(260*rev)+" 360");
+  $("rpmArc").setAttribute("stroke", d.rpm>=spec.shiftAt ? "#ff5636" : "#59e5c1");
   $("speed").textContent = String(Math.round(kmh));
   $("needle").setAttribute(
     "transform",
-    "rotate(" + (-130 + 260 * Math.min(1, kmh / 160)) + " 100 100)",
+    "rotate(" + (-130 + 260 * Math.min(1, kmh / dialMax)) + " 100 100)",
   );
   $("mode").textContent =
     d.driveMode +
@@ -928,8 +949,8 @@ function frame(now: number) {
       ? "HB"
       : d.gear < 0
         ? "R"
-        : "D" + d.gear;
-  $("bar").style.setProperty("--rpm", d.rpm / 45 + "%");
+        : (d.low ? "L" : "D") + d.gear;
+  $("bar").style.setProperty("--rpm", rev * 100 + "%");
   if (!$("telemetry").hidden) {
     d.car.tyres.forEach((t, i) => {
       const w = d.car.wheelInfos[i];

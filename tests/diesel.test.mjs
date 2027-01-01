@@ -1,3 +1,4 @@
+import { fleet, roster } from "../src/fleet.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Diesel, torqueAt } from "../src/diesel.ts";
@@ -35,4 +36,28 @@ test("flywheel inertia and overspeed fuel cut", () => {
   run(e, 32, 1, false, 1);
   assert.ok(e.cut);
   assert.equal(e.fuelRate, 0);
+});
+
+test("each gearbox reaches its own top gear and holds it under load", () => {
+  for (const id of roster) {
+    const spec = fleet[id],
+      motor = new Diesel(spec);
+    const top = spec.ratios.length - 1;
+    assert.equal(top, id === "classic" || id === "briar" ? 5 : 6);
+    for (let gear = 1; gear < top; gear++) {
+      motor.omega = (spec.shiftAt * Math.PI) / 30;
+      const shaft =
+        ((spec.shiftAt + 50) * Math.PI) / 30 / spec.final / spec.ratios[gear];
+      run(motor, shaft, 1, false, 80);
+      assert.equal(motor.gear, gear + 1, id);
+    }
+    run(
+      motor,
+      (spec.shiftAt * Math.PI) / 30 / spec.final / spec.ratios[top],
+      1,
+      false,
+      120,
+    );
+    assert.equal(motor.gear, top);
+  }
 });
