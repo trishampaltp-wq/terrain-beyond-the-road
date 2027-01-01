@@ -48,6 +48,8 @@ export class Diesel {
     low: boolean,
     park: boolean,
     fuel: boolean,
+    connectedMass = 0,
+    roadSpeed = Infinity,
   ) {
     const spec = this.spec,
       scale = spec.torque / 365;
@@ -68,7 +70,17 @@ export class Diesel {
       const down =
         Math.max(spec.idle * 1.55, spec.peak * 0.86) +
         pedal * (low ? 860 : 710);
-      if (speed > up && this.gear < ratios.length - 1 && this.rpm > up - 350) {
+      // Beyond the two launch gears, spinning tyres alone must not trigger an upshift on a loose climb.
+      const roadRpm =
+        (Math.max(0, roadSpeed) * range * unit * ratios[this.gear]) /
+        spec.radius;
+      const shiftSpeed =
+        low && this.gear >= 3 ? Math.min(speed, roadRpm * 1.12) : speed;
+      if (
+        shiftSpeed > up &&
+        this.gear < ratios.length - 1 &&
+        this.rpm > up - 350
+      ) {
         this.gear++;
         this.shift = this.shiftDuration = titan ? 0.21 : spec.shiftTime;
         this.lockout = 0.62;
@@ -142,7 +154,10 @@ export class Diesel {
     const capacity = engagement * 510 * scale;
     const reflectedMass =
       4 * spec.inertia +
-      spec.mass * spec.radius ** 2 * 0.97 * sat(1 - Math.abs(slip) / 85);
+      spec.mass *
+        spec.radius ** 2 *
+        0.97 *
+        Math.max(sat(connectedMass), sat(1 - Math.abs(slip) / 85));
     const transfer =
       (slip + (net * dt) / inertia) /
       (1 / (16 * scale) + dt * (1 / inertia + reduction ** 2 / reflectedMass));

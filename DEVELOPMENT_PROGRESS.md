@@ -1,4 +1,9 @@
 # Development progress
+## v1.5.25 — Sustained low-range climbing
+
+Rolling tyres retain chassis inertia during clutch slip in low range. Above second gear, upshifts also check road speed to reduce shifting under wheelspin. Engine ratings and surface coefficients are unchanged.
+In a 20-second locked 25-degree rig crossing gravel, rock, grass, sand and snow, Classic covered 210 m, Canyon 203 m, Briar 230 m, Atlas 200 m and Tempest 251 m. The test rotates gravity on a flat bed. Occasional launch downshifts remain. Next verify rolling starts on icy hairpins.
+
 ## v1.5.24 — Tyres, rack and transmissions
 
 Briar and Classic have five forward gears. Canyon, Atlas and Tempest have six. Each uses its own ratios, load-sensitive downshifts and the original low range. The HUD scales to theoretical geared speed with a governor-relative rev arc, shift cue and L/D gear readout. Increased surface grip and low-speed steering lock with wheelbase compensation.

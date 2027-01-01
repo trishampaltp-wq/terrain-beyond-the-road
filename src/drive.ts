@@ -266,6 +266,18 @@ export class Drive {
         (tyres[2].omega + tyres[3].omega) * (1 - this.frontShare)) /
       2;
 
+    // Rolling contact still reflects chassis inertia while the clutch slips.
+    // Unload each axle progressively as wheels spin or lift.
+    let connectedMass = 0;
+    if (this.low && !reverse && demand > 0 && v > 0) {
+      for (let i = 0; i < tyres.length; i++) {
+        const tyre = tyres[i];
+        if (tyre.load <= 0) continue;
+        const share = i < 2 ? this.frontShare : 1 - this.frontShare;
+        connectedMass += 0.5 * share * Math.max(0, 1 - Math.abs(tyre.slip) / 0.32);
+      }
+      connectedMass *= Math.min(1, v / 3) * demand;
+    }
     const force = this.engine.step(
       dt,
       this.throttle,
@@ -274,6 +286,8 @@ export class Drive {
       this.low,
       park,
       this.fuel > 0,
+      connectedMass,
+      v,
     );
     this.gear = this.engine.gear;
     this.rpm = this.engine.rpm;
