@@ -30,6 +30,7 @@ import {
   willow,
   canopyField,
   crownFan,
+  crownCard,
   grassClump,
   pineBark,
   firTexture,
@@ -1229,13 +1230,13 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
     }
   }
   // Clustered stands beyond the shoulders. Trunk obstacles use the existing spatial index.
-  const woodsGeometry = crownFan(2),
-    nearFir = crownFan(10),
-    barkGeometry = new T.CylinderGeometry(0.35, 1, 1, 6);
-  const woods = batch(woodsGeometry, 196000, false, spruce);
-  const bark = batch(barkGeometry, 98000, false);
+  const woodsGeometry = crownCard(),
+    nearFir = crownFan(14),
+    barkGeometry = new T.CylinderGeometry(0.35, 1, 1, 9);
+  const woods = batch(woodsGeometry, 260000, false, spruce);
+  const bark = batch(barkGeometry, 130000, false);
   const spacing = new Spacing();
-  for (let i = 0; i < 98000; i++) {
+  for (let i = 0; i < 128000; i++) {
     const z =
         i >= 63000
           ? -hash(i, 166) * 2500
@@ -1248,7 +1249,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
           (i >= 63000 ? 52 + hash(i, 172) * 357 : 18 + hash(i, 172) * 312);
     if (Math.abs(z + 1130) < 14 || nearest(x, z).dist < 16) continue;
     const humidity = 0.68 * noise(x, z, 56) + 0.32 * noise(x, z, 15);
-    if (humidity < (i >= 63000 ? 0.43 : 0.39) + 0.14 * hash(i, 171)) continue;
+    if (humidity < (i >= 63000 ? 0.37 : 0.35) + 0.14 * hash(i, 171)) continue;
     const y = surface(x, z);
     if (
       y > 182 + hash(i, 173) * 23 ||
@@ -1378,22 +1379,23 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
   }
   // Downhill drainage pockets retain denser fir stands. Reduce crown height
   // through the frost line and leave exposed ridges and switchbacks clear.
-  for (let i = 0; i < 16500; i++) {
-    const x = 225 + hash(i, 2811) * 1130,
+  for (let i = 0; i < 132000; i++) {
+    const x = 105 + hash(i, 2811) * 1250,
       z = -35 - hash(i, 2812) * 1175;
     const pocket = noise(x, z, 63) * 0.67 + noise(x, z, 19) * 0.33;
-    if (pocket < 0.41 + 0.2 * hash(i, 2813) || nearest(x, z).dist < 7) continue;
+    if (pocket < 0.29 + 0.22 * hash(i, 2813) || nearest(x, z).dist < 7) continue;
     const y = surface(x, z);
     if (
-      y < 170 ||
+      y < 38 ||
       y > 740 + 110 * pocket ||
-      Math.hypot(height(x + 1, z) - y, height(x, z + 1) - y) > 1.04
+      Math.hypot(height(x + 1, z) - y, height(x, z + 1) - y) > 1.32
     )
       continue;
     const frost = T.MathUtils.smoothstep(y + 36 * hash(i, 2814), 555, 760);
-    const h = (4 + hash(i, 2815) * 9) * (1 - 0.55 * frost),
+    const h = (6 + hash(i, 2815) * 10) * (1 - 0.55 * frost),
       w = h * (0.27 + 0.15 * hash(i, 2816));
-    if (!spacing.accept(x, z, 1.3 + h * 0.16)) continue;
+    if (!spacing.accept(x, z, 1.1 + h * 0.14)) continue;
+    shadeField.plant(x, z, h);
     const yaw = hash(i, 2817) * Math.PI;
     const tint = new T.Color(i % 3 ? 0x465b38 : 0x596b43)
       .lerp(new T.Color(0xd3dfe9), frost)

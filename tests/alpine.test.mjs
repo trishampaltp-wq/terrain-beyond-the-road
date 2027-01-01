@@ -38,7 +38,13 @@ test("Pine Basin Vista has a clear centre line", () => {
       assert.ok(nearest(a.x, a.z).dist - a.w * (a.kind === 2 ? 0.5 : 0.05) > 3);
 });
 
-import { grassClump, canopyField, crownFan, willow } from "../src/foliage.ts";
+import {
+  grassClump,
+  canopyField,
+  crownCard,
+  crownFan,
+  willow,
+} from "../src/foliage.ts";
 test("meadow LOD keeps blade tips and shaded roots in place", () => {
   const low = grassClump(false),
     high = grassClump(true);
@@ -92,5 +98,17 @@ test("the two conifer levels keep crown boundaries and colour gradients aligned"
     assert.equal(g.attributes.color.count, g.attributes.position.count);
     assert.ok(g.attributes.normal.array.every(Number.isFinite));
     g.dispose();
+  }
+});
+
+test("distant fir image conserves the near mesh footprint at two triangles", () => {
+  const g = crownCard();
+  assert.equal(g.index.count, 6);
+  for (const a of ["position", "uv", "color"])
+    assert.equal(g.attributes[a].count, 4);
+  for (const t of [g, crownFan(14)]) {
+    t.computeBoundingBox();
+    assert.equal(t.boundingBox.min.y, -0.5);
+    assert.equal(t.boundingBox.max.y, 0.5);
   }
 });

@@ -128,6 +128,18 @@ export function grassClump(detailed: boolean) {
 
 // A folded fan follows each side of the trunk. Tier depth varies down the crown.
 // Crossing two fans keeps coverage when viewing a stand along either axis.
+// One alpha-tested image per plane. Pairs share the near crown's footprint.
+export function crownCard() {
+  const g = new T.PlaneGeometry();
+  g.setAttribute(
+    "color",
+    new T.Float32BufferAttribute(
+      [1, 1, 1, 1, 1, 1, 0.59, 0.62, 0.64, 0.59, 0.62, 0.64],
+      3,
+    ),
+  );
+  return g;
+}
 export function crownFan(layers: number) {
   const pos: number[] = [],
     uv: number[] = [],

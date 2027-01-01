@@ -16,19 +16,21 @@ export function loopSamples(
   }
   return clip;
 }
+// Equal RPM increments give equal pitch intervals up to the Tempest governor.
+export function roarPitch(rpm: number) {
+  return 2 ** (1.85 * Math.max(0, Math.min(1, (rpm - 810) / (4240 - 810))));
+}
 export class RallyRoar {
   private bus: GainNode;
   private tone: BiquadFilterNode;
   private loops: AudioBufferSourceNode[] = [];
   private levels: GainNode[] = [];
-  private pressed = false;
-  private last = -Infinity;
-  private next = 0;
+  private firing: OscillatorNode;
   private ctx: AudioContext;
-  private buffer: AudioBuffer;
+
   constructor(ctx: AudioContext, buffer: AudioBuffer, output: AudioNode) {
     this.ctx = ctx;
-    this.buffer = buffer;
+
     this.bus = ctx.createGain();
     this.bus.gain.value = 0;
     const bass = ctx.createBiquadFilter();
@@ -40,8 +42,8 @@ export class RallyRoar {
     this.tone.Q.value = 0.44;
     this.bus.connect(bass).connect(this.tone).connect(output);
     for (const [a, b] of [
-      [0.28, 2.96],
-      [10.55, 12.48],
+      [0.36, 1.56],
+      [3.65, 4.24],
     ]) {
       const data = loopSamples(
         buffer.getChannelData(0),
@@ -61,6 +63,19 @@ export class RallyRoar {
       this.loops.push(src);
       this.levels.push(level);
     }
+    // Continuous combustion harmonics hold pitch through throttle changes.
+    this.firing = ctx.createOscillator();
+    this.firing.setPeriodicWave(
+      ctx.createPeriodicWave(
+        new Float32Array(9),
+        new Float32Array([0, 1, 0.54, 0.33, 0.18, 0.09, 0.12, 0.04, 0.05]),
+      ),
+    );
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    this.firing.connect(gain).connect(this.bus);
+    this.levels.push(gain);
+    this.firing.start();
   }
   update(
     active: boolean,
@@ -73,10 +88,11 @@ export class RallyRoar {
     const now = this.ctx.currentTime;
     this.bus.gain.setTargetAtTime(active ? 1 : 0, now, 0.024);
     if (!active) {
-      this.pressed = false;
       return;
     }
-    const spin = Math.max(0, Math.min(1, (rpm - 800) / 2500));
+    const pitch = roarPitch(rpm);
+    const spin = Math.log2(pitch) / 1.85;
+    this.firing.frequency.setTargetAtTime(40.5 * pitch, now, 0.045);
     const strain = Math.min(
       1,
       load * (0.75 + 0.65 * Math.max(0, grade) + 0.24 * boost),
@@ -87,38 +103,22 @@ export class RallyRoar {
       now,
       0.085,
     );
-    this.loops[0].playbackRate.setTargetAtTime(0.9 + 0.77 * spin, now, 0.08);
-    this.loops[1].playbackRate.setTargetAtTime(0.72 + 0.66 * spin, now, 0.09);
+    this.loops[0].playbackRate.setTargetAtTime(pitch, now, 0.08);
+    this.loops[1].playbackRate.setTargetAtTime(0.51 * pitch, now, 0.09);
     this.levels[0].gain.setTargetAtTime(
       0.68 * (1 - 0.83 * spin) * (1 - 0.53 * load),
       now,
       0.06,
     );
     this.levels[1].gain.setTargetAtTime(
-      0.075 * spin + strain * (0.43 + 0.24 * spin) + 0.16 * overrun,
+      0.075 * spin + strain * (0.34 + 0.15 * spin) + 0.16 * overrun,
       now,
       0.08,
     );
-    if (!this.pressed && load > 0.38 && now - this.last > 1.2) {
-      const src = this.ctx.createBufferSource(),
-        env = this.ctx.createGain();
-      src.buffer = this.buffer;
-      const rate = 0.89 + 0.29 * spin;
-      src.playbackRate.value = rate;
-      const end = now + 1.16 / rate;
-      env.gain.setValueAtTime(0, now);
-      env.gain.linearRampToValueAtTime(0.46 * strain, now + 0.09);
-      env.gain.setValueAtTime(0.32 * strain, now + 0.46);
-      env.gain.linearRampToValueAtTime(0, end - 0.01);
-      src.connect(env).connect(this.bus);
-      src.onended = () => {
-        src.disconnect();
-        env.disconnect();
-      };
-      src.start(now, [3.44, 7.55, 14.68][this.next], 1.16);
-      this.next = (this.next + 1) % 3;
-      this.last = now;
-    }
-    this.pressed = load > (this.pressed ? 0.16 : 0.38);
+    this.levels[2].gain.setTargetAtTime(
+      0.025 + 0.105 * strain + 0.04 * overrun,
+      now,
+      0.04,
+    );
   }
 }

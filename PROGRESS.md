@@ -1,5 +1,10 @@
 # Progress
 
+## v1.5.23 — Tempest acceleration and lower mountain forest
+
+Tempest now blends short steady engine samples with continuous firing harmonics. Pitch follows RPM through shifts without replaying throttle bursts. The local recording stays outside Git. Source builds without it use the standard engine.
+Lower Silk Pass gains denser groves, two crossed images per distant fir and 14-tier crowns near the road. A four-second Chrome drive at native 1080p averaged 105 FPS (104 before), with a 10.6 ms p95 frame time. Longer runs across other routes remain unverified.
+
 ## v1.5.22 — Tyre response and Silk Pass
 
 The 33 turns now vary in approach, apex, width and exit. The pass covers 16.66 km with a 1,000 m ascent. New roadside grass follows the curved shoulders and bends down in tyre grooves. Use #silk to drive, #loops to see the route or #drive for Glacial Ford.
