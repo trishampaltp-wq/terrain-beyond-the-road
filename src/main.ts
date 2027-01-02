@@ -152,7 +152,10 @@ const drive = $("drive") as HTMLSelectElement,
   locks = $("locks") as HTMLSelectElement;
 function syncControls() {
   drive.value = d.driveMode;
-  range.selectedIndex = Number(d.low);
+  range.selectedIndex = d.crawling ? 2 : Number(d.low);
+  range.options[1].textContent = "Low · " + d.car.spec.crawl + "×";
+  range.options[2].disabled = !d.crawling && d.body.velocity.length() > 8/3.6;
+  drive.disabled = locks.disabled = d.crawling;
   locks.selectedIndex = d.locks;
   locks.options[2].disabled = !d.four;
 }
@@ -161,7 +164,9 @@ drive.onchange = () => {
   syncControls();
 };
 range.onchange = () => {
-  d.low = range.selectedIndex === 1;
+  d.setCrawl(range.selectedIndex === 2);
+  if (range.selectedIndex !== 2) d.low = range.selectedIndex === 1;
+  syncControls();
 };
 locks.onchange = () => {
   d.locks = locks.selectedIndex;
@@ -607,6 +612,7 @@ surface.addEventListener("webglcontextlost", (e) => {
   loading(1, "Graphics interrupted. Waiting for recovery…");
 });
 surface.addEventListener("webglcontextrestored", () => location.reload());
+let crawlWarning = 0;
 let turnSignal = 0;
 window.onkeydown = (e) => {
   if (home || e.repeat) return;
@@ -666,6 +672,7 @@ window.onkeydown = (e) => {
     case "Digit4":
       career.cancel();
       if (e.code === "Digit5") {
+        d.setCrawl(false);
         d.setDrive("4WD");
         d.low = true;
         d.locks = 1;
@@ -681,15 +688,22 @@ window.onkeydown = (e) => {
       hold = true;
       finished = false;
       break;
+    case "KeyK":
+      crawlWarning = d.setCrawl(!d.crawling) ? 0 : performance.now()+2200;
+      syncControls();
+      break;
     case "KeyT":
+      d.setCrawl(false);
       d.setDrive(
         d.driveMode === "4WD" ? "AWD" : d.driveMode === "AWD" ? "RWD" : "4WD",
       );
       break;
     case "KeyF":
+      d.setCrawl(false);
       d.locks = (d.locks + 1) % (d.four ? 3 : 2);
       break;
     case "KeyG":
+      d.setCrawl(false);
       d.low = !d.low;
       break;
     case "KeyC":
@@ -930,7 +944,7 @@ function frame(now: number) {
   $("mode").textContent =
     d.driveMode +
     " " +
-    (d.low ? "LOW" : "HIGH") +
+    (d.crawling ? "CRAWL" : d.low ? "LOW" : "HIGH") +
     "   /   " +
     Math.round(d.rpm) +
     " RPM" +
@@ -943,13 +957,14 @@ function frame(now: number) {
       : Math.round(
           (100 * d.grade) / Math.sqrt(Math.max(0.04, 1 - d.grade ** 2)),
         ) + "% PITCH");
+  if (performance.now() < crawlWarning) $("traction").textContent = "SLOW TO 8 KM/H FOR CRAWL";
   $("gear").textContent = hold
     ? "P"
     : keys.has("Space")
       ? "HB"
       : d.gear < 0
         ? "R"
-        : (d.low ? "L" : "D") + d.gear;
+        : (d.crawling ? "C" : d.low ? "L" : "D") + d.gear;
   $("bar").style.setProperty("--rpm", rev * 100 + "%");
   if (!$("telemetry").hidden) {
     d.car.tyres.forEach((t, i) => {

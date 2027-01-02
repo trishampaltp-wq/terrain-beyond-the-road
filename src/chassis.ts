@@ -43,6 +43,8 @@ export function treadLift(
 
 export class Chassis extends RaycastVehicle {
   condition = 1;
+  crawling = false;
+  crawlHold = false;
   spec = fleet.summit;
   tyres = Array.from({ length: 4 }, tyre);
   sampleSurface: (x: number, z: number, y: number) => Surface = () => "Gravel";
@@ -373,7 +375,16 @@ export class Chassis extends RaycastVehicle {
                 : t.surface === "Rock"
                   ? 1.125
                   : 1.15;
-        const mu = compounds[t.surface].mu * this.condition * bite * tread;
+        // Low-pressure tread conforms to loose ground. Keep bare ice slippery.
+        const crawlGrip = !this.crawling
+          ? 1
+          : t.surface === "Ice"
+            ? 1.16
+            : loose
+              ? 1.28
+              : 1.22;
+        const mu =
+          compounds[t.surface].mu * this.condition * bite * tread * crawlGrip;
         t.grip =
           mu *
           t.load *
@@ -405,17 +416,37 @@ export class Chassis extends RaycastVehicle {
         -Math.min(51000 * this.spec.footprint, 9.6 * t.load) *
         t.alpha *
         compound.stiff;
-      return { t, w, v, compound, lateral, p, forward, right, r: w.radius };
+      // Static brake reaction along the contact plane, inside the friction circle.
+      const gravity = body.world?.gravity;
+      const hold =
+        this.crawlHold && gravity && Math.abs(v) < 0.45
+          ? ((-t.load * gravity.dot(forward)) /
+              Math.max(1, -gravity.dot(w.raycastResult.hitNormalWorld))) *
+            (1 - Math.abs(v) / 0.45)
+          : 0;
+      return {
+        t,
+        w,
+        v,
+        compound,
+        lateral,
+        hold,
+        p,
+        forward,
+        right,
+        r: w.radius,
+      };
     });
     const substeps = 12,
       h = dt / substeps;
     for (let k = 0; k < substeps; k++) {
-      for (const { t, w, v, compound, lateral, r } of contacts) {
+      for (const { t, w, v, compound, lateral, hold, r } of contacts) {
         const slip = (t.omega * r - v) / Math.max(2, Math.abs(v));
         const drive =
+          hold +
           Math.min(50000 * this.spec.footprint, 11 * t.load) *
-          slip *
-          compound.stiff;
+            slip *
+            compound.stiff;
         const slideLoss =
           this.handbrake && (t === this.tyres[2] || t === this.tyres[3])
             ? 0.16 * Math.min(1, Math.abs(slip)) * Math.min(1, Math.abs(v) / 5)

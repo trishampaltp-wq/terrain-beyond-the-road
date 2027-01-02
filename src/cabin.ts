@@ -204,7 +204,7 @@ outgoingLight*=1.+dusk*8./(1.+18.*outgoingLight);
   let previous = "";
   function instruments(d: Drive) {
     const speed = Math.round(Math.abs(d.speed) * 3.6),
-      gear = d.gear < 0 ? "R" : "D" + d.gear,
+      gear = d.gear < 0 ? "R" : d.crawling ? "C1" : "D" + d.gear,
       fuel = Math.round(100 * d.fuel);
     const preview = !occupant.visible;
     const signature = preview
@@ -339,7 +339,7 @@ outgoingLight*=1.+dusk*8./(1.+18.*outgoingLight);
       panel.fillText(
         preview
           ? ["◀    ▶", "◀   ▶   ▶▶", "Add Device"][i]
-          : [d.low ? "LOW" : "HIGH", gear, d.locks ? "LOCKED" : "OPEN"][i],
+          : [d.crawling ? "CRAWL" : d.low ? "LOW" : "HIGH", gear, d.locks ? "LOCKED" : "OPEN"][i],
         x,
         273,
       );
@@ -1069,7 +1069,7 @@ outgoingLight*=1.+dusk*8./(1.+18.*outgoingLight);
     ctx.fillText(d.gear < 0 ? "R" : "D" + d.gear, 512, 198);
     ctx.fillStyle = "#aceab8";
     ctx.font = "bold 37px Arial";
-    ctx.fillText(d.driveMode + (d.low ? " L" : " H"), 512, 256);
+    ctx.fillText(d.driveMode + (d.crawling ? " C" : d.low ? " L" : " H"), 512, 256);
     ctx.fillStyle = "#dadaca";
     ctx.font = "bold 26px Arial";
     if (d.locks) ctx.fillText(d.locks === 1 ? "R LOCK" : "F+R LOCK", 512, 291);

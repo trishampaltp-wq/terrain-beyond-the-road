@@ -1,4 +1,8 @@
 # Changelog
+## v1.5.26 — Crawl mode
+
+Press K at 8 km/h or less or select Crawl under Transfer case. Hold W to target 6 km/h or S for 4 km/h in reverse. Release for automatic braking. K restores your previous settings. G, T or F exits crawl and changes the selected setting.
+First gear and 4WD with both axle locks use a 1.55x reduction on top of Low. Wheel force is limited by measured tyre contact. Available grip limits stopping and climbing, particularly on ice. All five vehicles passed simulated switchback and ice-band runs. Next refine the snowline forest.
 ## v1.5.25 — Sustained low-range climbing
 
 Rolling tyres retain chassis inertia during clutch slip in low range. Above second gear, upshifts also check road speed to reduce shifting under wheelspin. Engine ratings and surface coefficients are unchanged.

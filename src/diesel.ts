@@ -32,6 +32,13 @@ export class Diesel {
     return this.omega * unit;
   }
   gear = 1;
+  crawling = false;
+  private reduction(low: boolean) {
+    return (
+      this.spec.final *
+      (this.crawling ? this.spec.crawl * 1.55 : low ? this.spec.crawl : 1)
+    );
+  }
   boost = 0;
   shift = 0;
   private shiftDuration = 0.16;
@@ -55,16 +62,16 @@ export class Diesel {
       scale = spec.torque / 365;
     const titan = spec === fleet.monster;
     const ratios = spec.ratios;
-    const range = (low ? this.spec.crawl : 1) * spec.final;
+    const range = this.reduction(low);
     this.lockout = Math.max(0, this.lockout - dt);
     this.shift = Math.max(0, this.shift - dt);
     const input = Math.abs(shaft) * range * unit;
-    if (reverse !== this.gear < 0) {
+    if (reverse !== this.gear < 0 || (this.crawling && this.gear > 1)) {
       this.gear = reverse ? -1 : 1;
       this.shift = 0;
       this.lockout = 0.25;
     }
-    if (!reverse && !this.lockout && !park) {
+    if (!this.crawling && !reverse && !this.lockout && !park) {
       const speed = input * ratios[this.gear];
       const up = spec.shiftAt - (1 - pedal) * 930;
       const down =
@@ -175,8 +182,7 @@ export class Diesel {
       (Math.sign(this.gear) *
         torque *
         this.spec.ratios[Math.abs(this.gear)] *
-        (low ? this.spec.crawl : 1) *
-        this.spec.final *
+        this.reduction(low) *
         0.88) /
       this.spec.radius
     );

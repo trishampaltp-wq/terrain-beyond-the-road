@@ -85,6 +85,31 @@ export class Drive {
     if (!this.four) this.locks = Math.min(this.locks, 1);
   }
   low = false;
+  private previousRange?: { mode: string; low: boolean; locks: number };
+  get crawling() {
+    return !!this.previousRange;
+  }
+  setCrawl(on: boolean) {
+    if (on === this.crawling) return true;
+    if (on) {
+      if (this.body.velocity.length() > 8 / 3.6) return false;
+      this.previousRange = {
+        mode: this.driveMode,
+        low: this.low,
+        locks: this.locks,
+      };
+      this.driveMode = "4WD";
+      this.locks = 2;
+      this.low = true;
+    } else {
+      const saved = this.previousRange!;
+      this.driveMode = saved.mode;
+      this.locks = saved.locks;
+      this.low = saved.low;
+      this.previousRange = undefined;
+    }
+    return true;
+  }
   engine = new Diesel();
   gear = 1;
   rpm = 850;
@@ -225,9 +250,16 @@ export class Drive {
     this.lastTurn = turn;
     const digital = Math.abs(turn) === 1;
     const response = digital
-      ? Math.min(1, 0.105 + this.held * (3.65 + Math.min(1.25, this.held * 7)) * this.sensitivity)
+      ? Math.min(
+          1,
+          0.105 +
+            this.held *
+              (3.65 + Math.min(1.25, this.held * 7)) *
+              this.sensitivity,
+        )
       : 1;
-    const lock = 0.57 + (0.104 + 0.036 * (this.car.spec.base - 2.22)) / (1 + (s / 5) ** 2);
+    const lock =
+      0.57 + (0.104 + 0.036 * (this.car.spec.base - 2.22)) / (1 + (s / 5) ** 2);
     const target = (turn * response * lock) / (1 + 0.0093 * s * s);
     const rate =
       turn === 0
@@ -242,7 +274,22 @@ export class Drive {
     const change = !park && gas !== 0 && gas < 0 !== wasReverse;
     const braking = (this.braking = park || (change && gas * v < -0.14));
     const reverse = change && !braking ? gas < 0 : wasReverse;
-    const demand = braking ? 0 : Math.abs(gas);
+    this.engine.crawling = this.car.crawling = this.crawling;
+    this.car.crawlHold = this.crawling && !park && gas === 0;
+    const targetSpeed = ((reverse ? 4 : 6) / 3.6) * Math.abs(gas);
+    const along = reverse ? -v : v;
+    const demand = braking
+      ? 0
+      : this.crawling
+        ? Math.abs(gas) * Math.min(1, Math.max(0, (targetSpeed - along) * 2.8))
+        : Math.abs(gas);
+    const assistBrake =
+      !this.crawling || park || braking
+        ? 0
+        : gas === 0
+          ? 2350
+          : Math.max(0, Math.min(2100, (along - targetSpeed) * 1800));
+    if (assistBrake > 0) this.braking = true;
     this.throttle = reverse
       ? Math.min(demand, this.throttle + dt * 3.5)
       : demand;
@@ -274,7 +321,8 @@ export class Drive {
         const tyre = tyres[i];
         if (tyre.load <= 0) continue;
         const share = i < 2 ? this.frontShare : 1 - this.frontShare;
-        connectedMass += 0.5 * share * Math.max(0, 1 - Math.abs(tyre.slip) / 0.32);
+        connectedMass +=
+          0.5 * share * Math.max(0, 1 - Math.abs(tyre.slip) / 0.32);
       }
       connectedMass *= Math.min(1, v / 3) * demand;
     }
@@ -309,8 +357,13 @@ export class Drive {
         i,
       );
       const share = i < 2 ? this.frontShare : 1 - this.frontShare;
+      // Limit wheelspin against each contact's measured load, including split grip.
+      const wheelForce = (force * this.power * share) / 2;
+      const limit = tyres[i].grip * 1.03;
       this.car.applyEngineForce(
-        share === 0 ? 0 : (force * this.power * share) / 2,
+        this.crawling
+          ? Math.max(-limit, Math.min(limit, wheelForce))
+          : wheelForce,
         i,
       );
       this.car.setBrake(
@@ -320,7 +373,7 @@ export class Drive {
             ? i < 2
               ? 2350
               : 1350
-            : 0) *
+            : assistBrake) *
           this.car.spec.mass *
           this.car.spec.radius) /
           (1950 * 0.405),

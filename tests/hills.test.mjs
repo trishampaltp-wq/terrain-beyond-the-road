@@ -1,3 +1,4 @@
+import { road } from "../src/terrain.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Drive } from "../src/drive.ts";
@@ -85,5 +86,89 @@ test("sustained mixed climbs avoid limiter stalls and repeated shift hunting", (
         gears.length <= fleet[id].ratios.length + 3,
         id + " hunting on " + deg,
       );
+    }
+});
+
+test("crawl interlock and drivetrain restoration", () => {
+  const d = rig();
+  d.setDrive("AWD");
+  d.locks = 1;
+  d.body.velocity.z = -3;
+  assert.equal(d.setCrawl(true), false);
+  d.body.velocity.setZero();
+  assert.ok(d.setCrawl(true));
+  assert.deepEqual([d.driveMode, d.low, d.locks], ["4WD", true, 2]);
+  d.step(0, 0);
+  const force = d.engine.wheelForce(100, true);
+  d.setCrawl(false);
+  d.step(0, 0);
+  assert.deepEqual([d.driveMode, d.low, d.locks], ["AWD", false, 1]);
+  assert.ok(Math.abs(force / d.engine.wheelForce(100, true) - 1.55) < 1e-6);
+});
+test("crawl climbs, descends, stops and reverses with all five vehicles", () => {
+  for (const id of roster)
+    for (const [deg, mat] of [
+      [0, "Gravel"],
+      [42, "Gravel"],
+      [30, "Snow"],
+      [24, "Sand"],
+      [8, "Ice"],
+      [-25, "Rock"],
+      [20, "Grass"],
+      [15, "Powder"],
+      [12, "Dune"],
+      [12, "Ford"],
+    ]) {
+      const d = rig();
+      d.configure(id);
+      d.car.sampleSurface = () => mat;
+      for (let i = 0; i < 240; i++) d.step(0, 0, true);
+      d.setCrawl(true);
+      const start = d.body.position.z,
+        a = (deg * Math.PI) / 180;
+      d.world.gravity.set(0, -9.81 * Math.cos(a), 9.81 * Math.sin(a));
+      let max = 0;
+      for (let i = 0; i < 960; i++) {
+        d.step(1, 0, false);
+        max = Math.max(max, d.speed);
+      }
+      const end = d.body.position.z;
+      assert.equal(d.gear, 1);
+      assert.ok(
+        start - end > 5 && max < 2.25,
+        id + " " + mat + " " + (start - end) + " " + max,
+      );
+      for (let i = 0; i < 360; i++) d.step(0, 0, false);
+      assert.ok(Math.abs(d.speed) < 0.07, id + " " + mat + " " + d.speed);
+      if (!deg) {
+        for (let i = 0; i < 480; i++) d.step(-1, 0);
+        assert.equal(d.gear, -1);
+        assert.ok(d.speed < -0.65 && d.speed > -1.35);
+      }
+    }
+});
+test("crawl negotiates the first Snowline switchback and last ice band", () => {
+  for (const id of roster)
+    for (const station of [2900, 3464]) {
+      const d = new Drive();
+      d.configure(id);
+      d.reset(-station, 0);
+      d.setCrawl(true);
+      let k = station;
+      for (let i = 0; i < 8500 && k < station + 40; i++) {
+        const p = d.body.position,
+          dist = (s) => Math.hypot(p.x - road(-s), p.z + s);
+        while (k < station + 40 && dist(k + 1) < dist(k)) k++;
+        let j = k;
+        while (dist(j) < 5.5) j++;
+        const target = p.clone();
+        target.set(road(-j), p.y, -j);
+        d.step(
+          1,
+          Math.max(-1, Math.min(1, -d.body.pointToLocalFrame(target).x * 0.46)),
+        );
+        assert.ok(dist(k) < 3, id + " " + k + " " + dist(k));
+      }
+      assert.equal(k, station + 40, id + " " + station);
     }
 });
