@@ -1,4 +1,9 @@
 # Changelog
+## v1.5.28 — Headlight shadows and steep crawl assist
+
+With shadows enabled, low and high beams each use two independently filtered 768 px depth maps. The ground reuses the geology texture for mineral grain and its PBR normals for relief to fit the 16-sampler limit.
+Press K below 8 km/h for assisted crawl. With fuel and two loaded contacts, the arcade assist offsets downhill gravity and restores contact pressure through 75 degrees. It disengages above that angle. Momentum and uneven obstacles still matter. All five vehicles were tested at 75 and 76 degrees on nine simulated surfaces. Next verify irregular cliff approaches in the field.
+
 ## v1.5.27 — Snowline conifers
 
 Snow rests along branch curves with uneven coverage, darker undersides and exposed evergreen tips. One shared winter texture serves both roadside and hillside stands. Tree locations and collision geometry are unchanged. Press 4 to visit Snowline, then K to engage Crawl.

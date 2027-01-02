@@ -275,6 +275,7 @@ export class Drive {
     const braking = (this.braking = park || (change && gas * v < -0.14));
     const reverse = change && !braking ? gas < 0 : wasReverse;
     this.engine.crawling = this.car.crawling = this.crawling;
+    this.car.crawlPowered = this.fuel > 0;
     this.car.crawlHold = this.crawling && !park && gas === 0;
     const targetSpeed = ((reverse ? 4 : 6) / 3.6) * Math.abs(gas);
     const along = reverse ? -v : v;

@@ -45,6 +45,32 @@ export class Chassis extends RaycastVehicle {
   condition = 1;
   crawling = false;
   crawlHold = false;
+  crawlPowered = false;
+
+  // Arcade traction assist. Resolve gravity against the actual supporting
+  // plane, never the chassis pitch or a single wheel hitting a vertical face.
+  private crawlGravity(gravity: Vec3, dt: number) {
+    const normal = new Vec3();
+    let count = 0;
+    for (const w of this.wheelInfos) {
+      if (!w.isInContact || w.suspensionForce <= 0) continue;
+      normal.vadd(w.raycastResult.hitNormalWorld, normal);
+      count++;
+    }
+    if (count < 2 || !normal.normalize()) return gravity;
+    const g = gravity.length();
+    const support = -gravity.dot(normal);
+    if (support < g * Math.cos((75 * Math.PI) / 180) - 1e-6) return gravity;
+    const tangent = gravity.vadd(normal.scale(support));
+    // Keep a small downhill load and restore normal tyre loading on steep slopes.
+    const correction = tangent.scale(
+      -Math.max(0, 1 - (0.065 * g) / Math.max(0.001, tangent.length())),
+    );
+    correction.vadd(normal.scale(support - g), correction);
+    const body = this.chassisBody;
+    body.applyImpulse(correction.scale(body.mass * dt));
+    return gravity.vadd(correction);
+  }
   spec = fleet.summit;
   tyres = Array.from({ length: 4 }, tyre);
   sampleSurface: (x: number, z: number, y: number) => Surface = () => "Gravel";
@@ -330,6 +356,11 @@ export class Chassis extends RaycastVehicle {
     if (this.handbrake) this.recouple = body.velocity.length() > 1 ? 0 : 1;
     else this.recouple = Math.min(1, this.recouple + dt / 0.22);
     const impulses: { force: Vec3; arm: Vec3 }[] = [];
+    const worldGravity = body.world?.gravity;
+    const gravity =
+      this.crawling && this.crawlPowered && worldGravity
+        ? this.crawlGravity(worldGravity, dt)
+        : worldGravity;
     const contacts = this.wheelInfos.map((w, i) => {
       const t = this.tyres[i];
       const { hitPointWorld: p, hitNormalWorld: n } = w.raycastResult;
@@ -417,7 +448,7 @@ export class Chassis extends RaycastVehicle {
         t.alpha *
         compound.stiff;
       // Static brake reaction along the contact plane, inside the friction circle.
-      const gravity = body.world?.gravity;
+
       const hold =
         this.crawlHold && gravity && Math.abs(v) < 0.45
           ? ((-t.load * gravity.dot(forward)) /

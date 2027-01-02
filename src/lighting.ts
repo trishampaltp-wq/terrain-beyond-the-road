@@ -58,6 +58,13 @@ export function daylight(scene: T.Scene, sun: T.DirectionalLight) {
   scene.add(rim);
   const lamps = [-1, 1].map((s) => {
     const light = new T.SpotLight(0xffebca, 0, 60, 0.41, 0.64, 1);
+    // Keep the shader layout stable across beam changes. PCF filtering is
+    // shared with the sun, but each lamp has its own depth and penumbra.
+    light.castShadow = true;
+    light.shadow.mapSize.set(768, 768);
+    light.shadow.camera.near = 0.35;
+    light.shadow.normalBias = 0.014;
+    light.shadow.bias = -0.000025;
     scene.add(light, light.target);
     return { s, light };
   });
@@ -104,6 +111,7 @@ export function daylight(scene: T.Scene, sun: T.DirectionalLight) {
         .set(s * (high ? 1.6 : 2.8), high ? -0.85 : -2.3, -26)
         .applyQuaternion(car.quaternion)
         .add(car.position);
+      light.shadow.autoUpdate = cycle.beam !== 0;
       light.distance = high ? 148 : 62;
       light.angle = high ? 0.31 : 0.51;
       light.intensity = cycle.beam ? (high ? 415 : 164) : 0;

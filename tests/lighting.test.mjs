@@ -46,10 +46,20 @@ test("high beams reach farther and both cones turn with the vehicle", () => {
         light.target.position.x < car.position.x - 20,
     );
     assert.ok(light.intensity > 0);
+    assert.ok(light.castShadow && light.shadow.autoUpdate);
+    light.updateMatrixWorld();
+    light.target.updateMatrixWorld();
+    light.shadow.updateMatrices(light);
+    assert.equal(light.shadow.camera.far, light.distance);
+    assert.ok(light.shadow.camera.near < 0.5);
   }
   c.mode = 3;
   render(2, c, car);
-  assert.ok(lamps.every(({ light }) => light.intensity === 0));
+  assert.ok(
+    lamps.every(
+      ({ light }) => light.intensity === 0 && !light.shadow.autoUpdate,
+    ),
+  );
 });
 
 test("ten minutes each from sunrise to sunset and back", () => {

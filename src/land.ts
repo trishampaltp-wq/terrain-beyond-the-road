@@ -242,9 +242,7 @@ export function land(
   }
   const ground = new T.MeshStandardMaterial({
     vertexColors: true,
-    map,
-    bumpMap: map,
-    bumpScale: 0.048,
+    // The PBR layers supply detail normals. Reserve two samplers for headlights.
   });
   ground.shadowSide = T.DoubleSide;
   const bounds = new T.Vector2();
@@ -326,7 +324,7 @@ export function land(
  float closeUp=1.-smoothstep(7.,50.,length(cameraPosition-terrainPoint));
  // Small mineral flecks, stratified exposed faces and wind-scoured sand.
  vec2 groundUV=terrainPoint.xz+terrainPoint.y*vec2(.35,.18);
- float stoneGrain=closeUp>0.?texture2D(map,groundUV*.165).r:.88;
+ float stoneGrain=closeUp>0.?(.88+.24*(texture2D(geology,groundUV*.86).r-.5)):.88;
  float breakup=mix(.5,texture2D(geology,groundUV*.033).r,layers.x);
  float channel=mix(.5,texture2D(geology,groundUV*.19+breakup*.095).r,layers.x);
  float mottling=.89+.52*(breakup-.5)+.28*(channel-.5);

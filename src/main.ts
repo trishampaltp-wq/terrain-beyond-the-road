@@ -998,6 +998,7 @@ function frame(now: number) {
   renderer.shadowMap.autoUpdate = false;
   if (
     rig.update() ||
+    cycle.beam !== 0 ||
     p.distanceToSquared(shadowPosition) > 0.001 ||
     Math.abs(cycle.hour - shadowTime) > 0.006 ||
     Math.abs(d.speed) > 0.25

@@ -172,3 +172,34 @@ test("crawl negotiates the first Snowline switchback and last ice band", () => {
       assert.equal(k, station + 40, id + " " + station);
     }
 });
+
+test("powered crawl starts on every surface at 75 degrees but cannot drive up 76", () => {
+  for (const id of roster)
+    for (const surface of [
+      "Gravel",
+      "Grass",
+      "Rock",
+      "Ford",
+      "Ice",
+      "Dune",
+      "Sand",
+      "Powder",
+      "Snow",
+    ])
+      for (const degrees of [75, 76]) {
+        const d = rig();
+        d.configure(id);
+        d.car.sampleSurface = () => surface;
+        for (let i = 0; i < 240; i++) d.step(0, 0, true);
+        d.setCrawl(true);
+        const start = d.body.position.z,
+          angle = (degrees * Math.PI) / 180;
+        d.world.gravity.set(0, -9.81 * Math.cos(angle), 9.81 * Math.sin(angle));
+        for (let i = 0; i < 480; i++) d.step(1, 0);
+        const distance = start - d.body.position.z;
+        assert.ok(
+          degrees === 75 ? distance > 1.5 : distance <= 0,
+          [id, surface, degrees, distance].join(" "),
+        );
+      }
+});
