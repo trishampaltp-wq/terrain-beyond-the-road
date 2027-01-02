@@ -1,6 +1,6 @@
 import { surface } from "./terrain.ts";
 import * as T from "three";
-import { Vec3, RaycastResult } from "cannon-es";
+import { Heightfield, Vec3, RaycastResult } from "cannon-es";
 import { height, type Drive } from "./drive.ts";
 export const names = [
   "Chase",
@@ -193,6 +193,34 @@ export class Views {
           liftNeeded,
           (floor - T.MathUtils.lerp(target.y, end.y, t)) / t,
         );
+      }
+      // A clear centre ray can still leave a bank between the camera and
+      // both hubs. Trace the lower tyres in chassis space, including pitch.
+      if (mode === 9 || mode === 0 || mode === 8 || mode === 12) {
+        const field = d.ground.shapes[0];
+        const origin = d.ground.position;
+        for (const wheel of d.car.wheelInfos) {
+          const mount = wheel.chassisConnectionPointLocal;
+          const foot = local(
+            mount.x,
+            mount.y - wheel.suspensionLength - wheel.radius * 0.65,
+            mount.z,
+          );
+          for (let i = 2; i <= 14; i++) {
+            const t = i / 14;
+            const x = T.MathUtils.lerp(foot.x, end.x, t);
+            const z = T.MathUtils.lerp(foot.z, end.z, t);
+            const floor =
+              0.05 +
+              (field instanceof Heightfield
+                ? field.getHeightAt(x - origin.x, origin.z - z, true) + origin.y
+                : surface(x, z));
+            liftNeeded = Math.max(
+              liftNeeded,
+              (floor - T.MathUtils.lerp(foot.y, end.y, t)) / t,
+            );
+          }
+        }
       }
       this.clearance = Math.max(
         liftNeeded,

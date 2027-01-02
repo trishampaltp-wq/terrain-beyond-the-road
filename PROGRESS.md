@@ -1,4 +1,9 @@
 # Progress
+## v1.5.29 — Hillside wheel contact and scenery culling
+
+Missed suspension rays now check the active terrain grid along the wheel stroke. Chase and orbit views clear foreground ridges along wheel sight lines. Scenery sectors outside their visibility distance skip per-cell updates and rendering. Independent frustum tests remain for shadows and mirrors.
+A scripted climb at Eagle Traverse station 3490 reduced worst vertical tyre intrusion from 87 cm to 5.1 cm including soil deformation. The original exact lateral position was unavailable. Next check rough bank transitions under braking.
+
 ## v1.5.28 — Headlight shadows and steep crawl assist
 
 With shadows enabled, low and high beams each use two independently filtered 768 px depth maps. The ground reuses the geology texture for mineral grain and its PBR normals for relief to fit the 16-sampler limit.

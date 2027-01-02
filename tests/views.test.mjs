@@ -115,3 +115,69 @@ test("orbit retains fixed reach and clamps downward dragging", () => {
   assert.equal(views.pitch, -0.47);
   assert.equal("zoom" in views, false);
 });
+
+test("low orbit keeps the lower tyre sight lines clear across regions", () => {
+  const { d, g, cam, views, update } = rig();
+  for (const [z, id] of [
+    [-1390, 2],
+    [2100, 0],
+    [-2725, 0],
+    [-224, 4],
+    [-490, 0],
+  ]) {
+    d.reset(z, id);
+    d.setCrawl(true);
+    for (let tick = 0; tick < 180; tick++) d.step(0, 0);
+    for (let i = 0; i < 12; i++) {
+      views.set(9);
+      views.yaw = (i * Math.PI) / 6;
+      views.pitch = -0.47;
+      update();
+      for (const wheel of d.car.wheelInfos) {
+        const mount = wheel.chassisConnectionPointLocal;
+        const foot = g.localToWorld(
+          cam.position
+            .clone()
+            .set(
+              mount.x,
+              mount.y - wheel.suspensionLength - wheel.radius * 0.65,
+              mount.z,
+            ),
+        );
+        for (let k = 2; k <= 14; k++) {
+          const p = foot.clone().lerp(cam.position, k / 14);
+          assert.ok(
+            p.y >= surface(p.x, p.z) - 0.005,
+            [z, i, k, p.y - surface(p.x, p.z)].join(" "),
+          );
+        }
+      }
+    }
+  }
+});
+
+test("Eagle Traverse off-road climb maintains hub clearance at the 3490 m marker", () => {
+  const { d, views, cam, update } = rig();
+  d.reset(-1390, 2);
+  d.setCrawl(true);
+  d.body.quaternion.setFromEuler(0, -Math.PI / 2, 0);
+  views.set(9);
+  views.yaw = Math.PI / 2;
+  views.pitch = -0.47;
+  let grade = 0,
+    min = Infinity;
+  for (let tick = 0; tick < 1320; tick++) {
+    d.step(tick < 180 ? 0 : 1, 0);
+    if (tick % 12) continue;
+    update();
+    grade = Math.max(grade, d.grade);
+    for (let i = 0; i < 4; i++) {
+      d.car.updateWheelTransform(i);
+      const w = d.car.wheelInfos[i],
+        p = w.worldTransform.position;
+      min = Math.min(min, p.y - surface(p.x, p.z) - w.radius);
+    }
+  }
+
+  assert.ok(grade > 0.4 && min > -0.09);
+});

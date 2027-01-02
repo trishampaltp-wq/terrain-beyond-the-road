@@ -8,6 +8,7 @@ import {
   Vec3,
   ConvexPolyhedron,
   Heightfield,
+  type Body,
   type WheelInfo,
 } from "cannon-es";
 import { compounds, type Surface } from "./surfaces.ts";
@@ -110,6 +111,7 @@ export class Chassis extends RaycastVehicle {
     return distance;
   }
   private stepTime = 1 / 120;
+  terrainBody?: Body;
   obstacles?: Obstacles;
   private rockRay = new Ray();
   private rockHit = new RaycastResult();
@@ -193,7 +195,53 @@ export class Chassis extends RaycastVehicle {
     return best + r;
   }
   private groundRay(w: WheelInfo) {
-    const distance = super.castRay(w);
+    let distance = super.castRay(w);
+    // Recover missed terrain rays by bracketing the contact on the same collision grid.
+    const body = this.terrainBody;
+    const floor = body?.shapes[0];
+    if (!w.isInContact && body && floor instanceof Heightfield && body.world) {
+      const a = w.chassisConnectionPointWorld,
+        dir = w.directionWorld;
+      const gap = (t: number) =>
+        a.y +
+        dir.y * t -
+        body.position.y -
+        floor.getHeightAt(
+          a.x + dir.x * t - body.position.x,
+          body.position.z - a.z - dir.z * t,
+          true,
+        );
+      let lo = 0,
+        hi = w.suspensionRestLength + w.radius;
+      if (dir.y < 0 && gap(hi) <= 0) {
+        const end = a.vadd(dir.scale(hi));
+        for (let i = 0; i < 14; i++) {
+          const mid = (lo + hi) * 0.5;
+          if (gap(mid) > 0) lo = mid;
+          else hi = mid;
+        }
+        const p = a.vadd(dir.scale(hi)),
+          normal = new Vec3();
+        floor.getNormalAt(
+          p.x - body.position.x,
+          body.position.z - p.z,
+          true,
+          normal,
+        );
+        body.quaternion.vmult(normal, normal);
+        w.raycastResult.set(a, end, normal, p, floor, body, hi);
+        w.raycastResult.hasHit = w.isInContact = true;
+        w.suspensionLength = Math.max(
+          w.suspensionRestLength - w.maxSuspensionTravel,
+          hi - w.radius,
+        );
+        w.clippedInvContactDotSuspension = 1 / Math.max(0.25, -normal.dot(dir));
+        w.suspensionRelativeVelocity =
+          normal.dot(this.chassisBody.getVelocityAtWorldPoint(p, new Vec3())) *
+          w.clippedInvContactDotSuspension;
+        distance = hi;
+      }
+    }
     if (!w.isInContact || !(w.raycastResult.shape instanceof Heightfield))
       return distance;
     const result = w.raycastResult,

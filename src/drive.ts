@@ -137,6 +137,7 @@ export class Drive {
     this.ground.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
     this.syncFloor(0, 0);
     this.world.addBody(this.ground);
+    this.car.terrainBody = this.ground;
     this.body.collisionFilterGroup = 2;
     this.body.addShape(chassisHull(0.88, 0.62, 1.93, 2.36));
     for (const z of [-1.18, 1.18])

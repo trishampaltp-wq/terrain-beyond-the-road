@@ -1382,7 +1382,8 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
     const x = 105 + hash(i, 2811) * 1250,
       z = -35 - hash(i, 2812) * 1175;
     const pocket = noise(x, z, 63) * 0.67 + noise(x, z, 19) * 0.33;
-    if (pocket < 0.29 + 0.22 * hash(i, 2813) || nearest(x, z).dist < 7) continue;
+    if (pocket < 0.29 + 0.22 * hash(i, 2813) || nearest(x, z).dist < 7)
+      continue;
     const y = surface(x, z);
     if (
       y < 38 ||
@@ -1600,7 +1601,6 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
       // reduce the count. Three tests this sphere for each camera and light.
       mesh.computeBoundingSphere();
       mesh.boundingSphere!.radius += 2;
-      scene.add(mesh);
       if (
         mesh.geometry === tuft ||
         (mesh.geometry instanceof T.IcosahedronGeometry && !mesh.castShadow)
@@ -1632,6 +1632,41 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
     }
     batch.dispose();
   }
+  // Cull whole sectors before per-cell LOD work and scene traversal. Each
+  // render pass retains its own frustum, including mirrors and shadow maps.
+  const sectors = new Map<
+    string,
+    {
+      group: T.Group;
+      cells: typeof clusters;
+      x: number;
+      z: number;
+      limit: number;
+    }
+  >();
+  const size = 192;
+  for (const cell of clusters) {
+    const a = Math.floor(cell.x / size),
+      b = Math.floor(cell.z / size);
+    const key = [a, b, cell.limit].join(",");
+    let sector = sectors.get(key);
+    if (!sector) {
+      const group = new T.Group();
+      group.matrixAutoUpdate = false;
+      scene.add(group);
+      sector = {
+        group,
+        cells: [],
+        x: (a + 0.5) * size,
+        z: (b + 0.5) * size,
+        limit: cell.limit,
+      };
+      sectors.set(key, sector);
+    }
+    sector.cells.push(cell);
+    cell.mesh.matrixAutoUpdate = false;
+    sector.group.add(cell.mesh);
+  }
   return {
     sky,
     range,
@@ -1644,34 +1679,41 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
       gravelCells(x, z, density);
       tracks?.update(x, z);
       refine(x, z);
-      for (const cell of clusters) {
-        const dist = (cell.x - x) ** 2 + (cell.z - z) ** 2;
-        cell.mesh.visible = dist < (cell.limit * reach) ** 2;
-        if (
-          cell.mesh.geometry === tuft ||
-          cell.mesh.geometry === closeGrass ||
-          cell.mesh.geometry === twigs
-        )
-          cell.mesh.count = Math.floor(cell.capacity * density);
-        if (cell.mesh.geometry === tuft && dist < 36 ** 2)
-          cell.mesh.geometry = closeGrass;
-        else if (cell.mesh.geometry === closeGrass && dist > 43 ** 2)
-          cell.mesh.geometry = tuft;
-        // Reuse the same instanced groups for nearby sun shadow passes.
-        if (
-          cell.mesh.geometry === woodsGeometry ||
-          cell.mesh.geometry === nearFir ||
-          cell.mesh.geometry === snowFans ||
-          cell.mesh.geometry === snowBarkGeometry ||
-          cell.mesh.geometry === barkGeometry
-        )
-          cell.mesh.castShadow = dist < 146 ** 2;
-        if (cell.mesh.geometry === woodsGeometry && dist < 145 ** 2)
-          cell.mesh.geometry = nearFir;
-        else if (cell.mesh.geometry === nearFir && dist > 168 ** 2)
-          cell.mesh.geometry = woodsGeometry;
-        if (cell.rock)
-          cell.mesh.geometry = dist > 122 ** 2 ? distantRock : stone;
+      for (const sector of sectors.values()) {
+        const dx = Math.max(0, Math.abs(x - sector.x) - size / 2);
+        const dz = Math.max(0, Math.abs(z - sector.z) - size / 2);
+        sector.group.visible = dx * dx + dz * dz < (sector.limit * reach) ** 2;
+        if (!sector.group.visible) continue;
+        for (const cell of sector.cells) {
+          const dist = (cell.x - x) ** 2 + (cell.z - z) ** 2;
+          cell.mesh.visible = dist < (cell.limit * reach) ** 2;
+          if (!cell.mesh.visible) continue;
+          if (
+            cell.mesh.geometry === tuft ||
+            cell.mesh.geometry === closeGrass ||
+            cell.mesh.geometry === twigs
+          )
+            cell.mesh.count = Math.floor(cell.capacity * density);
+          if (cell.mesh.geometry === tuft && dist < 36 ** 2)
+            cell.mesh.geometry = closeGrass;
+          else if (cell.mesh.geometry === closeGrass && dist > 43 ** 2)
+            cell.mesh.geometry = tuft;
+          // Reuse the same instanced groups for nearby sun shadow passes.
+          if (
+            cell.mesh.geometry === woodsGeometry ||
+            cell.mesh.geometry === nearFir ||
+            cell.mesh.geometry === snowFans ||
+            cell.mesh.geometry === snowBarkGeometry ||
+            cell.mesh.geometry === barkGeometry
+          )
+            cell.mesh.castShadow = dist < 146 ** 2;
+          if (cell.mesh.geometry === woodsGeometry && dist < 145 ** 2)
+            cell.mesh.geometry = nearFir;
+          else if (cell.mesh.geometry === nearFir && dist > 168 ** 2)
+            cell.mesh.geometry = woodsGeometry;
+          if (cell.rock)
+            cell.mesh.geometry = dist > 122 ** 2 ? distantRock : stone;
+        }
       }
     },
   };
