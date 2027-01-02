@@ -1,4 +1,8 @@
 # Changelog
+## v1.5.27 — Snowline conifers
+
+Snow rests along branch curves with uneven coverage, darker undersides and exposed evergreen tips. One shared winter texture serves both roadside and hillside stands. Tree locations and collision geometry are unchanged. Press 4 to visit Snowline, then K to engage Crawl.
+A short Chrome drive at 1920 by 1080 averaged 104 FPS with 13.8 ms p95 frame time. This is a spot check. Next evaluate long descents and additional switchbacks in changing weather.
 ## v1.5.26 — Crawl mode
 
 Press K at 8 km/h or less or select Crawl under Transfer case. Hold W to target 6 km/h or S for 4 km/h in reverse. Release for automatic braking. K restores your previous settings. G, T or F exits crawl and changes the selected setting.

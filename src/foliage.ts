@@ -2,7 +2,7 @@ import * as T from "three";
 import { hash } from "./terrain.ts";
 
 // Rasterize many tiers of hanging branchlets once for the crossed forest cards.
-export function firTexture(variant: number) {
+export function firTexture(variant: number, winter = false) {
   const canvas = document.createElement("canvas");
   canvas.width = 1024;
   canvas.height = 2048;
@@ -11,8 +11,13 @@ export function firTexture(variant: number) {
   let index = 0;
   const rand = () => hash(index++, variant + 810);
   ctx.lineCap = "round";
-  const tone = (v: number) => "rgb(" + [v * 0.94, v, v * 0.91].join(",") + ")";
-  ctx.strokeStyle = tone(97);
+  const tone = (v: number) =>
+    "rgb(" +
+    (winter ? [v * 0.24, v * 0.39, v * 0.34] : [v * 0.94, v, v * 0.91]).join(
+      ",",
+    ) +
+    ")";
+  ctx.strokeStyle = winter ? "#392f29" : tone(97);
   ctx.lineWidth = 9;
   ctx.beginPath();
   ctx.moveTo(256, 994);
@@ -66,12 +71,38 @@ export function firTexture(variant: number) {
         if (n === 11) {
           ctx.stroke();
           ctx.beginPath();
-          ctx.strokeStyle =
-            "rgb(" + [light * 1.11, light * 1.17, light * 0.88].join(",") + ")";
+          ctx.strokeStyle = winter
+            ? tone(light * 1.45)
+            : "rgb(" +
+              [light * 1.11, light * 1.17, light * 0.88].join(",") +
+              ")";
           ctx.lineWidth = 0.86;
         }
       }
       ctx.stroke();
+    }
+    // Wind-scoured ends and broken snow shelves follow each branch's own curve.
+    // Independent hash values preserve the original needle silhouette and RNG.
+    if (winter && hash(j, 702) > 0.14 && Math.abs(span) > 8) {
+      const depth = (3 + 9 * hash(j, 703)) * (0.57 + 0.43 * u);
+      for (const top of [false, true]) {
+        const value = (top ? 215 : 113) + 39 * hash(j, 704);
+        ctx.strokeStyle =
+          "rgb(" + [value * 0.87, value * 0.95, value].join(",") + ")";
+        for (let k = 1; k < 20; k++) {
+          if (hash(j, k + 710) < 0.16) continue;
+          const t = k / 21;
+          const [x0, y0] = at(t),
+            [x1, y1] = at(t + 0.055);
+          const h = depth * (1 - 0.48 * t) * (0.65 + 0.55 * hash(j, k + 750));
+          const lift = h * (top ? 0.78 : 0.38);
+          ctx.beginPath();
+          ctx.lineWidth = h * (top ? 0.78 : 1.25);
+          ctx.moveTo(x0, y0 - lift);
+          ctx.lineTo(x1, y1 - lift);
+          ctx.stroke();
+        }
+      }
     }
   }
   const tex = new T.CanvasTexture(canvas);

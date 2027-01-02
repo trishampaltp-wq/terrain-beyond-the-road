@@ -1079,7 +1079,8 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
     }
   }
   // Snow-dusted conifers below the highest ridge.
-  const frosted = batch(new T.PlaneGeometry(), 3000, true, needles);
+  const snowNeedles = firTexture(1, true);
+  const frosted = batch(new T.PlaneGeometry(), 3000, true, snowNeedles);
   const winterTrunks = batch(new T.CylinderGeometry(0.65, 1, 1, 7), 1000);
   for (let i = 0; i < 1000; i++) {
     const z = -2560 - rand() * 580,
@@ -1099,8 +1100,8 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
         h * 0.58,
         h,
         1,
-        0xadc5cf,
-        0.53 + rand() * 0.43,
+        0xf2f7ff,
+        0.82 + rand() * 0.32,
         (k * Math.PI) / 3 + x,
       );
   }
@@ -1336,7 +1337,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
     }
   }
   const snowFans = crownFan(4),
-    snowFir = batch(snowFans, 9000, false, spruce);
+    snowFir = batch(snowFans, 9000, false, snowNeedles);
   const snowBarkGeometry = new T.CylinderGeometry(0.35, 1, 1, 5),
     snowBark = batch(snowBarkGeometry, 4500, false);
   for (let i = 0; i < 4500; i++) {
@@ -1372,8 +1373,8 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
         h * 0.43,
         h,
         h * 0.43,
-        z < -2800 ? 0xe6f2ff : 0x98b5c2,
-        0.42 + hash(i, 847) * 0.46,
+        z < -2800 ? 0xf3f8ff : 0xc1d4d3,
+        0.73 + hash(i, 847) * 0.39,
         a,
       );
   }
@@ -1522,7 +1523,7 @@ vec3 blendGround(highp sampler2DArray tex, vec3 p,vec3 w,vec4 coverage){
     if (
       batch.geometry === tuft ||
       batch.geometry === twigs ||
-      batch.geometry === snowFans ||
+      (batch.material as T.MeshStandardMaterial).map === snowNeedles ||
       batch.geometry === woodsGeometry ||
       (batch.material as T.MeshStandardMaterial).map === needles
     )
